@@ -58,8 +58,11 @@ html, body {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+}
+/* (in @supports, here and below: a browser without these skips the block
+   quietly, where it would list each declaration in its console) */
+@supports (text-size-adjust: 100%) or (-webkit-text-size-adjust: 100%) {
+  html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* ---------- World ---------- */
@@ -857,8 +860,8 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
   background: url("textures/paper.webp") 0 0 / var(--paper-size, 440px 440px) repeat;
   mix-blend-mode: multiply;
   -webkit-mask-box-image: var(--chat-sprite) 26 fill / 26px stretch;
-  mask-border: var(--chat-sprite) 26 fill / 26px stretch;
 }
+@supports (mask-border: none) { .story-bubbles .bb { mask-border: var(--chat-sprite) 26 fill / 26px stretch; } }
 .story-bubbles .bb-name { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--detail); white-space: nowrap; margin-bottom: 1px; }
 .story-bubbles .bb.noname .bb-name { display: none; }
 .story-bubbles .bb-text { font-size: 13.5px; line-height: 1.35; white-space: pre-line; color: var(--fg); }
@@ -991,11 +994,13 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
   break-after: avoid;
 }
 .chron-day:not(:first-child) { margin-top: var(--rule); }
-.chron-blank { break-before: column; height: 1px; }
+.chron-blank { height: 1px; }
+@supports (break-before: column) { .chron-blank { break-before: column; } }
 .chron-entry { margin: 0; break-inside: avoid; text-indent: -12px; padding-left: 12px; }
 .chron-entry::before { content: '– '; color: var(--detail); }
 /* the story's paragraphs: written, not listed */
-.chron-story { margin: 0; font-style: italic; text-indent: 1.4em; orphans: 2; widows: 2; }
+.chron-story { margin: 0; font-style: italic; text-indent: 1.4em; }
+@supports (orphans: 2) { .chron-story { orphans: 2; widows: 2; } }
 .chron-none { margin: 0; font-style: italic; color: var(--detail); }
 /* new since the book was last read: a pencil stroke in the margin */
 .fresh { position: relative; }
@@ -1173,7 +1178,8 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 }
 .ledger-text { font-style: italic; }
 .ledger-has { margin-top: var(--rule); }
-.chron-book:not(.single) .ledger-has { break-before: column; margin-top: 0; }
+.chron-book:not(.single) .ledger-has { margin-top: 0; }
+@supports (break-before: column) { .chron-book:not(.single) .ledger-has { break-before: column; } }
 .ledger-has h5 { margin: 0; height: var(--rule); }
 .ledger-thing { margin: 0; break-inside: avoid; }
 
