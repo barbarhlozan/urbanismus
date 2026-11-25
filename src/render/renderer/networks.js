@@ -579,13 +579,13 @@ export class NetworkDrawing {
     });
   }
 
-  // The view gl/lines.js draws for: the camera's (in the SVGs' wrapper with
-  // its overscan, placeView) at the angle the view has reached.
+  // The view gl/lines.js draws for: the camera's (on a canvas the window's
+  // size, placeView) at the angle the view has reached.
   glLineView() {
     const cam = this.camera;
     return {
-      zoom: cam.zoom, panX: cam.panX + this.ox, panY: cam.panY + this.oy, cos: cam._cos, sin: cam._sin, angle: cam.angle, cx: cam.cx, cy: cam.cy,
-      iso: [cam.tile * COS30, cam.tile * 0.5, cam.tile * cam.zScale], W: this.winW + 2 * this.ox, H: this.winH + 2 * this.oy,
+      zoom: cam.zoom, panX: cam.panX, panY: cam.panY, cos: cam._cos, sin: cam._sin, angle: cam.angle, cx: cam.cx, cy: cam.cy,
+      iso: [cam.tile * COS30, cam.tile * 0.5, cam.tile * cam.zScale], W: this.winW, H: this.winH,
     };
   }
 

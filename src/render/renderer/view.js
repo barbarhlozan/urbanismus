@@ -43,8 +43,10 @@ export class ViewMotion {
       [this.winW, this.winH] = [W, H];
       [this.ox, this.oy] = [Math.round(W * OVERSCAN), Math.round(H * OVERSCAN)];
       for (const w of this.wrappers) Object.assign(w.style, { left: `${-this.ox}px`, top: `${-this.oy}px`, width: `${W + 2 * this.ox}px`, height: `${H + 2 * this.oy}px`, transformOrigin: `${this.ox}px ${this.oy}px` });
+      // (the window's size, where the window is: drawn for the camera as it
+      // is, they need no overscan – and are a good part of the GPU's memory)
       this.glCanvases = this.wrappers.flatMap((w) => [...w.querySelectorAll('canvas')]);
-      for (const c of this.glCanvases) c.style.transformOrigin = `${this.ox}px ${this.oy}px`;
+      for (const c of this.glCanvases) Object.assign(c.style, { left: `${this.ox}px`, top: `${this.oy}px`, width: `${W}px`, height: `${H}px`, transformOrigin: '0 0' });
       this.drawn = null;
     }
     const view = `${cam.zoom} ${cam.panX} ${cam.panY} ${cam.angle}`;
@@ -91,13 +93,13 @@ export class ViewMotion {
   }
 
   // The view the WebGL canvases are drawn for (placeView): the camera's as
-  // it is, in a wrapper's px (the window and its overscan); the angle the
-  // SVGs were drawn at. The tiles of hatching are drawn for the zoom the
+  // it is, on canvases the window's size (no overscan: ox, oy 0); the angle
+  // the SVGs were drawn at. The tiles of hatching are drawn for the zoom the
   // view last rested at (tileZoom), stretched until it rests again: drawing
   // one takes a good part of a second.
   glView() {
     const cam = this.camera, d = this.drawn;
-    return { zoom: cam.zoom, panX: cam.panX, panY: cam.panY, angle: d.angle, tileZoom: d.zoom, ox: this.ox, oy: this.oy, W: this.winW, H: this.winH };
+    return { zoom: cam.zoom, panX: cam.panX, panY: cam.panY, angle: d.angle, tileZoom: d.zoom, ox: 0, oy: 0, W: this.winW, H: this.winH };
   }
 
   // The ground drawn at angle `from` turned to angle `to`, in scene px:

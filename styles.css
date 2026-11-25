@@ -1893,7 +1893,9 @@ body:not(.touch) .pm-host:hover:not(:disabled) > .pm .pm-u,
 /* …and the map's overlay: what is being built, the hover rings, the signs
    (their pens as the map's, renderer/view.js updateStroke) – one mask over
    the whole layer: one on each of a preview's lines redrew them all at
-   every move of the pointer, too slow to build with */
+   every move of the pointer, too slow to build with. Its notes are kept out
+   of it (Renderer.overlayNotes): text under this mask took Firefox's GPU
+   process down, and every WebGL canvas of the map with it */
 g.layer-overlay { mask: url(#ui-tooth); }
 /* (the pens: --stroke set on #ui by sketchFrame.js uiPens, an icon's lighter) */
 #ui .icon { --stroke: var(--icon-stroke, 1); }

@@ -74,10 +74,13 @@ await Promise.all([loadText(), loadIcons()]);
 
 // The map is drawn with WebGL 2 (src/render/gl/): without it there is no
 // map – the opening cover says so, and stays.
-// (the context asked for only to see, let go at once: a page may hold only
-// so many, and the map takes a dozen)
-const probe = document.createElement('canvas').getContext('webgl2');
-probe?.getExtension('WEBGL_lose_context')?.loseContext();
+// (the context asked for only to see, on a canvas 1 px square that is never
+// put on the page, and left to be collected. Not lost on purpose: Firefox
+// says so in the console as if the map had lost its own. A page may hold
+// only so many – Chrome 16, the map takes 13 – and the oldest goes first
+// when there are more, which is this one.)
+const probeCanvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+const probe = probeCanvas.getContext('webgl2');
 if (!probe) {
   const card = document.querySelector('.intro-card');
   const note = card?.appendChild(document.createElement('p'));

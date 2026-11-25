@@ -187,6 +187,9 @@ export class Renderer {
     // hover rings and tags on their way out, over the overlay (see letGo)
     this.leaving = this.layers.overlay.parentNode.appendChild(document.createElementNS(SVGNS, 'g'));
     this.leaving.setAttribute('class', 'overlay leaving');
+    // the overlay's notes (why a way can't go there), out of its mask (styles.css)
+    this.overlayNotes = this.layers.overlay.parentNode.appendChild(document.createElementNS(SVGNS, 'g'));
+    this.overlayNotes.setAttribute('class', 'overlay notes');
     // the roads, footpaths, railways and fences on the GPU (gl/lines.js),
     // their pen's timing in ink layers (ink.js)
     this.glLines = GLLines.make(document.getElementById('map-gl'));
@@ -486,6 +489,7 @@ export class Renderer {
     if (overlaySVG !== this.lastOverlay) {
       this.letGo(overlaySVG);
       this.layers.overlay.innerHTML = overlaySVG;
+      this.overlayNotes.replaceChildren(...this.layers.overlay.querySelectorAll('text'));
       this.lastOverlay = overlaySVG;
       this.keepAnimating();
     }

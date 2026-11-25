@@ -388,7 +388,10 @@ export class GLObjects {
   paintTile({ hatch, px, width }, q, tex, unit) {
     const { d, size } = hatchTileLines(3, hatch, px);
     const n = Math.max(1, Math.min(4096, Math.round(size * q)));
-    const off = new OffscreenCanvas(n, n), c = off.getContext('2d');
+    // (drawn on the CPU, willReadFrequently: Firefox draws a 2D canvas on the
+    // GPU, in its GPU process, and handing one of those to WebGL as a texture
+    // crashed that process, taking every WebGL canvas of the map with it)
+    const off = new OffscreenCanvas(n, n), c = off.getContext('2d', { willReadFrequently: true });
     c.scale(n / size, n / size);
     // (the pen's strokes by the brush, brush.js, else even)
     const brushed = brushPath2D(d, width);
