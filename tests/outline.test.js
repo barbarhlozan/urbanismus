@@ -74,7 +74,7 @@ test('placed by a road: facing it, set back, unevenly by seed', () => {
   const below = w.freePlacement('house', 6.3, 5.5, { seed: 1 });
   assert.ok(below.check.ok, below.check.reason);
   assert.ok(Math.abs(below.angle) < 1e-9); // below the road: front up
-  assert.ok(below.y > 5.7 && below.y < 6.2);
+  assert.ok(below.y > 5.45 && below.y < 5.75, String(below.y)); // its walls a step off the road's edge
   assert.ok(Math.abs(below.x - 6.3) < 1e-9); // along the road where pointed
   const above = w.freePlacement('house', 6.3, 4.5, { seed: 1 });
   assert.ok(Math.abs(Math.abs(above.angle) - Math.PI) < 1e-9);

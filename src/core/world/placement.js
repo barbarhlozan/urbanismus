@@ -24,6 +24,10 @@ const WAY_CLEAR = 0.04;
 const WAY_REASONS = new Set(Object.values(WAY_KINDS).map((k) => k.blocks).filter(Boolean));
 const DETOUR_KINDS = new Set(kindsWhere('goesRound'));
 const SAMPLE = 0.5;
+// a building's walls keep this far off a river's bank (world units): by the
+// bank as drawn, not by the water's dots, which reach well up the meadow
+const BANK_CLEAR = 0.04;
+const BODY_SAMPLE = 0.12;
 // nearestRoadPoint(): how far from a road's centre line a point is still
 // by it (a building's yard reaches it). freePlacement(): a building taken
 // by a road stands back from its edge by SETBACK plus up to SETBACK_VARY
@@ -32,10 +36,10 @@ const ROAD_REACH = 1.6;
 // …but turns to face it only with the pointer this near the road's edge
 // (else it stands where pointed, as the player turned it)
 const SNAP_REACH = 0.55;
-const SETBACK = 0.1;
+const SETBACK = 0.06;
 // a small thing (def.small: a cross, a well) stands right at the road's edge
 const SMALL_SETBACK = 0.02;
-const SETBACK_VARY = 0.22;
+const SETBACK_VARY = 0.16;
 // joinSnap(): a house this near the place beside a neighbour it could share
 // a wall with goes there, if they face within JOIN_FACE of each other
 const JOIN_SNAP = 0.45;
@@ -249,13 +253,28 @@ export class WorldPlacement {
     // the ground: points over the outline, its corners pulled in a little
     const [w, h] = this.outlineSize(type), c = Math.cos(angle), sn = Math.sin(angle);
     const nx = Math.max(1, Math.round(w / SAMPLE)), ny = Math.max(1, Math.round(h / SAMPLE));
+    const field = this.riverField;
     for (let i = 0; i <= nx; i++) {
       for (let j = 0; j <= ny; j++) {
         const lx = (i / nx - 0.5) * (w - 0.1), ly = (j / ny - 0.5) * (h - 0.1);
         const n = this.grid.nodeAt(x + lx * c - ly * sn, y + lx * sn + ly * c);
         if (n < 0) return { ok: false, reason: 'Off the map' };
-        if (this.terrain.isWater(n)) return { ok: false, reason: 'Water' };
+        // (a river's water dots reach a step out over the meadow: by a
+        // river only the body is kept off the water, below)
+        if (this.terrain.isWater(n) && !(field && this.terrain.isRiver(n))) return { ok: false, reason: 'Water' };
         if (this.tooSteepToBuild(n, type)) return { ok: false, reason: 'Too steep' };
+      }
+    }
+    // the body off a river's water, by its bank as drawn (its plot, the
+    // garden, may run down to the water)
+    if (field) {
+      const [bx0, by0, bx1, by1] = this.bodyBox(type);
+      const mx = Math.max(1, Math.ceil((bx1 - bx0) / BODY_SAMPLE)), my = Math.max(1, Math.ceil((by1 - by0) / BODY_SAMPLE));
+      for (let i = 0; i <= mx; i++) {
+        for (let j = 0; j <= my; j++) {
+          const lx = bx0 + ((bx1 - bx0) * i) / mx, ly = by0 + ((by1 - by0) * j) / my;
+          if (field.depth(x + lx * c - ly * sn, y + lx * sn + ly * c) > -BANK_CLEAR) return { ok: false, reason: 'Water' };
+        }
       }
     }
     return { ok: true };
@@ -281,6 +300,29 @@ export class WorldPlacement {
     return best;
   }
 
+  // The same on the roads as drawn (their Ways edges' centre lines): on a
+  // bend the straight line between its dots cuts across the inside of it,
+  // up to a good way off the road. { point, dir, dist, half, way } or null.
+  nearestDrawnRoad(x, y, reach = ROAD_REACH) {
+    let best = null;
+    for (const e of this.ways.edges.values()) {
+      if (e.kind !== 'road' && e.kind !== 'lane') continue;
+      const pts = e.pts;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+        if (Math.min(ax, bx) > x + reach || Math.max(ax, bx) < x - reach || Math.min(ay, by) > y + reach || Math.max(ay, by) < y - reach) continue;
+        const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        if (!l2) continue;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+        const px = ax + dx * t, py = ay + dy * t, dist = Math.hypot(x - px, y - py);
+        if (dist > reach || (best && dist >= best.dist)) continue;
+        const len = Math.sqrt(l2);
+        best = { point: [px, py], dir: [dx / len, dy / len], dist, half: this.wayClear(e.kind, e) - WAY_CLEAR, way: e };
+      }
+    }
+    return best ?? this.nearestRoadPoint(x, y, reach);
+  }
+
   // Where a structure of `type` the player points at (x, y) would stand,
   // placed freely: near a road, its front turned to the road and stood
   // back from its edge (SETBACK, plus a seeded bit more), then `turn`
@@ -289,7 +331,7 @@ export class WorldPlacement {
   // { x, y, angle, road (the nearestRoadPoint or null), check }.
   freePlacement(type, x, y, { rotation = 0, turn = 0, twist = 0, seed = 1 } = {}) {
     twist += (turn * Math.PI) / 2; // (quarter turns: the dev command's, a park's)
-    const near = this.nearestRoadPoint(x, y);
+    const near = this.nearestDrawnRoad(x, y);
     const road = near && near.dist - near.half <= SNAP_REACH ? near : null;
     let angle = (rotation * Math.PI) / 2 + twist;
     if (road) {
@@ -300,8 +342,9 @@ export class WorldPlacement {
       if (d < 1e-6) [nx, ny] = [-road.dir[1], road.dir[0]];
       else [nx, ny] = [nx / d, ny / d];
       const small = STRUCTURE_TYPES[type]?.small;
-      // (from its middle to its front: half the plot, or a small thing's body)
-      const front = small ? -this.bodyBox(type)[1] : this.outlineSize(type)[1] / 2;
+      // (from its middle to its front: its walls, not its plot – the
+      // garden in front may be as shallow as the setback leaves it)
+      const front = -this.bodyBox(type)[1];
       const back = small ? SMALL_SETBACK : SETBACK + SETBACK_VARY * mulberry32((seed ^ 0x5e7b4c) >>> 0)();
       const out = road.half + WAY_CLEAR + back + front;
       [x, y] = [px + nx * out, py + ny * out];
@@ -497,17 +540,15 @@ export class WorldPlacement {
   // 'Railway', 'Footpath' – or null. (Ways are still on the dots, so each
   // segment is the straight line between two of them.)
   wayAcross(poly) {
+    // (the ways as drawn: on a bend the straight line between their dots
+    // cuts across the inside of it, and kept houses off ground that's free)
     const [x0, y0, x1, y1] = boxOf(poly);
-    const ways = [
-      ['road', 'Road', (a, b) => (this.isLane(a, b) ? CONFIG.lane.edge : this.hasSidewalk(a, b) ? CONFIG.road.kerb : CONFIG.road.edge)],
-      ['rail', 'Railway', () => 0.12],
-      ['path', 'Footpath', () => CONFIG.path.edge],
-    ];
-    for (const [kind, reason, half] of ways) {
-      const layer = this.networks[kind];
-      for (const [a, b] of layer.graph.edges()) {
-        const pa = layer.pos(a), pb = layer.pos(b);
-        const reach = half(a, b) + WAY_CLEAR;
+    for (const e of this.ways.edges.values()) {
+      const reason = WAY_KINDS[e.kind]?.blocks;
+      if (!reason) continue;
+      const reach = this.wayClear(e.kind, e), pts = e.pts;
+      for (let k = 1; k < pts.length; k++) {
+        const pa = pts[k - 1], pb = pts[k];
         if (Math.max(pa[0], pb[0]) < x0 - reach || Math.min(pa[0], pb[0]) > x1 + reach) continue;
         if (Math.max(pa[1], pb[1]) < y0 - reach || Math.min(pa[1], pb[1]) > y1 + reach) continue;
         if (segmentPolygonDistance(pa, pb, poly) < reach) return reason;
@@ -515,6 +556,7 @@ export class WorldPlacement {
     }
     return null;
   }
+
 
   // Why a structure of `type` can't have main dot `n` among its dots, or
   // null if it can: what fitsStructure checks dot by dot – and what the dots
