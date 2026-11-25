@@ -416,6 +416,24 @@ Pieces.prototype.ground = function (rings, alpha = 1, group = 0, value = 1) {
 
 const TILE_BYTES = 32 * 2 ** 20; // the strokes' tiles kept on a canvas's GPU (tile)
 
+// The worker the tiles are drawn in (gl/tileWorker.js), one for the page;
+// null where it can't start (then they are drawn here, as they once were).
+let tileWorker;
+const tileJobs = new Map(); // id -> (reply) => void
+let tileJobId = 0;
+function worker() {
+  if (tileWorker === undefined) {
+    try {
+      tileWorker = new Worker(new URL('./tileWorker.js', import.meta.url), { type: 'module' });
+      tileWorker.onmessage = ({ data }) => { tileJobs.get(data.id)?.(data); tileJobs.delete(data.id); };
+      tileWorker.onerror = () => { tileWorker = null; for (const f of tileJobs.values()) f({ error: 'worker' }); tileJobs.clear(); };
+    } catch {
+      tileWorker = null;
+    }
+  }
+  return tileWorker;
+}
+
 export class Hatching {
   static make(canvas) {
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: true });
@@ -436,6 +454,8 @@ export class Hatching {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
     this.tiles = new Map(); // key -> { tex, size }
+    this.asked = new Set(); // tiles being drawn in the worker (tile)
+    this.version = 0;       // one up for every tile that came from it: the callers draw again
     this.w = this.h = 0;
   }
 
@@ -497,15 +517,36 @@ export class Hatching {
   // The tile of the paper's strokes up to `tier` (hatch.js), drawn with a
   // pen `width` scene px wide at `q` device px to a scene px (the callers
   // step `q` by a quarter of a doubling, so zooming draws it only now and then).
+  // A new one is drawn in the worker (tileWorker.js); meanwhile the latest of
+  // the same strokes stands in, a little off in weight, and when it comes
+  // `version` goes up – the callers keep it in what they compare, and draw
+  // again. With none to stand in (the first), it is drawn here and now.
   tile(tier, hatch, px, width, q) {
     width *= GRAPHITE.shade; // (in the pencil's weight, brush.js)
-    const key = `${tier}|${JSON.stringify(hatch)}|${px}|${width}|${q}`;
+    const lines = `${tier}|${JSON.stringify(hatch)}|${px}`;
+    const key = `${lines}|${width}|${q}`;
     let t = this.tiles.get(key);
     if (t) {
       // (the latest used last: what is drawn now is kept)
       this.tiles.delete(key);
       this.tiles.set(key, t);
       return t;
+    }
+    const standIn = [...this.tiles].reverse().find(([k]) => k.startsWith(`${lines}|`))?.[1];
+    if (standIn && worker()) {
+      if (!this.asked.has(key)) {
+        this.asked.add(key);
+        const id = ++tileJobId;
+        tileJobs.set(id, ({ bitmap, size, n, error }) => {
+          this.asked.delete(key);
+          if (error || this.gl.isContextLost()) return bitmap?.close();
+          this.keep(key, this.texture(bitmap), size, hatch.angle, n);
+          bitmap.close();
+          this.version++;
+        });
+        tileWorker.postMessage({ id, tier, hatch, px, width, q });
+      }
+      return standIn;
     }
     const { d, size } = hatchTileLines(tier, hatch, px);
     const n = Math.max(1, Math.min(4096, Math.round(size * q)));
@@ -521,17 +562,29 @@ export class Hatching {
     c.lineCap = c.lineJoin = 'round';
     if (brushed) c.fill(brushed);
     else c.stroke(new Path2D(d));
+    const tex = this.texture(off);
+    off.width = off.height = 0; // (its pixels let go now, not at the next collection)
+    return this.keep(key, tex, size, hatch.angle, n);
+  }
+
+  // A tile's pixels (a canvas or an ImageBitmap) as a repeating texture.
+  texture(src) {
     const { gl } = this;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
-    off.width = off.height = 0; // (its pixels let go now, not at the next collection)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    t = { tex, size, angle: hatch.angle, bytes: 4 * n * n };
+    return tex;
+  }
+
+  // A tile kept (tile), the oldest let go past TILE_BYTES.
+  keep(key, tex, size, angle, n) {
+    const { gl } = this;
+    const t = { tex, size, angle, bytes: 4 * n * n };
     this.tiles.set(key, t);
     // (a few kept: the shadows', the night's, the clouds' at a zoom or two –
     // a new one for every quarter of a doubling zoomed, up to 2048² px, 16 MB

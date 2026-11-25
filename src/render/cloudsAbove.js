@@ -21,7 +21,7 @@
 // drifting on under it; one more joins only out of sight, past the view's
 // edge, for when the view is panned there. Each on a little canvas of its
 // own (in #clouds-above, over the map), moved with the map, drawn again
-// when the zoom has changed a good deal.
+// once a zoom that changed it a good deal has come to rest.
 //
 // Under rain the sky is all cloud (OVERCAST): zoomed out, the map is
 // hidden under rain clouds packed edge to edge, heavy with strokes
@@ -130,10 +130,15 @@ export class CloudsAbove {
         && (coming ? inView(c.x, c.y - lift, c.w) : !inView(c.x, c.y - lift, c.w, 0.6) && inView(c.x, c.y - lift, c.w, 1.4)));
       if (next) this.up.push({ c: next, x: next.x, y: next.y, lift, canvas: null, b: 0, leaving: false, drawn: null });
     }
-    const dpr = canvasDpr();
+    const dpr = canvasDpr(), now = performance.now();
+    if (z !== this.z) [this.z, this.zoomedAt] = [z, now];
+    // a cloud takes a good part of a frame to draw: while the view zooms
+    // they are only stretched, and once it rests drawn again one a frame
+    // (at once only a new one, or one stretched past all sense)
+    let redraws = now - (this.zoomedAt ?? 0) > 200 ? 1 : 0;
     const place = (u, alpha) => {
-      // drawn again only when the zoom has gone far from the one it was drawn at
-      if (!u.drawn || Math.abs(z / u.drawn.zoom - 1) > 0.15 || u.drawn.stroke !== stroke || u.drawn.palette !== THEME.palette.main + THEME.palette.bg) {
+      const off = u.drawn ? Math.abs(z / u.drawn.zoom - 1) : 0;
+      if (!u.drawn || off > 0.6 || ((off > 0.15 || u.drawn.stroke !== stroke) && redraws-- > 0) || u.drawn.palette !== THEME.palette.main + THEME.palette.bg) {
         this.draw(u, tile, z * dpr, stroke);
         u.drawn = { zoom: z, stroke, palette: THEME.palette.main + THEME.palette.bg };
       }

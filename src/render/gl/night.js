@@ -93,7 +93,7 @@ export class GLNight {
     const pen = (this.pen ??= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pen-1')) || 0.5);
     const q = 2 ** (Math.round(Math.log2(dpr * (view.tileZoom ?? view.zoom)) * 4) / 4);
     const ink = THEME.palette.detail;
-    const look = `${base}|${w}|${hgt}|${grey}|${colour}|${ink}|${tier}|${reveal}|${JSON.stringify(hatch)}|${px}|${stroke}|${q}`;
+    const look = `${base}|${w}|${hgt}|${grey}|${colour}|${ink}|${tier}|${reveal}|${JSON.stringify(hatch)}|${px}|${stroke}|${q}|${h.version}`;
     if (!maskChanged && look === this.drawnKey) return;
     this.drawnKey = look;
     this.empty = false;

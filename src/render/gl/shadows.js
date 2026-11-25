@@ -210,7 +210,7 @@ export class GLShadows {
     const { palette } = THEME;
     const wash = palette.tone;
     const colour = palette.tone ? palette.shade : palette.detail;
-    const key = `${view.zoom}|${view.panX}|${view.panY}|${view.ox}|${view.oy}|${w}|${hgt}|${tier}|${JSON.stringify(hatch)}|${px}|${stroke}|${q}|${colour}|${shown}|${sun?.cast}|${sun?.iso}`;
+    const key = `${view.zoom}|${view.panX}|${view.panY}|${view.ox}|${view.oy}|${w}|${hgt}|${tier}|${JSON.stringify(hatch)}|${px}|${stroke}|${q}|${colour}|${shown}|${sun?.cast}|${sun?.iso}|${h.version}`;
     if (!changed && key === this.drawnKey) return;
     this.drawnKey = key;
     h.size(w, hgt);
