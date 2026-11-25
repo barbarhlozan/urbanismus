@@ -176,8 +176,8 @@ unit = a house's plot); terrain (water, height, rock, slope) stays a raster read
   houses line a street with a shallow garden in front; a small thing (`small`) has no plot, its
   outline is its body, and it stands right at the road's edge. Tab turns a quarter, Alt turns freely.
 - Valid when its body touches no other building and no way (roads, footpaths, railways as
-  drawn, with their width), its plot no lake, its walls no river (by the bank as drawn: a house
-  goes right down to the water, its garden to the bank), and the ground under it isn't too
+  drawn, with their width), its walls no water (by a lake's shore or a river's bank as drawn,
+  terrain/lakes.js: a house goes right down to the water, its garden to the shore), and the ground under it isn't too
   steep; a bus stop (`needsRoad`) only where a road takes it. Only types with a
   `canPlace` rule of their own (stations, the TV tower) still stand on the dots. Access is the road point nearest
   its front within `CONFIG.access.reach`; facing is set once when built.

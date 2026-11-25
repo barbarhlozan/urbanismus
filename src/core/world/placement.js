@@ -5,6 +5,8 @@ import { CONFIG } from '../../config.js';
 import { makeElevation } from '../../terrain/elevation.js';
 import { makeRocks } from '../../terrain/rocks.js';
 import { riverField } from '../../terrain/rivers.js';
+import { lakeGrids, wetAt } from '../../terrain/lakes.js';
+import { ORTHO } from '../grid.js';
 import { STRUCTURE_TYPES, footprintOffsets } from '../../../structures/index.js';
 import { FEATURE_TYPES } from '../../../features/index.js';
 import { BODIES } from '../../../structures/bodies.js';
@@ -24,8 +26,9 @@ const WAY_CLEAR = 0.04;
 const WAY_REASONS = new Set(Object.values(WAY_KINDS).map((k) => k.blocks).filter(Boolean));
 const DETOUR_KINDS = new Set(kindsWhere('goesRound'));
 const SAMPLE = 0.5;
-// a building's walls keep this far off a river's bank (world units): by the
-// bank as drawn, not by the water's dots, which reach well up the meadow
+// a building's walls keep this far off the water (world units): by a lake's
+// shore or a river's bank as drawn, not by the water's dots, which reach
+// well up the meadow
 const BANK_CLEAR = 0.04;
 const BODY_SAMPLE = 0.12;
 // nearestRoadPoint(): how far from a road's centre line a point is still
@@ -95,6 +98,30 @@ export class WorldPlacement {
       prev = z;
     }
     return worst / (len / n);
+  }
+
+  // How far a world point lies inside the water as drawn – a lake's shore,
+  // a river's banks (terrain/lakes.js) – in grid units; negative on land.
+  waterDepth(x, y) {
+    const r = this.relief();
+    let d = r.field ? r.field.depth(x, y) : -Infinity;
+    for (const l of this.lakeGrids()) {
+      const w = wetAt(l, x, y);
+      if (w !== null && w > d) d = w;
+    }
+    return d;
+  }
+
+  // The lakes' depth grids, worked out again when the water dots change.
+  lakeGrids() {
+    const r = this.relief(), water = this.terrain.water;
+    let key = 0;
+    for (let i = 0; i < water.length; i++) if (water[i]) key = (Math.imul(key, 31) + i * water[i]) | 0;
+    if (r.lakesKey !== key || !r.lakes) {
+      r.lakes = lakeGrids(this.grid, this.terrain, r.elevation, ORTHO, !!r.field);
+      r.lakesKey = key;
+    }
+    return r.lakes;
   }
 
   relief() {
@@ -253,28 +280,22 @@ export class WorldPlacement {
     // the ground: points over the outline, its corners pulled in a little
     const [w, h] = this.outlineSize(type), c = Math.cos(angle), sn = Math.sin(angle);
     const nx = Math.max(1, Math.round(w / SAMPLE)), ny = Math.max(1, Math.round(h / SAMPLE));
-    const field = this.riverField;
     for (let i = 0; i <= nx; i++) {
       for (let j = 0; j <= ny; j++) {
         const lx = (i / nx - 0.5) * (w - 0.1), ly = (j / ny - 0.5) * (h - 0.1);
         const n = this.grid.nodeAt(x + lx * c - ly * sn, y + lx * sn + ly * c);
         if (n < 0) return { ok: false, reason: 'Off the map' };
-        // (a river's water dots reach a step out over the meadow: by a
-        // river only the body is kept off the water, below)
-        if (this.terrain.isWater(n) && !(field && this.terrain.isRiver(n))) return { ok: false, reason: 'Water' };
         if (this.tooSteepToBuild(n, type)) return { ok: false, reason: 'Too steep' };
       }
     }
-    // the body off a river's water, by its bank as drawn (its plot, the
-    // garden, may run down to the water)
-    if (field) {
-      const [bx0, by0, bx1, by1] = this.bodyBox(type);
-      const mx = Math.max(1, Math.ceil((bx1 - bx0) / BODY_SAMPLE)), my = Math.max(1, Math.ceil((by1 - by0) / BODY_SAMPLE));
-      for (let i = 0; i <= mx; i++) {
-        for (let j = 0; j <= my; j++) {
-          const lx = bx0 + ((bx1 - bx0) * i) / mx, ly = by0 + ((by1 - by0) * j) / my;
-          if (field.depth(x + lx * c - ly * sn, y + lx * sn + ly * c) > -BANK_CLEAR) return { ok: false, reason: 'Water' };
-        }
+    // the body off the water, by the shore as drawn (its plot, the garden,
+    // may run down to the water)
+    const [bx0, by0, bx1, by1] = this.bodyBox(type);
+    const mx = Math.max(1, Math.ceil((bx1 - bx0) / BODY_SAMPLE)), my = Math.max(1, Math.ceil((by1 - by0) / BODY_SAMPLE));
+    for (let i = 0; i <= mx; i++) {
+      for (let j = 0; j <= my; j++) {
+        const lx = bx0 + ((bx1 - bx0) * i) / mx, ly = by0 + ((by1 - by0) * j) / my;
+        if (this.waterDepth(x + lx * c - ly * sn, y + lx * sn + ly * c) > -BANK_CLEAR) return { ok: false, reason: 'Water' };
       }
     }
     return { ok: true };
