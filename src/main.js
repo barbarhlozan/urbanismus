@@ -223,6 +223,33 @@ setInterval(() => {
   if (world.time - savedAt >= 30) keepSaved();
   else keepView();
 }, 30000);
+// The browser may take a canvas's WebGL away (short of GPU memory, a GPU
+// reset, too many contexts at once), and the map, drawn on a dozen of them,
+// is gone with only the paper left – nothing here could draw it again. So
+// the town is saved and the page loaded afresh, back where it was (as
+// above), once it's in sight; not again within half a minute, so a loss
+// that keeps coming doesn't keep reloading.
+const GL_LOST_KEY = 'urbanismus.glLost';
+let glLost = false;
+const reloadAfterLoss = () => {
+  if (!glLost || document.hidden) return;
+  glLost = false;
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem(GL_LOST_KEY)) || 0;
+    sessionStorage.setItem(GL_LOST_KEY, String(Date.now()));
+  } catch { /* storage unavailable */ }
+  if (Date.now() - last < 30000) return;
+  keepSaved();
+  location.reload();
+};
+// (on the way down to the canvas: the event doesn't bubble)
+addEventListener('webglcontextlost', (e) => {
+  console.warn('WebGL context lost: saving and loading the town again.', e.target);
+  glLost = true;
+  setTimeout(reloadAfterLoss, 0);
+}, true);
+document.addEventListener('visibilitychange', reloadAfterLoss);
 // a view kept from before: this tab's game loaded again
 const resumed = (() => {
   try { return JSON.parse(sessionStorage.getItem(VIEW_KEY)); } catch { return null; }
