@@ -1,6 +1,6 @@
 // What each kind of way is, and what happens where it meets something
 // else – in one place, so a new kind is a new row here rather than a
-// change in every file that asks (docs/ways-fields-plan.md, step 3).
+// change in every file that asks.
 //
 //   family      kinds of one family meet as one (a lane joins a road)
 //   meets       where it crosses a way of another family: 'join' (a

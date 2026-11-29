@@ -184,6 +184,8 @@ unit = a house's plot); terrain (water, height, rock, slope) stays a raster read
 - Same-`join` buildings side by side (angles within a few degrees, gap under ~0.1) share a wall.
 - Ways (`src/roads/ways.js`, `curves.js`) are drawn point by point; people walk them via
   `src/sim/wayGraph.js`. Parks and squares are rectangles fitted to the roads by `lots.js`.
+- What happens where something new meets something there (refuse, join, gap, cut, go round) is one
+  table, `src/roads/rules.js`: a new kind of way or field is a new row there, not a change in every file.
 - Saves from before free placement aren't converted: the game says so and opens New map.
 
 ## Tests

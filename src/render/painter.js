@@ -1356,7 +1356,7 @@ export class Painter {
   //            Gable ends (hip 0) stay vertical there.
   //   hatch    false = no pencil hatching on the roof planes
   //   on       () => …: drawing on the roof, done with the roof's solid
-  //            current (lab/lines.js: a hand-drawn roof)
+  //            current (say, a hand-drawn roof)
   // }
   // g.roofed(x, y, 0, w, d, h, { h: 0.15 }) is g.gable(...);
   // { h: 0.1, hip: w / 2, ridge: 'x' } on a square is a pyramid roof.
