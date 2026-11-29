@@ -149,6 +149,7 @@
 #   new_map
 #   fullscreen           (in Settings)
 #   settings             the Settings in the Menu (the main menu keeps its own)
+#   main_menu            Hlavní menu in the Menu, and Esc back to it
 #   controls             all of the buttons above
 #
 # Traffic (`all` leaves it be)

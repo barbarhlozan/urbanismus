@@ -1148,6 +1148,11 @@ mainmenu.new
   cs: Nová hra
   en: New game
 
+# the showcase: a short game with a start and an end (story/showcase/)
+mainmenu.showcase
+  cs: Ukázka
+  en: Showcase
+
 mainmenu.settings
   cs: Nastavení
   en: Settings

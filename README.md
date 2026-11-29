@@ -16,7 +16,7 @@ which drifts slowly behind it – the saved town (nothing is built and nothing b
 up; its people go about as ever), or on a first visit a little village with a church put up for
 the picture (never saved). **Pokračovat** goes back into the saved town (its name written under
 it), **Nová hra** opens the New map dialog, **Otevřít ze souboru** opens a town from a file,
-**Nastavení** opens the Settings in the column's place, and **Poděkování** the credits. **↑ ↓**
+**Ukázka** starts the showcase (below), **Nastavení** opens the Settings in the column's place, and **Poděkování** the credits. **↑ ↓**
 go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡), or
 **Esc** with nothing left to put away, goes back to it. A new map, a town opened from a file and
 another language picked in the town go straight into the town; another language picked in the
@@ -139,6 +139,14 @@ Grandma: So in this village there were five houses and not much else.
 ```
 
 How to write it, and everything a rule can count, is in [`story/README.md`](story/README.md).
+
+**The showcase** (`src/story/showcase.js`, plan in `docs/showcase-plan.md`) is a short game for
+a laptop at a stand: **Ukázka** in the main menu, or **`?showcase`** in the address. It is told
+from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
+starts on `story/showcase/map.json` (a town exported from the game; without one, a map rolled
+from a fixed seed). It goes straight into the town, starting with one cottage, and the story
+opens the rest. Its tab stays in it across reloads; a visitor can't leave for the main menu
+(`lock main_menu`).
 Each branch is told once per town. What has been told is kept with the town. Click the window,
 or press **Enter**, to go on.
 

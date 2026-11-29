@@ -1,0 +1,14 @@
+# What the showcase starts with (docs/showcase-plan.md). Names and commands
+# as in story/unlocks.txt; the story (story.txt here) opens the rest.
+
+# one cottage to begin with; the story opens more
+lock all
+unlock house
+
+# a visitor stays in the game: no new map, files, settings or way out to
+# the main menu (Ukázka, or ?showcase in the address, starts it again)
+lock controls
+unlock photo
+
+# a village before cars
+lock vehicles

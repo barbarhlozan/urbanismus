@@ -12,6 +12,7 @@ import { Chronicle } from './sim/chronicle.js';
 import { Storyteller } from './story/storyteller.js';
 import { Kecy } from './story/kecy.js';
 import { UNLOCKS, applyScheme } from './story/unlocks.js';
+import { showcaseMode, showcaseMap, startShowcase, leaveShowcase } from './story/showcase.js';
 import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
 import { Camera } from './render/camera.js';
@@ -60,7 +61,7 @@ import { sketchFrames, HANDS } from './ui/sketchFrame.js';
 import { penMarks } from './ui/penMarks.js';
 import { reveal } from './ui/motion.js';
 import { attachInput } from './ui/input.js';
-import { exportCity, pickCity, putPrints } from './ui/saveFile.js';
+import { exportCity, pickCity, putPrints, readCity } from './ui/saveFile.js';
 import { createCommands } from './dev/commands.js';
 import { BUILD_FAMILIES, STRUCTURE_TYPES, REVIEWED, kindShown } from '../structures/index.js';
 import { keyOf } from './ui/keys.js';
@@ -93,6 +94,13 @@ if (!probe) {
 
 // ---------- world ----------
 
+// The showcase (story/showcase.js): its own story, kecy and save, and the
+// map it always starts on – read before the town is loaded.
+const showcase = showcaseMode(new URLSearchParams(location.search).has('showcase'));
+const showcaseStart = showcase.on && !(() => {
+  try { return localStorage.getItem(CONFIG.storageKey); } catch { return null; }
+})() ? await showcaseMap() : null;
+
 // Set up in the New map menu, handed over across the reload (see newMap).
 const PENDING_KEY = 'urbanismus.pendingMap';
 
@@ -115,6 +123,16 @@ function loadWorld() {
     // storage unavailable or garbled: no settings
   }
   fromPending = !!pending;
+  // the showcase from its beginning: its map, the story not yet told
+  if (showcaseStart) {
+    try {
+      const start = readCity(showcaseStart);
+      start.story = { seen: [], vars: {}, unlocks: [], places: {} };
+      return start;
+    } catch (err) {
+      console.warn('story/showcase/map.json could not be loaded; a map rolled instead.', err);
+    }
+  }
   if (!pending) {
     try {
       const raw = localStorage.getItem(CONFIG.storageKey);
@@ -171,7 +189,7 @@ const dev = flag('dev');
 // ?dev&testing: never the main menu, the town straight away – for trying
 // things out quickly
 const testing = dev && flag('testing');
-const enterGame = entering === '1' || testing;
+const enterGame = entering === '1' || testing || showcase.on; // (the showcase: never the main menu)
 const backToSettings = entering === 'settings';
 const goStraightIn = (where = '1') => {
   try { sessionStorage.setItem(ENTER_KEY, where); } catch { /* storage unavailable: the main menu again */ }
@@ -663,8 +681,18 @@ const mainMenu = new MainMenu(uiRoot, {
     newGame: (btn) => newMapMenu.openFrom(btn, { ask: mainMenu.hasSave }),
     open: (btn) => importCity(btn.getBoundingClientRect()),
     credits: (btn) => showCredits(btn.getBoundingClientRect()),
+    showcase: () => playShowcase(),
   },
 });
+
+// Ukázka (story/showcase.js): the showcase from its beginning, the
+// player's own town saved and left as it is.
+function playShowcase() {
+  if (autosave && hasSave) saveNow();
+  stopAutosave();
+  startShowcase();
+  location.reload();
+}
 
 // Into the town from the main menu: the menu goes, the game's panels come
 // in, one after another, as after the opening.
@@ -681,7 +709,8 @@ function enterTown() {
 // the town saved, whatever was open put away, the panels gone, the menu
 // over the map with this town to go back into.
 function backToMenu() {
-  if (atMenu || opening) return;
+  // (not while main_menu is locked: a visitor at the showcase stays in it)
+  if (atMenu || opening || !UNLOCKS.allowsControl('mainMenu')) return;
   if (autosave) saveNow();
   popup.hide();
   if (photoPrint.open) photoPrint.hide();

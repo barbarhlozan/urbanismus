@@ -9,6 +9,8 @@
 //                        under it); only when there is one
 //   Nová hra             the New map dialog (newMapMenu.js)
 //   Otevřít ze souboru   a town from a file (saveFile.js)
+//   Ukázka               the showcase, a short game with a start and an end
+//                        (story/showcase.js), from its beginning
 //   Nastavení            the settings (settingsPanel.js), in the column's
 //                        place – the same panel the Menu opens in the town
 //   Poděkování           who made the sounds
@@ -24,7 +26,7 @@
 //   new MainMenu(root, { hasSave, town, settings, actions })
 //     town      the saved town's name, or null
 //     settings  the SettingsPanel
-//     actions   { play, newGame(button), open(button), credits(button) }
+//     actions   { play, newGame(button), open(button), showcase, credits(button) }
 //   show() / hide() / shown / setTown(name) / key(e)
 
 import { reveal, isShown } from './motion.js';
@@ -42,6 +44,7 @@ const listHTML = (town) => `
   ${town ? `<button data-mm="play"><span>${t('mainmenu.continue')}</span><span class="note">${esc(town)}</span></button>` : ''}
   <button data-mm="newGame">${t('mainmenu.new')}</button>
   <button data-mm="open">${t('control.import')}</button>
+  <button data-mm="showcase">${t('mainmenu.showcase')}</button>
   <button data-mm="settings">${t('mainmenu.settings')}</button>
   <button data-mm="credits" class="mm-quiet">${t('credits')}</button>`;
 

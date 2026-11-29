@@ -60,7 +60,8 @@ export function pickCity() {
   });
 }
 
-function readCity(text) {
+// (also the showcase's map, story/showcase/map.json)
+export function readCity(text) {
   let data;
   try {
     data = JSON.parse(text);

@@ -1,0 +1,15 @@
+# The showcase's story (docs/showcase-plan.md). How to write it:
+# story/README.md. Each step opens what may be built next; the Build menu
+# shows what's new, so nothing here tells the player what to do.
+
+narrator Děda
+
+if house >= 1 trigger PrvniChalupa
+# (a field finished, once the story can count fields:
+#  if field_area >= 20 trigger PrvniPole)
+
+::PrvniChalupa::
+Děda: Tak tady to začalo. Jedna chalupa a kus louky.
+lock house
+unlock grain
+::

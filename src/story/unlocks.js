@@ -26,7 +26,7 @@
 //   residential, business, heritage, park…     a tag (every type that has it)
 //   street, road, lane, footpath, railway     the network tools
 //   chronicle, photo, terrain, colors, assets, export, import,
-//   new_map, fullscreen                        the buttons at the top (not in
+//   new_map, fullscreen, settings, main_menu   the buttons at the top (not in
 //                                              `all`; `controls`: all of them)
 //   cars, trucks, buses                        traffic (not in `all`;
 //                                              `vehicles`: all three)
@@ -81,6 +81,7 @@ const CONTROLS = {
   newMap: ['new_map', 'newmap'],
   fullscreen: ['fullscreen', 'full_screen'],
   settings: ['settings'],
+  mainMenu: ['main_menu', 'mainmenu', 'menu'],
 };
 // Traffic (src/sim/agents.js): `all` leaves it be; `vehicles` is all of it.
 const VEHICLES = {
