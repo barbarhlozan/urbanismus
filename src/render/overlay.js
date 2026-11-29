@@ -77,7 +77,7 @@ export class OverlayKit {
     };
     const d = sketchLine(...arm(Math.PI / 4), seed, { k, over: 2, bow: 2.4 })
       + sketchLine(...arm(-Math.PI / 4), seed + 1, { k, over: 2, bow: 2.4 });
-    return `<path class="cross-halo" d="${d}"/><path class="cross" d="${d}"/>`;
+    return `<g class="sign"><path class="cross-halo" d="${d}"/><path class="cross" d="${d}"/></g>`;
   }
 
   // A short note in the UI font beside a point, haloed like the cross
@@ -104,7 +104,7 @@ export class OverlayKit {
     const sign = sketchLine(top, left, seed, { k, over: 1 }) + sketchLine(left, right, seed + 1, { k, over: 1 })
       + sketchLine(right, top, seed + 2, { k, over: 1 });
     const wedge = `M${r2(cx - s * 0.5)} ${r2(cy + s * 0.42)}L${r2(cx + s * 0.5)} ${r2(cy + s * 0.42)}L${r2(cx + s * 0.5)} ${r2(cy - s * 0.12)}Z`;
-    return `<path class="cross-halo" d="${sign}"/><path class="steep-sign" d="${sign}"/><path class="steep-wedge" d="${wedge}"/>`;
+    return `<g class="sign"><path class="cross-halo" d="${sign}"/><path class="steep-sign" d="${sign}"/><path class="steep-wedge" d="${wedge}"/></g>`;
   }
 
   // Something's built here: the "Zákaz vjezdu" road sign (no entry: an ink
@@ -120,8 +120,8 @@ export class OverlayKit {
     const disc = sketchEllipse(cx, sy, s, s, seed + 1, { k, turns: 1.08 });
     const bw = s * 0.62, bh = s * 0.2;
     const bar = `M${r2(cx - bw)} ${r2(sy - bh)}L${r2(cx + bw)} ${r2(sy - bh)}L${r2(cx + bw)} ${r2(sy + bh)}L${r2(cx - bw)} ${r2(sy + bh)}Z`;
-    return `<path class="cross-halo" d="${post}${disc}"/><path class="noentry-post" d="${post}"/>`
-      + `<path class="noentry-disc" d="${disc}"/><path class="noentry-bar" d="${bar}"/>`;
+    return `<g class="sign"><path class="cross-halo" d="${post}${disc}"/><path class="noentry-post" d="${post}"/>`
+      + `<path class="noentry-disc" d="${disc}"/><path class="noentry-bar" d="${bar}"/></g>`;
   }
 
   // While building, the dots within reach of the pointer, fading out with

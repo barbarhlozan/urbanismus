@@ -187,7 +187,8 @@ export class Renderer {
     // hover rings and tags on their way out, over the overlay (see letGo)
     this.leaving = this.layers.overlay.parentNode.appendChild(document.createElementNS(SVGNS, 'g'));
     this.leaving.setAttribute('class', 'overlay leaving');
-    // the overlay's notes (why a way can't go there), out of its mask (styles.css)
+    // the overlay's notes (why a way can't go there) and signs (a cross, the
+    // steep-hill and no-entry signs), out of its mask (styles.css)
     this.overlayNotes = this.layers.overlay.parentNode.appendChild(document.createElementNS(SVGNS, 'g'));
     this.overlayNotes.setAttribute('class', 'overlay notes');
     // the roads, footpaths, railways and fences on the GPU (gl/lines.js),
@@ -489,7 +490,9 @@ export class Renderer {
     if (overlaySVG !== this.lastOverlay) {
       this.letGo(overlaySVG);
       this.layers.overlay.innerHTML = overlaySVG;
-      this.overlayNotes.replaceChildren(...this.layers.overlay.querySelectorAll('text'));
+      // (the faint steep signs among the dots stay, in their fading group)
+      const signs = [...this.layers.overlay.querySelectorAll('.sign')].filter((g) => !g.closest('.near-steep'));
+      this.overlayNotes.replaceChildren(...signs, ...this.layers.overlay.querySelectorAll('text'));
       this.lastOverlay = overlaySVG;
       this.keepAnimating();
     }
