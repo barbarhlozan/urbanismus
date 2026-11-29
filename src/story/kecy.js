@@ -226,7 +226,7 @@ export class Kecy {
     } finally {
       this.playing = null;
       this.over?.(); // (main.js: the view steps back)
-      this.dialogue.close({ fade: this.config.fade, after: this.config.after });
+      this.dialogue.close({ after: this.config.after });
       this.timer = between(this.config.every);
     }
   }

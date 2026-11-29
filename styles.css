@@ -853,12 +853,12 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
   mask-position: 0 0, 26px 0, 100% 0, 0 26px, 26px 26px, 100% 26px, 0 100%, 26px 100%, 100% 100%;
   mask-size: 26px 26px, calc(100% - 52px) 26px, 26px 26px, 26px calc(100% - 52px), calc(100% - 52px) calc(100% - 52px), 26px calc(100% - 52px), 26px 26px, calc(100% - 52px) 26px, 26px 26px;
 }
-.story-bubbles .bb-line { font-size: 13.5px; line-height: 1.35; color: var(--fg); transition: opacity .35s; animation: bb-line .3s ease-out; }
+.story-bubbles .bb-line { font-size: 13.5px; line-height: 1.35; color: var(--fg); transition: opacity .35s; }
 .story-bubbles .bb-line + .bb-line { margin-top: 2px; }
 .story-bubbles .bb-line + .bb-line:not(.noname) { margin-top: 8px; }
+.story-bubbles .bb-line[hidden] + .bb-line { margin-top: 0; } /* (the top one shown, older ones left out) */
 .story-bubbles .bb-line.noname .bb-name { display: none; }
 .story-bubbles .bb-line.going { opacity: 0; }
-@keyframes bb-line { from { opacity: 0; } }
 .story-bubbles .bb-name { white-space: nowrap; }
 .story-bubbles .bb-text { white-space: pre-line; }
 .story-bubbles .un, .story-cap .un { visibility: hidden; }
@@ -871,7 +871,7 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
    grows, rises a little and slows to its size, no overshoot */
 .story-bubbles .bb.pop { animation: bb-pop .26s cubic-bezier(.2, .7, .3, 1); }
 @keyframes bb-pop { from { transform: translateY(10px) scale(.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .story-bubbles .ink .fresh, .story-bubbles .bb.pop, .story-bubbles .bb-line { animation: none; stroke-dasharray: none; } }
+@media (prefers-reduced-motion: reduce) { .story-bubbles .ink .fresh, .story-bubbles .bb.pop { animation: none; stroke-dasharray: none; } }
 
 /* three dots over a house where someone's talking (ui/kecDots.js): the
    house clicked, the talk is told there in bubbles (src/story/kecy.js) */

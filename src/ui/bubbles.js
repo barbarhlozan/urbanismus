@@ -2,9 +2,10 @@
 // sheet over it, a bubble that grows a line at a time, read down like a
 // page – the name before a line ("Marie:", in the same hand as the words)
 // only when the speaker changes, the newest at the bottom by the roof, the
-// tail under it while the talk goes on. Older lines go off the top once
-// there are many; when the talk ends the tail goes first, then the lines,
-// the oldest first, close({ fade }), and last the sheet, rubbed out.
+// tail under it while the talk goes on. A new line is just there, as
+// written. The sheet never reaches past the top of the screen: before it
+// would, its oldest lines go. When the talk ends the tail goes first, then
+// the whole sheet at once, rubbed out.
 // A crowd's lines (`crowd`) are sheets of their own, scattered round.
 // The narrator's lines (`narrator` in the story file), narration and the
 // choices are a caption at the bottom of the screen instead.
@@ -17,8 +18,7 @@
 //   …{ crowd: true }      a bubble that goes by itself after a while; resolves
 //                         a moment later, so the next one comes over it
 //   await bubbles.choose(['…', '…'])           resolves with the index picked
-//   bubbles.close({ fade, after })   the tail goes, `after` s later the
-//                         bubbles, oldest first, `fade` s apart
+//   bubbles.close({ after })   the tail goes, `after` s later the sheet
 //   bubbles.frame()       every frame: the bubbles follow their buildings
 //
 // Click a bubble or the caption (or Enter) to go on; a click while the line
@@ -164,14 +164,13 @@ export class Bubbles {
     return new Promise((resolve) => { this.pending = { kind: 'choose', resolve }; });
   }
 
-  // fade: the bubbles go one by one, the oldest first, `fade` seconds
-  // apart, as older lines do while talking (the talk left hanging a while)
-  close({ fade = 0, after = 0 } = {}) {
+  // after: the talk left hanging a while (its tail gone at once) before
+  // the sheet goes, whole
+  close({ after = 0 } = {}) {
     this.finish();
     this.line = null;
     const now = this.now();
-    // (a bubble going has no tail: so the newest's goes now, at once)
-    this.list.filter((b) => b.dropAt == null).forEach((b, i) => { b.dropAt = now + (fade ? after : 0) + i * fade; });
+    for (const b of this.list) if (b.dropAt == null) b.dropAt = now + after;
     this.hideCaption();
   }
 
@@ -417,15 +416,23 @@ export class Bubbles {
         b.el.classList.toggle('noname', b.who === who);
         who = b.who;
       }
+      const bottom = -18 - up + s.jitter[1];
+      // no taller than the screen has room for above the roof (or, off
+      // screen, between its edges): the oldest lines left out, as many as
+      // must be (looked at again every frame: the view gliding there, the
+      // room grows as the house comes down the screen)
+      const room = (ay < EDGE || ay > H - EDGE ? H - 2 * (EDGE + 16) : ay + bottom - EDGE);
+      const lines = this.list.filter((b) => b.sheet === s && !b.el.classList.contains('going'));
+      for (const b of lines) b.el.hidden = false;
+      for (let i = 0; i < lines.length - 1 && s.el.offsetHeight > room; i++) {
+        lines[i].el.hidden = true;
+        lines[i + 1].el.classList.remove('noname'); // (the top line says who speaks)
+      }
       const w = s.el.offsetWidth, h = s.el.offsetHeight;
       const tail = s.crowd || (r === 0 && s.dropAt == null);
-      const x = -w / 2 + s.jitter[0];
-      const bottom = -18 - up + s.jitter[1];
+      // (it stands where it is at once as it grows: a new line doesn't slide in)
+      s.rel = [-w / 2 + s.jitter[0], bottom];
       up += h + 12;
-      // (eased into place as it grows and lines come: its bottom stays by
-      // the roof, the building it hangs on followed at once)
-      const k = this.ease ?? 1;
-      s.rel = s.rel ? [s.rel[0] + (x - s.rel[0]) * k, s.rel[1] + (bottom - s.rel[1]) * k] : [x, bottom];
       laid.push({ s, r, w, h, tail, dim: this.list.some((b) => b.sheet === s && b.dim) });
     });
 

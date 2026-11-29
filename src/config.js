@@ -588,9 +588,8 @@ export const CONFIG = {
   kecy: {
     file: 'story/kecy.md',
     every: [90, 200],     // real seconds from one kec told (or the town opened) to the next dots
-    linger: 6,            // seconds the last bubble stays; then the talk ends: its tail goes…
-    after: 0.6,           // …and this much later the bubbles…
-    fade: 0.3,            // …one by one, the oldest first, this many seconds apart
+    linger: 6,            // seconds the last line stays; then the talk ends: its tail goes…
+    after: 0.6,           // …and this much later the sheet, rubbed out
   },
 
   // The town's chronicle (src/sim/chronicle.js), opened from the book by the town's name.
