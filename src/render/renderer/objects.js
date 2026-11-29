@@ -8,7 +8,7 @@ import { GLObjects } from '../gl/objects.js';
 import { joinedRow } from '../../../structures/index.js';
 import { freeTest, pathIndex, railIndex } from '../lots.js';
 import { streetLamp, FURNITURE } from '../../roads/furniture.js';
-import { lamp } from '../../../structures/kit.js';
+import { lamp, lampHead } from '../../../structures/kit.js';
 import { networkPolylines } from '../../roads/geometry.js';
 import { SegmentIndex } from '../../core/geom2d.js';
 import { FEATURE_TYPES } from '../../../features/index.js';
@@ -443,9 +443,9 @@ export class ObjectDrawing {
   buildStreet(key) {
     const out = this.paintStreet(key);
     if (!out) return null;
-    const { painter, x, y } = out;
+    const { painter, x, y, head } = out;
     const band = this.bandFor(`k${key}`), detail = this.drawBare ? bareOf(band) : band;
-    return { band, detail, svg: mergeRuns(this.atDetail(painter.toSVG(), detail)), ground: '', shade: this.shadeOf(painter), night: this.nightOf(painter), ...this.placeOf({ points: [[x, y]], pad: 0.05, top: painter.top }) };
+    return { band, detail, svg: mergeRuns(this.atDetail(painter.toSVG(), detail)), ground: '', shade: this.shadeOf(painter), night: this.nightOf(painter), lampHead: head, ...this.placeOf({ points: [[x, y]], pad: 0.05, top: painter.top }) };
   }
 
   // The painters behind buildStreet / buildFeature / buildStructure, for any
@@ -468,15 +468,15 @@ export class ObjectDrawing {
     const [x, y, tx, ty] = at;
     const painter = new Painter(camera, { x, y, z: world.terrain.heightAt(x, y) }, 0, a * 7919 + b);
     painter.rigid = [x, y];
-    lamp(painter, 0, 0, undefined, [tx, ty]);
-    return { painter, x, y };
+    lamp(painter, 0, 0, [tx, ty]);
+    return { painter, x, y, head: lampHead(x, y, [tx, ty]) };
   }
 
   buildFeature(f) {
     const band = f && this.bandFor(`f${f.id}`), detail = this.drawBare ? bareOf(band) : band;
     const out = this.paintFeature(f, this.camera, detail & 3);
     if (!out) return null;
-    const { painter, x, y } = out;
+    const { painter, x, y, head } = out;
     return { band, detail, svg: mergeRuns(this.atDetail(painter.toSVG(), detail)), ground: '', shade: this.shadeOf(painter), night: this.nightOf(painter), ...this.placeOf({ points: [[x, y]], pad: FEATURE_PAD, top: painter.top }) };
   }
 

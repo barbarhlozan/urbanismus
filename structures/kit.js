@@ -198,32 +198,29 @@ export function pallets(g, x, y) {
   g.detailed(2, () => g.box(x - 0.06, y - 0.05, 0, 0.12, 0.1, 0.04));
 }
 
-// Street lamp, the Czechoslovak kind: a thick bullet-shaped foot, a thin
-// pole, a flat disc of a shade on top. `h`: height to the shade. All in
-// the secondary pen, so it sits back from the street. On the map the shade
-// is drawn big, to read from above; in a photo, seen from the street, it
-// would be a lid over the pole, so there the lamp is the one of the later
-// streets (photoLamp), its arm out over the road (`toward`, the way to it).
-export function lamp(g, x, y, h = 0.24, toward = null) {
+// Street lamp, the kind of the later streets, in metres (LAMP; tried live
+// in labs/photo-people-lab.html): a dark sleeve at the foot, a tall pole –
+// stouter below `step` – bending near the top (`bend` its radius) into an
+// arm rising `angle` degrees, `arm` long, out over the road (`toward`, the
+// way to it), and on its end a flat, long head along it. All in the
+// secondary pen, so it sits back from the street; the same on the map and
+// in the photos.
+export function lamp(g, x, y, toward = [1, 0]) {
   if (!g.isFree(x, y, 0.03)) return;
-  const pen = { stroke: 'detail' };
-  if (g.camera.perspective) return photoLamp(g, x, y, toward ?? [1, 0], pen);
-  g.detailed(2, () => {
-    g.lathe(x, y, 0, [[0.012, 0], [0.012, 0.04], [0.008, 0.052], [0.003, 0.056]], 8, { smooth: true, ...pen });
-    g.solid(x, y, h / 2);
-    g.line([[x, y, 0.056], [x, y, h]], pen);
-    g.lathe(x, y, h, [[0.03, 0], [0.03, 0.012]], 12, { smooth: true, ...pen });
-  });
+  drawLamp(g, x, y, toward, { stroke: 'detail' });
 }
 
-// The lamp in a photo, in metres (labs/photo-people-lab.html tries it
-// live): a dark sleeve at the foot, a tall pole – stouter below `step` –
-// bending near the top (`bend` its radius) into an arm rising `angle`
-// degrees, `arm` long, and on its end a flat, long head along it.
 export const LAMP = { height: 6.8, sleeve: 1.05, step: 5.5, bend: 0.65, angle: 11, arm: 0.95, head: 0.35 };
 const AL = 0.041, UP = 0.046; // a metre along the ground and up, in grid units (vehicles.js)
 
-function photoLamp(g, x, y, [tx, ty], pen) {
+// Where the head of a lamp at (x, y) hangs, its arm `toward` the road: the
+// point on the ground under it and its height, for its light at night.
+export function lampHead(x, y, [tx, ty] = [1, 0]) {
+  const L = LAMP, r = Math.PI / 180, out = L.bend * (1 - Math.sin(L.angle * r)) + (L.arm + L.head / 2) * Math.cos(L.angle * r);
+  return [x + tx * out * AL, y + ty * out * AL, L.height * UP];
+}
+
+function drawLamp(g, x, y, [tx, ty], pen) {
   const L = LAMP;
   // a point `u` metres out along the arm's way and `v` up
   const at = (u, v) => [x + tx * u * AL, y + ty * u * AL, v * UP];

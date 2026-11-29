@@ -250,7 +250,7 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `tests/` – see Tests above
 - `docs/` – design notes and plans (the pen sketch, WebGL, weather, reviews)
 - `labs/` – dev pages that each try out one part of the drawing live, with knobs (the pencil,
-  houses, people and street lamps in photos)
+  houses, people in photos, the street lamps)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
 
 **New building:** copy a definition in `structures/residential.js`, change the id/name/hotkey,

@@ -24,7 +24,7 @@ export const LIGHTS = {
   pool: 0.3,
   ragged: 0.18,
   points: 20,
-  high: 0.24,
+  high: 0.31,
   head: 0.05,
 };
 

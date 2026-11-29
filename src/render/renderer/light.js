@@ -7,7 +7,7 @@ import { wobble } from '../painter.js';
 import { VEHICLES } from '../vehicles.js';
 import { drawIn, drawEnabled, DRAW } from '../draw.js';
 import { SUN, DAY, sunFor, sunOfHour, hourAt } from '../shadows.js';
-import { lampPool, headBeam } from '../lights.js';
+import { LIGHTS, lampPool, headBeam } from '../lights.js';
 import { sunStyle } from '../sunFree.js';
 import { treeLightSector } from '../../../features/trees.js';
 import { hashKey, NO_COVER, COS30, r2 } from './shared.js';
@@ -206,12 +206,12 @@ export class LightDrawing {
     const ground = []; // (the pools and the windows' light on the ground, one by one)
     const view = `${this.camera.angle}|${px}`;
     for (const e of turning ? this.objs.values() : this.order) {
-      const lamp = this.lampsOn && e.key?.[0] === 'k' && e.at?.points?.[0];
+      const lamp = this.lampsOn && e.key?.[0] === 'k' && (e.lampHead ?? e.at?.points?.[0]); // (the light where its head hangs)
       let head = '';
       if (lamp) {
         // (worked out once per view and lamp)
         if (e.lampD?.view !== view || e.lampD.at !== lamp) {
-          const [pool, h] = lampPool(lamp[0], lamp[1], project, px);
+          const [pool, h] = lampPool(lamp[0], lamp[1], project, px, lamp[2] != null ? { ...LIGHTS, high: lamp[2] } : LIGHTS);
           e.lampD = { view, at: lamp, pool, head: h };
         }
         pools += e.lampD.pool;
