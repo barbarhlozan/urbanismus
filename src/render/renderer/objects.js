@@ -465,10 +465,10 @@ export class ObjectDrawing {
     const [a, b] = key.split('-').map(Number);
     const at = streetLamp(world, config.road, a, b, this.lampRoom.clear, this.lampRoom.roads);
     if (!at) return null;
-    const [x, y] = at;
+    const [x, y, tx, ty] = at;
     const painter = new Painter(camera, { x, y, z: world.terrain.heightAt(x, y) }, 0, a * 7919 + b);
     painter.rigid = [x, y];
-    lamp(painter, 0, 0);
+    lamp(painter, 0, 0, undefined, [tx, ty]);
     return { painter, x, y };
   }
 

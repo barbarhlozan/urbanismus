@@ -2083,6 +2083,15 @@ svg.photo .pane { fill: var(--bg); stroke: var(--main); stroke-width: calc(var(-
 svg.photo .pane.bar { fill: none; }
 svg.photo .hedge { fill: var(--bg); } /* kit.js hedgeSide */
 svg.photo .photo-figure * { vector-effect: non-scaling-stroke; } /* deer, cows, sheep: the map's line widths */
+/* people, sketched in the landscape's pencil (photo.js people, SKETCH
+   setting --person…): the lines down coats and legs, the frames, the head
+   a blot, the feet pressed harder */
+svg.photo .photo-person { fill: var(--bg); stroke: var(--detail); stroke-width: calc(var(--pen-2) * var(--stroke, 1) * var(--person, 1)); stroke-linecap: round; stroke-linejoin: round; }
+svg.photo :is(.photo-person-line, .photo-person-wheel) { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-2) * var(--stroke, 1) * var(--person, 1)); stroke-linecap: round; stroke-linejoin: round; }
+svg.photo .photo-person-foot { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-3) * var(--stroke, 1) * var(--person-foot, 1)); stroke-linecap: round; }
+svg.photo .photo-person-fill { fill: var(--bg); stroke: none; } /* the paper inside a person's lines, hiding what's behind */
+svg.photo .photo-person-ink { fill: var(--detail); stroke: var(--detail); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); }
+svg.photo .photo-person-hatch { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-2) * var(--stroke, 1) * var(--person, 1)); stroke-linecap: round; } /* an umbrella's */
 svg.photo .photo-deck { fill: var(--bg); stroke: var(--bg); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linejoin: round; }
 svg.photo .photo-wall { fill: var(--bg); stroke: var(--bg); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linejoin: round; } /* a churchyard wall's faces: solid, hiding what's behind */
 svg.photo .photo-band { fill: var(--bg); stroke: var(--bg); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); stroke-linejoin: round; }

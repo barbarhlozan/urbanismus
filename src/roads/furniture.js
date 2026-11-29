@@ -61,7 +61,8 @@ export function streetLamp(world, curve, a, b, clear, roads) {
   for (const t of [0.5, 0.32, 0.68]) {
     const [x, y, ux, uy] = frame(poly, poly.total * t);
     const spot = [x - uy * off * side, y + ux * off * side];
-    if (clear(spot) && roads.distance(spot, off - 0.03) === Infinity) return spot;
+    // (and the way to the road from it, for a lamp that leans out over it)
+    if (clear(spot) && roads.distance(spot, off - 0.03) === Infinity) return [...spot, uy * side, -ux * side];
   }
   return null;
 }

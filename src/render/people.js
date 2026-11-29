@@ -27,7 +27,8 @@ import { VEHICLES, headingIndex } from './vehicles.js';
 export const PEOPLE = {
   bodies: 24,    // body shapes to pick from (BUILD_ORDER round twice, each its own hand)
   height: 2.5,   // a walker's height to the top of the head, scene px
-  scale: 1,      // drawn this many times as big, its pen as it is (tried in labs/pencil-lab.html)
+  scale: 1.15,   // drawn this many times as big, its pen as it is (tried in labs/pencil-lab.html):
+                 // a little over a person's height, so they don't get lost by the houses
   legs: 0.22,    // share of the height that is legs, for a plain build
   wobble: 0.02,  // how far each point of an outline strays, a share of the height
   lumpy: 0.18,   // how far a head strays from round
@@ -82,6 +83,14 @@ export function bodyFor(id) {
   let h = 0x811c9dc5;
   for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
   return (h >>> 5) % PEOPLE.bodies;
+}
+
+// A body's build, for those who draw it otherwise than the map (the
+// photos' sketches): its height (× a grown-up's), half width at the
+// shoulders and the hem as shares of its height.
+export function buildFor(variant) {
+  const b = BUILDS[buildOf(variant)];
+  return { h: b.h, w: b.w, hem: b.hem };
 }
 
 // A figure standing on (ox, bottom), about `height` tall to the top of its

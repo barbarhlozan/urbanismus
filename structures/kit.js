@@ -200,15 +200,58 @@ export function pallets(g, x, y) {
 
 // Street lamp, the Czechoslovak kind: a thick bullet-shaped foot, a thin
 // pole, a flat disc of a shade on top. `h`: height to the shade. All in
-// the secondary pen, so it sits back from the street.
-export function lamp(g, x, y, h = 0.24) {
+// the secondary pen, so it sits back from the street. On the map the shade
+// is drawn big, to read from above; in a photo, seen from the street, it
+// would be a lid over the pole, so there the lamp is the one of the later
+// streets (photoLamp), its arm out over the road (`toward`, the way to it).
+export function lamp(g, x, y, h = 0.24, toward = null) {
   if (!g.isFree(x, y, 0.03)) return;
   const pen = { stroke: 'detail' };
+  if (g.camera.perspective) return photoLamp(g, x, y, toward ?? [1, 0], pen);
   g.detailed(2, () => {
     g.lathe(x, y, 0, [[0.012, 0], [0.012, 0.04], [0.008, 0.052], [0.003, 0.056]], 8, { smooth: true, ...pen });
     g.solid(x, y, h / 2);
     g.line([[x, y, 0.056], [x, y, h]], pen);
     g.lathe(x, y, h, [[0.03, 0], [0.03, 0.012]], 12, { smooth: true, ...pen });
+  });
+}
+
+// The lamp in a photo, in metres (labs/photo-people-lab.html tries it
+// live): a dark sleeve at the foot, a tall pole – stouter below `step` –
+// bending near the top (`bend` its radius) into an arm rising `angle`
+// degrees, `arm` long, and on its end a flat, long head along it.
+export const LAMP = { height: 6.8, sleeve: 1.05, step: 5.5, bend: 0.65, angle: 11, arm: 0.95, head: 0.35 };
+const AL = 0.041, UP = 0.046; // a metre along the ground and up, in grid units (vehicles.js)
+
+function photoLamp(g, x, y, [tx, ty], pen) {
+  const L = LAMP;
+  // a point `u` metres out along the arm's way and `v` up
+  const at = (u, v) => [x + tx * u * AL, y + ty * u * AL, v * UP];
+  const turn = (90 - L.angle) * Math.PI / 180, top = L.height - L.bend * Math.sin(turn) - L.arm * Math.sin(L.angle * Math.PI / 180);
+  g.detailed(2, () => {
+    g.lathe(x, y, 0, [[0.2 * AL, 0], [0.2 * AL, 0.05 * UP], [0.11 * AL, 0.07 * UP], [0.11 * AL, L.sleeve * UP], [0.07 * AL, (L.sleeve + 0.08) * UP]], 10, { smooth: true, ...pen });
+    g.lathe(x, y, (L.sleeve + 0.08) * UP, [[0.065 * AL, 0], [0.065 * AL, (L.step - L.sleeve) * UP], [0.045 * AL, (L.step - L.sleeve + 0.06) * UP]], 8, { smooth: true, ...pen });
+    g.solid(x, y, L.height * UP / 2);
+    const neck = [at(0, L.step), at(0, top)];
+    for (let i = 1; i <= 6; i++) {
+      const a = (i / 6) * turn; // round the bend, from upright to the arm's slope
+      neck.push(at(L.bend * (1 - Math.cos(a)), top + L.bend * Math.sin(a)));
+    }
+    const [u0, v0] = [L.bend * (1 - Math.cos(turn)), top + L.bend * Math.sin(turn)];
+    const ca = Math.cos(L.angle * Math.PI / 180), sa = Math.sin(L.angle * Math.PI / 180);
+    neck.push(at(u0 + L.arm * ca, v0 + L.arm * sa));
+    g.line(neck, pen);
+    // the head: a flat slab along the arm's end, seen from below and above
+    const u1 = u0 + L.arm * ca, v1 = v0 + L.arm * sa, nx = -ty * 0.14 * AL, ny = tx * 0.14 * AL;
+    const end = [u1 + L.head * ca, v1 + L.head * sa];
+    const quad = (dv) => [at(u1 - 0.1 * ca, v1 + dv), at(end[0], end[1] + dv)].flatMap(([px, py, pz], i) => i
+      ? [[px - nx, py - ny, pz], [px + nx, py + ny, pz]]
+      : [[px + nx, py + ny, pz], [px - nx, py - ny, pz]]);
+    const under = quad(-0.06), over = quad(0.06);
+    g.face(under, { ...pen, shadow: false });
+    g.face([...under].reverse(), { ...pen, shadow: false });
+    g.face(over, { ...pen, shadow: false });
+    g.face([...over].reverse(), { ...pen, shadow: false });
   });
 }
 

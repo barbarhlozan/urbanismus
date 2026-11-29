@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dědina – lidé a lampy ve fotce</title>
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { font: 13px/1.4 system-ui, sans-serif; color: #222; background: #fafaf7; }
+    .lab { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+    .knobs { overflow: auto; padding: 12px 14px 40px; border-right: 1px solid #ccc; box-sizing: border-box; }
+    .knobs h1 { font: 500 16px system-ui; margin: 0 0 4px; }
+    .knobs p { margin: 0 0 8px; color: #666; font-size: 12px; }
+    .knobs h3 { font: 600 11px system-ui; text-transform: uppercase; letter-spacing: .05em; color: #888; margin: 14px 0 4px; }
+    .knobs label { display: grid; grid-template-columns: 92px 1fr 40px; gap: 6px; align-items: center; margin: 2px 0; }
+    .knobs label small { display: block; color: #999; font-size: 10px; }
+    .knobs label span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #555; }
+    .knobs label.changed span:first-child { color: #b3261e; }
+    .knobs input[type=range] { width: 100%; }
+    .knobs button { margin: 4px 4px 0 0; }
+    .knobs textarea { width: 100%; height: 150px; font: 11px ui-monospace, monospace; margin-top: 6px; box-sizing: border-box; }
+    #note { color: #b3261e; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <div class="lab">
+    <div class="knobs" id="knobs">
+      <h1>Lidé a lampy ve fotce</h1>
+      <p>Fotka jedné ulice tvé vesnice, na ní chodci a cyklisté blízko i daleko. Knoflíky mění kresbu hned. Do vesnice se nic nestaví ani neukládá.</p>
+      <p id="note"></p>
+    </div>
+    <iframe id="game" src="../?dev&testing"></iframe>
+  </div>
+  <script type="module">
+    // Dev page, apart from the game: the game on the right, a photo of one
+    // of the town's streets laid over it (photo.js takePhoto), with walkers
+    // and cyclists set out along it near and far – only in the picture, the
+    // town and its save are left as they are. The knobs set how the photos
+    // draw people (SKETCH in src/render/photo.js, PEOPLE.scale in
+    // src/render/people.js) and the street lamps (LAMP in structures/kit.js);
+    // "Copy" gives them as code. They are kept in the address (#…).
+    const KNOBS = [
+      ['Lidé', 'sketch', [
+        ['pen', 'čáry', 'síla × tužka fotky', 0.5, 3, 0.05],
+        ['foot', 'chodidla', 'síla', 0.5, 3, 0.05],
+        ['legs', 'nohy hubení', 'šířka nohy, × výška', 0.015, 0.1, 0.001],
+        ['legsStout', 'nohy statní', 'šířka nohy, × výška', 0.015, 0.1, 0.001],
+        ['shoulders', 'ramena', 'půl ramen, × výška', 0.06, 0.15, 0.001],
+        ['head', 'hlava', 'poloměr, × výška', 0.035, 0.1, 0.001],
+      ]],
+      ['Velikost', 'people', [
+        ['scale', 'zvětšení', '× člověk 1,75 m (i na mapě)', 0.8, 1.6, 0.01],
+      ]],
+      ['Lampa', 'lamp', [
+        ['height', 'výška', 'm', 4, 10, 0.1],
+        ['sleeve', 'patka', 'm', 0.3, 2, 0.05],
+        ['step', 'silnější dole', 'do m', 1, 6, 0.1],
+        ['bend', 'ohyb', 'poloměr m', 0.2, 2.5, 0.05],
+        ['angle', 'rameno', 'stupňů nad vodorovnou', 0, 45, 1],
+        ['arm', 'délka ramene', 'm', 0.3, 3, 0.05],
+        ['head', 'hlava', 'délka m', 0.3, 1.5, 0.05],
+      ]],
+      ['Záběr', 'view', [
+        ['zoom', 'zvětšení', 'náhled ×', 1, 5, 0.5],
+        ['street', 'ulice', 'která', 0, 30, 1],
+        ['rain', 'déšť', '0 / 1', 0, 1, 1],
+      ]],
+    ];
+    const frame = document.getElementById('game');
+    const knobsEl = document.getElementById('knobs');
+    const note = (t) => { document.getElementById('note').textContent = t; };
+    let mods = null, start = null;
+    const view = { zoom: 2, street: 0, rain: 0 };
+
+    // the knobs, each on the object it sets
+    const target = (group) => group === 'sketch' ? mods.photo.SKETCH : group === 'people' ? mods.people.PEOPLE : group === 'lamp' ? mods.kit.LAMP : view;
+    function buildKnobs() {
+      const hash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+      for (const [title, group, list] of KNOBS) {
+        const h = document.createElement('h3'); h.textContent = title; knobsEl.append(h);
+        const obj = target(group);
+        for (const [key, name, hint, min, max, step] of list) {
+          const id = `${group}.${key}`;
+          if (hash[id] != null) obj[key] = Number(hash[id]);
+          const label = document.createElement('label');
+          label.innerHTML = `<span>${name}<small>${hint}</small></span><input type="range" min="${min}" max="${max}" step="${step}"><span></span>`;
+          const input = label.querySelector('input'), out = label.lastElementChild;
+          input.value = obj[key];
+          const show = () => { out.textContent = obj[key]; label.classList.toggle('changed', obj[key] !== start[id]); };
+          start[id] ??= obj[key];
+          show();
+          input.addEventListener('input', () => { obj[key] = Number(input.value); show(); keep(); shoot(); });
+          knobsEl.append(label);
+        }
+      }
+      const copy = document.createElement('button'); copy.textContent = 'Kopírovat';
+      const reset = document.createElement('button'); reset.textContent = 'Zpět';
+      const text = document.createElement('textarea'); text.readOnly = true;
+      copy.onclick = () => {
+        const S = mods.photo.SKETCH, L = mods.kit.LAMP;
+        text.value = `// src/render/photo.js\nexport const SKETCH = ${JSON.stringify(S).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')};\n// src/render/people.js PEOPLE\n  scale: ${mods.people.PEOPLE.scale},\n// structures/kit.js\nexport const LAMP = ${JSON.stringify(L).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')};`;
+        text.select(); navigator.clipboard?.writeText(text.value).catch(() => {});
+      };
+      reset.onclick = () => { location.hash = ''; location.reload(); };
+      knobsEl.append(copy, reset, text);
+    }
+    function keep() {
+      const q = new URLSearchParams();
+      for (const [, group, list] of KNOBS) for (const [key] of list) {
+        const id = `${group}.${key}`, v = target(group)[key];
+        if (v !== start[id]) q.set(id, v);
+      }
+      history.replaceState(null, '', `#${q}`);
+    }
+
+    // A street with a sidewalk to stand on, and the people set out along it:
+    // near and far, on both sides, walking both ways, two on bikes.
+    function scene(win) {
+      const { world } = win.cmd;
+      const keys = [...world.sidewalks.keys()];
+      if (!keys.length) return null;
+      const [a, b] = keys[view.street % keys.length].split('-').map(Number);
+      const [ax, ay] = world.grid.xy(a), [bx, by] = world.grid.xy(b);
+      const len = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / len, dy = (by - ay) / len;
+      const x = ax - dx * 0.6 - dy * 0.12, y = ay - dy * 0.6 + dx * 0.12;
+      const heading = (s) => Math.round(((Math.atan2(dy * s, dx * s) / (Math.PI * 2)) * 64 + 64)) % 64;
+      const spots = [[0.7, -0.1, 1, 'walk'], [1.0, 0.18, -1, 'walk'], [1.4, 0.05, 1, 'cycle'], [1.8, -0.2, -1, 'walk'],
+        [2.4, 0.15, 1, 'walk'], [3.2, -0.08, -1, 'cycle'], [4.5, 0.2, 1, 'walk'], [6.5, -0.12, -1, 'walk'], [9, 0.1, 1, 'walk']];
+      const people = spots.map(([d, side, way, mode], i) => ({
+        id: `lab${i}`, x: x + dx * d - dy * side, y: y + dy * d + dx * side, trip: { mode }, heading: heading(way),
+      }));
+      return { shot: { x, y, yaw: Math.atan2(dy, dx), fov: 45, subject: [] }, people };
+    }
+
+    function shoot() {
+      const win = frame.contentWindow, doc = frame.contentDocument;
+      const s = scene(win);
+      if (!s) return note('Ve vesnici není žádná ulice s chodníkem – postav ji ve hře a stránku obnov.');
+      note('');
+      const r = win.cmd.renderer;
+      const visible = r.agents.visible, get = r.agentEls.get;
+      const heads = new Map(s.people.map((p) => [p.id, { heading: p.heading }]));
+      r.agents.visible = () => s.people;
+      r.agentEls.get = (id) => heads.get(id) ?? get.call(r.agentEls, id);
+      const weather = r.world.weather.kind;
+      if (view.rain) r.world.weather.kind = 'rain';
+      let svg;
+      try { svg = mods.photo.takePhoto(r, s.shot); } finally {
+        r.agents.visible = visible; r.agentEls.get = get; r.world.weather.kind = weather;
+      }
+      let box = doc.getElementById('lab-photo');
+      if (!box) {
+        box = doc.createElement('div'); box.id = 'lab-photo';
+        box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden';
+        doc.body.append(box);
+      }
+      box.innerHTML = svg;
+      const el = box.querySelector('svg');
+      el.style.cssText = `width:100%;height:auto;transform-origin:50% 66%;transform:scale(${view.zoom})`;
+    }
+
+    frame.addEventListener('load', async () => {
+      const win = frame.contentWindow;
+      for (let i = 0; i < 100 && !win.cmd?.renderer?.free; i++) await new Promise((r) => setTimeout(r, 100));
+      if (!win.cmd) return note('Hra se nenačetla s ?dev.');
+      const imp = (p) => win.eval(`import('${new URL(p, location.href).href}')`);
+      mods = { photo: await imp('../src/render/photo.js'), people: await imp('../src/render/people.js'), kit: await imp('../structures/kit.js') };
+      start = {};
+      for (const [, group, list] of KNOBS) for (const [key] of list) start[`${group}.${key}`] = target(group)[key];
+      buildKnobs();
+      shoot();
+    });
+  </script>
+</body>
+</html>

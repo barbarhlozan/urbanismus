@@ -249,6 +249,8 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `src/story/`, `story/` – the storyteller, and the story it tells
 - `tests/` – see Tests above
 - `docs/` – design notes and plans (the pen sketch, WebGL, weather, reviews)
+- `labs/` – dev pages that each try out one part of the drawing live, with knobs (the pencil,
+  houses, people and street lamps in photos)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
 
 **New building:** copy a definition in `structures/residential.js`, change the id/name/hotkey,
