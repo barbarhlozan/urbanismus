@@ -141,6 +141,19 @@ export function drawOn(path, duration = MOTION.in * 0.8) {
   path.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration, easing: MOTION.easeIn });
 }
 
+// A pen drawing that isn't one path (a bubble: its line is a picture)
+// rubbed out as the frames are – round from where the pen set down (`from`,
+// a CSS angle about its middle), going faint as it goes. Leaves it rubbed
+// out; take the element away after.
+export function rubOut(el, { from = 0, duration = MOTION.out * 2.4 } = {}) {
+  if (still()) return;
+  stop(el);
+  el.style.setProperty('--rub-from', `${from}deg`);
+  el.classList.add('rubbing');
+  running.set(el, [el.animate([{ '--rub': '0turn', opacity: 1 }, { '--rub': '1turn', opacity: 0.4 }],
+    { duration, easing: MOTION.easeOut, fill: 'forwards' })]);
+}
+
 // A value that was just picked (New map): the pen underlines it, and the
 // line fades. The value itself stays put.
 let bumps = 0;

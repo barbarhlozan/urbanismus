@@ -170,6 +170,12 @@ export class Kecy {
     });
   }
 
+  // Does a click on this house do something here (a kec waiting or being
+  // told there, or the story's dots over it)?
+  listens(s) {
+    return [this.story, this.playing, this.waiting].some((o) => o?.s === s);
+  }
+
   // A building clicked on the map: true if it was the kec's (the dots'
   // house starts it, the house being told goes on a line), or the one the
   // story's dots wait over.
@@ -198,6 +204,7 @@ export class Kecy {
 
   async play(kec, s) {
     this.playing = { kec, s };
+    await this.look?.(s); // (main.js: the view glides over to it before the first line)
     const told = this.state.told.filter((k) => k !== kec.key);
     told.push(kec.key);
     this.state.told = told;
@@ -218,6 +225,7 @@ export class Kecy {
       console.error('Kec failed:', err);
     } finally {
       this.playing = null;
+      this.over?.(); // (main.js: the view steps back)
       this.dialogue.close({ fade: this.config.fade, after: this.config.after });
       this.timer = between(this.config.every);
     }

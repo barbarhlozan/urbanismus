@@ -50,9 +50,8 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
 
 - Every building is built as what it is – a house, apartments, a panel block, a Jednota, a
   hospoda – and stays that way; to have something else there, take it down and build anew.
-  Clicking a building opens its card: its name, a row of drawings – another look, its
-  surroundings, an eraser to take it down – and how many live there, a number by a little
-  figure. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
+  Clicking a building opens nothing for now (its card is put away, `CARD` in
+  `src/tools/inspect.js`); a building being talked in goes on with the talk. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
   removes them, and ⌘Z brings back what was removed.
 - Not everything needs a road. Homes, shops and offices, services, landmarks and the
   cemetery do fine with just a footpath within a dot and a half: their people walk or
@@ -146,7 +145,7 @@ from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps it
 starts on `story/showcase/map.json` (a town exported from the game; without one, a map rolled
 from a fixed seed). It goes straight into the town, starting with three cottages. Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
-off it), and clicked, the villagers talk there in bubbles; each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
+off it), and clicked, the villagers talk there, their lines written down one sheet over the house (the name before a line when the speaker changes; when the talk ends, the sheet is rubbed out); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
 in the corner of a tile just opened (and on its tab, and on the Build button while folded) until
 it's picked, a tally stroke stands for each building still allowed, and with none left the tile

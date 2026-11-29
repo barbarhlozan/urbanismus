@@ -239,10 +239,24 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     return true;
   }
 
+  // Glide to house `no` (camera.flyTo; opts: zoom, screenAt, duration,
+  // ease, hop) – to try how a flight feels. Camera.FLIGHT has the defaults.
+  function fly(no, opts = {}) {
+    const s = world.structureByNo(no);
+    if (!s) return house(no);
+    const cam = renderer?.camera;
+    if (!cam) return fail('No view', 'no renderer');
+    const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
+    cam.flyTo([cx, cy, world.terrain.heightAt(ax, ay)], { screenAt: config.camera.talk.screenAt, ...opts });
+    return true;
+  }
+
   const cmd = {
     spawn,
     house,
     look,
+    fly,
+    camera: renderer?.camera, // (its zoom, pan, flight…)
     fire,
     send,
     ignite,
@@ -279,6 +293,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     kecy: {
       list: () => kecy.list.map((k) => k.title),     // the kecy in the file
       now: (name, no) => kecy.offer(name, no),        // the dots now (that kec, that house: either may be left out)
+      start: () => kecy.start(),                      // as if its house were clicked
       reload: () => kecy.reload(),                    // read the file again
       reset: () => kecy.reset(),                      // forget what was told and the houses
     },
@@ -337,6 +352,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
         'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
         'cmd.fire()                what burns, and who is there doing what',
         'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
+        'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',
         'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
         'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
         'cmd.burn(4)               č. p. 4 burns down now (a ruin until demolished)',

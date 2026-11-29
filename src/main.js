@@ -418,6 +418,29 @@ const kecy = new Kecy({ world, dialogue, config: CONFIG });
 kecy.busy = () => story.telling || (showcase.on && world.story.ended == null);
 story.waitAt = (s) => kecy.waitAt(s); // (the story's `dots`)
 story.busy = () => !!kecy.playing;
+// what the story waited for is done (its next part starts): building is
+// put down – the field drawn big enough, the path trodden (photo mode stays)
+story.begins = () => { if (tools.active && tools.active.id !== tools.defaultId && tools.active.id !== 'photo') tools.use(tools.defaultId); };
+// a talk starting at a house: the view glides there, the house low on the
+// screen and the talk's bubbles above it, and halfway there starts leaning
+// in, a step closer, before the first line; the talk over, it steps back
+// again (CONFIG.camera.talk)
+let talkAt = CONFIG.camera.talk.screenAt; // (where the house was put: stepped back from there)
+const lookAtTalk = async (s) => {
+  const { zoom, closer, lean, clear } = CONFIG.camera.talk;
+  let { screenAt } = CONFIG.camera.talk;
+  // the Build menu open at the bottom: the house above it, not under it
+  const menu = uiRoot.querySelector('.build-menu')?.getBoundingClientRect();
+  if (menu?.height && menu.top < innerHeight * screenAt[1] + clear) screenAt = [screenAt[0], Math.max(0.35, (menu.top - clear) / innerHeight)];
+  talkAt = screenAt;
+  const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
+  await camera.flyTo([cx, cy, world.terrain.heightAt(ax, ay)], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
+};
+const talkOver = () => camera.zoomBy(1 / CONFIG.camera.talk.closer, { screenAt: talkAt });
+kecy.look = lookAtTalk;
+story.look = lookAtTalk;
+kecy.over = talkOver;
+story.over = talkOver;
 // (read with the opening, below: openIntro)
 
 const tools = new ToolManager(world.grid, 'inspect');
@@ -604,6 +627,11 @@ async function importCity(from = null) {
 const hud = new Hud(uiRoot, { world, camera, tools, chronicle, actions, newAtStart: showcase.on });
 // what stands changes how many more the story allows (the tallies)
 for (const e of ['structure:added', 'structure:removed', 'structure:changed']) world.events.on(e, () => hud.buildMenu.refreshMarks());
+// the last one the story allows built: the tool in hand is put down
+world.events.on('structure:added', () => {
+  const t = tools.active;
+  if (t?.defs && !t.defs.some((d) => UNLOCKS.allows(d.id) && UNLOCKS.left(d.id) > 0)) tools.use(tools.defaultId);
+});
 const chronicleBook = new ChronicleBook(uiRoot, { world, chronicle });
 // something locked or unlocked: the Build menu and the buttons at the top
 // follow, a tool in hand that may no longer be used is put down, and a panel
@@ -832,6 +860,14 @@ tools.onChange((tool) => {
 // the dots are shown only for what still stands on them – stations, whose
 // track runs on the dots.
 const dotsShown = () => !!dots?.building && !!STRUCTURE_TYPES[dots.building.type]?.canPlace;
+// A building taken in hand: the view steps a little closer, and back when
+// it's put down (CONFIG.camera.build); from one building to another it stays.
+let holding = false;
+tools.onChange((tool) => {
+  const now = tool.id.startsWith('build:');
+  if (now !== holding) camera.zoomBy(now ? CONFIG.camera.build : 1 / CONFIG.camera.build);
+  holding = now;
+});
 tools.use('inspect');
 
 // ---------- input ----------
@@ -873,7 +909,8 @@ function takeBack(which) {
 
 // (with a photo's print out, the map takes no clicks: the photographer
 // stays where they stood and looks where they looked, until it's put away)
-attachInput(document.getElementById('input'), {
+const inputEl = document.getElementById('input');
+attachInput(inputEl, {
   camera,
   onPointer: (x, y) => { if (!photoPrint.open) tools.pointer(x, y); },
   onClick: (e) => { if (!photoPrint.open) tools.click(e); },
@@ -1118,6 +1155,7 @@ function loop(now) {
     livestock.update(simDt);
     if (!atMenu) growth.update(simDt);
     camera.coast(dt); // (a turn let go: in real time, whatever the clock)
+    camera.fly(); // (a glide: camera.flyTo)
     driftFrame(dt); // (the main menu's drift)
     // the building under the pointer, with nothing in hand: held there a
     // moment, somebody comes out of its door (greetFrame); its name is on
@@ -1125,6 +1163,8 @@ function loop(now) {
     const hovered = tools.active?.id === 'inspect' && !popup.open && !photoPrint.open && tools.point
       ? world.structureAtPoint(...tools.point) : null;
     greetFrame(hovered);
+    // a house being talked in (or with dots over it) is clicked to go on: the hand over it
+    inputEl.classList.toggle('talk-here', !!hovered && (kecy.listens(hovered) || dialogue.talkingAt(hovered)));
     renderer.frame((dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));
     const sky = weather.sky();
     // (none at night: they fade away)
@@ -1163,5 +1203,6 @@ if (dev) {
   const devMenus = new DevMenus(uiRoot, { world, cmd: window.cmd, popup });
   ctx.onPick = (s) => devMenus.pick(s);
 }
-// a house being talked in: clicking it goes on a line (src/story/kecy.js)
-ctx.onBuilding = (s) => kecy.click(s);
+// a house being talked in: clicking it goes on a line (src/story/kecy.js;
+// the story's talks too, its sheet over the house, ui/bubbles.js)
+ctx.onBuilding = (s) => kecy.click(s) || dialogue.click(s);

@@ -91,6 +91,7 @@ export function attachInput(el, { camera, onPointer, onClick, onCancel, onMiddle
       touches.set(e.pointerId, local(e));
       if (pinch && touches.size === 2) {
         const next = pinchState();
+        camera.stopFlight(); // (a hand moving the map takes over from a glide)
         camera.pan(next.mid[0] - pinch.mid[0], next.mid[1] - pinch.mid[1]);
         camera.zoomAt(...next.mid, next.dist / pinch.dist);
         // the fingers' turn on screen, the same way round on the ground
@@ -121,6 +122,7 @@ export function attachInput(el, { camera, onPointer, onClick, onCancel, onMiddle
       if (drag.sketching) {
         sketch.move(...pick(e));
       } else if (drag.moved) {
+        camera.stopFlight();
         camera.pan(e.clientX - drag.last[0], e.clientY - drag.last[1]);
         drag.last = [e.clientX, e.clientY];
       }
@@ -166,6 +168,7 @@ export function attachInput(el, { camera, onPointer, onClick, onCancel, onMiddle
     // the tool may take it (a building in hand turns); a trackpad's pinch
     // (ctrlKey) always zooms
     if (!e.ctrlKey && onWheel(e)) return;
+    camera.stopFlight();
     camera.zoomAt(...local(e), Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
 }

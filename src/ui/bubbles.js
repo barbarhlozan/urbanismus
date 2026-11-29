@@ -1,13 +1,11 @@
-// The story told on the map (bubbles-lab.html, style D): what people say
-// shows in bubbles over the building where it happens, stacked like a chat
-// along a line straight up from the house: a side a speaker – one alone
-// on the line, two either side of it (the first to speak on the left, its
-// edge and tail at the line), a third on it, four two a side –
-// the name inside only when the speaker changes, older lines above (all
-// of them as strong as the newest until the talk ends: then they go, the
-// oldest first, close({ fade })), and a tail on the newest only, leaning
-// to the roof – someone's still talking. When the talk ends the tail goes
-// first, then the bubbles.
+// The story told on the map: what people say in a house is written on one
+// sheet over it, a bubble that grows a line at a time, read down like a
+// page – the name before a line ("Marie:", in the same hand as the words)
+// only when the speaker changes, the newest at the bottom by the roof, the
+// tail under it while the talk goes on. Older lines go off the top once
+// there are many; when the talk ends the tail goes first, then the lines,
+// the oldest first, close({ fade }), and last the sheet, rubbed out.
+// A crowd's lines (`crowd`) are sheets of their own, scattered round.
 // The narrator's lines (`narrator` in the story file), narration and the
 // choices are a caption at the bottom of the screen instead.
 //
@@ -34,19 +32,18 @@ import { smooth } from '../render/people.js';
 import { mulberry32 } from '../core/random.js';
 import { brushPathData } from '../render/brush.js';
 import { toothMaskURL } from '../render/tooth.js';
+import { rubOut } from './motion.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// a name as it's written before a line: MIREK (the story files' way of
+// writing a speaker, as in a script) as Mirek, in the same hand as the words
+const spoken = (who) => (who === who.toLocaleUpperCase('cs') ? who.toLocaleLowerCase('cs').replace(/(^|[\s-])\p{L}/gu, (c) => c.toLocaleUpperCase('cs')) : who);
+
 const KEEP = 12;     // lines kept in a stack (a longer talk: its first go, so it doesn't climb off the screen)
 const EDGE = 14;     // px kept clear round the screen
 const FRAME = 11;    // px: the sprite's border slice, on screen
-// where each speaker's bubbles sit, by how many talk: 0 on the line up
-// from the house, -1 just left of it (its right edge by the line), 1 just
-// right, ±2 a step further out
-const SIDES = [[0], [-1, 1], [-1, 1, 0], [-2, 2, -1, 1]];
-const GAP = 7;   // px between the line and a bubble beside it
-const STEP = 64; // px further out for the outer pair of four
 
 // The bubble, drawn once per scheme: a rounded box in one pencil line
 // whose ends overlap where it closes – brushed (brush.js) and grained by
@@ -73,8 +70,20 @@ function chatSprite() {
     + `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="72" style="mask-type:alpha"><rect width="120" height="72" fill="url(#t)"/></mask></defs>`;
   const svg = `<svg xmlns="${NS}" width="120" height="72" viewBox="0 0 120 72">${tooth}<path d="${shape(false)}" fill="${paper}"/>`
     + (ribbon ? `<path d="${ribbon}" fill="${ink}" mask="url(#m)"/>` : `<path d="${line}" fill="none" stroke="${ink}" stroke-width="${pen}" stroke-linecap="round" mask="url(#m)"/>`) + '</svg>';
-  sprite = { ink, paper, pen, url: `url("data:image/svg+xml,${encodeURIComponent(svg)}")` };
+  sprite = { ink, paper, pen, url: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, mask: sprite?.mask ?? shapeMask(shape(false)) };
   return sprite.url;
+}
+
+// The bubble's shape alone, cut in the same nine as the sprite (corners
+// 26 across, the rest stretched), one picture a piece: the paper inside is
+// masked by these (styles.css, .bb::before), as mask-border would, which
+// not every browser has – and only by the shape, so none of the paper
+// shows round the line's grain outside it.
+function shapeMask(d) {
+  const cuts = [[0, 26], [26, 68], [94, 26]], rows = [[0, 26], [26, 20], [46, 26]];
+  const piece = ([x, w], [y, h]) => `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><path d="${d}"/></svg>`)}")`;
+  return rows.flatMap((r) => cuts.map((c) => piece(c, r))).join(', ');
 }
 
 export class Bubbles {
@@ -95,10 +104,9 @@ export class Bubbles {
     this.capName = this.cap.querySelector('.cap-name');
     this.capText = this.cap.querySelector('.cap-text');
     this.capChoices = this.cap.querySelector('.cap-choices');
-    this.list = [];
+    this.list = [];         // the lines shown, oldest first: { who, place, sheet, el (its row), dropAt? }
+    this.sheets = [];       // the bubbles they're written on, oldest first
     this.count = 0;
-    this.lanes = new Map(); // building id -> its speakers, in the order they first spoke
-    this.shown = new Map(); // building id -> those of them in a bubble there now: its lanes
     this.last = null;       // (when the last frame was, for easing)
     this.pending = null;    // { kind: 'say' | 'choose', resolve }
     this.line = null;       // what's being written: { start, text, el?, cap? }
@@ -164,7 +172,6 @@ export class Bubbles {
     const now = this.now();
     // (a bubble going has no tail: so the newest's goes now, at once)
     this.list.filter((b) => b.dropAt == null).forEach((b, i) => { b.dropAt = now + (fade ? after : 0) + i * fade; });
-    if (!fade) { this.lanes.clear(); this.shown.clear(); } // (else each place's once its bubbles are gone: frame)
     this.hideCaption();
   }
 
@@ -248,6 +255,19 @@ export class Bubbles {
 
   // ---------- going on ----------
 
+  // A building clicked: the talk written over it goes on, as a click on
+  // its sheet would. True if there was one.
+  click(at) {
+    if (!this.talkingAt(at)) return false;
+    this.next();
+    return true;
+  }
+
+  // Is a talk going on over this building, waiting for the player?
+  talkingAt(at) {
+    return !!this.pending && this.list.some((b) => !b.crowd && b.dropAt == null && b.place === at.id);
+  }
+
   next() {
     if (this.writing()) return this.finishWriting(); // first: the whole line
     this.finish();
@@ -289,11 +309,31 @@ export class Bubbles {
 
   // ---------- bubbles ----------
 
+  // A line said at a house: a row on its sheet (a new sheet if the talk
+  // there has ended, or for a crowd's line).
   bubble(who, text, at, crowd) {
+    const place = at.id;
+    let sheet = crowd ? null : this.sheets.find((o) => !o.crowd && o.place === place && this.list.some((l) => l.sheet === o && l.dropAt == null));
+    if (!sheet) sheet = this.sheet(at, crowd);
+    const row = document.createElement('div');
+    row.className = 'bb-line';
+    row.innerHTML = `<div class="bb-name">${esc(spoken(who))}:</div><div class="bb-text"><span class="un">${esc(text)}</span></div>`;
+    sheet.rows.appendChild(row);
+    const b = { who, at, place, crowd, sheet, el: row };
+    if (crowd) b.line = { start: -1e9, text, bubble: b };
+    // no more than KEEP lines kept at a house
+    const kept = this.list.filter((o) => o.sheet === sheet && o.dropAt == null);
+    for (const o of kept.slice(0, Math.max(0, kept.length - KEEP + 1))) this.drop(o);
+    this.list.push(b);
+    return b;
+  }
+
+  sheet(at, crowd) {
     this.layer.style.setProperty('--chat-sprite', chatSprite());
+    this.layer.style.setProperty('--chat-shape', sprite.mask);
     const el = document.createElement('div');
     el.className = 'bb pop'; // (it pops up from its tail as it comes: styles.css)
-    el.innerHTML = `<div class="bb-name">${esc(who)}</div><div class="bb-text"><span class="un">${esc(text)}</span></div>`;
+    el.innerHTML = '<div class="bb-lines"></div>';
     // its tail in an <svg> of its own, behind its letters
     const ink = document.createElementNS(NS, 'svg');
     ink.setAttribute('class', 'ink');
@@ -302,22 +342,10 @@ export class Bubbles {
     el.prepend(ink);
     this.layer.appendChild(el);
     const n = ++this.count, rnd = mulberry32(seedOf(n, 9));
-    const place = at.id;
-    if (!crowd) {
-      if (!this.lanes.has(place)) this.lanes.set(place, []);
-      const who_ = this.lanes.get(place);
-      if (!who_.includes(who)) who_.push(who);
-    }
-    const before = [...this.list].reverse().find((o) => !o.crowd && o.dropAt == null && o.place === place);
-    const b = { who, at, place, crowd, el, g, n, seed: seedOf(n, 31), born: this.now(),
-      named: crowd || !before || before.who !== who,
-      jitter: crowd ? [(rnd() - 0.5) * 260, 20 - rnd() * 110] : [0, 0], rel: null, fresh: true };
-    if (crowd) b.line = { start: -1e9, text, bubble: b };
-    // no more than KEEP lines kept at a house
-    const kept = this.list.filter((o) => !o.crowd && o.dropAt == null && o.place === place);
-    if (!crowd) for (const o of kept.slice(0, Math.max(0, kept.length - KEEP + 1))) this.drop(o);
-    this.list.push(b);
-    return b;
+    const s = { at, place: at.id, crowd, el, g, rows: el.lastChild, n, seed: seedOf(n, 31), born: this.now(),
+      jitter: crowd ? [(rnd() - 0.5) * 260, 20 - rnd() * 110] : [0, 0], rel: null, fresh: true, dropAt: null };
+    this.sheets.push(s);
+    return s;
   }
 
   drop(b) {
@@ -334,69 +362,71 @@ export class Bubbles {
     if (!this.cap.classList.contains('hidden')) this.placeCaption();
     for (const b of this.list) {
       if (b.line) this.write(b.line);
-      if (b.crowd && now - b.born > 3.8) this.drop(b);
+      if (b.crowd && now - b.sheet.born > 3.8) this.drop(b);
     }
+    // a sheet goes with the last of its lines; those going before it fade
+    // off it, the rest of it closing up
+    for (const s of this.sheets) {
+      const lines = this.list.filter((b) => b.sheet === s);
+      s.dropAt = lines.length && lines.every((b) => b.dropAt != null) ? Math.max(...lines.map((b) => b.dropAt)) : null;
+    }
+    const early = (b) => b.dropAt != null && (b.sheet.dropAt == null || b.dropAt < b.sheet.dropAt);
     this.list = this.list.filter((b) => {
-      if (b.dropAt == null || now - b.dropAt < 0.4) return true;
-      b.el.remove();
+      if (b.sheet.dropAt != null && now - b.sheet.dropAt >= 0.4) return false;
+      if (early(b) && now >= b.dropAt) {
+        if (now - b.dropAt >= 0.4) { b.el.remove(); return false; }
+        b.el.classList.add('going');
+      }
+      return true;
+    });
+    this.sheets = this.sheets.filter((s) => {
+      if (s.dropAt == null || now - s.dropAt < 0.4) return true;
+      s.el.remove();
       return false;
     });
-    for (const place of this.lanes.keys()) if (!this.list.some((b) => b.place === place)) { this.lanes.delete(place); this.shown.delete(place); }
-    if (!this.list.length) return;
+    if (!this.sheets.length) return;
     const W = innerWidth, H = innerHeight;
 
     // a stack a building (a crowd's lines each their own), newest first
     const stacks = new Map();
-    for (const b of [...this.list].reverse()) {
-      const key = b.crowd ? `c${b.n}` : b.place;
+    for (const s of [...this.sheets].reverse()) {
+      const key = s.crowd ? `c${s.n}` : s.place;
       if (!stacks.has(key)) stacks.set(key, []);
-      stacks.get(key).push(b);
+      stacks.get(key).push(s);
     }
     for (const stack of stacks.values()) this.layStack(stack, W, H);
   }
 
-  // One building's talk: laid out round its roof, the newest lowest. Off
-  // screen, the whole stack is moved in to the edge on the building's side.
+  // One building's sheets (more than one only while an old talk goes as a
+  // new one starts): over its roof, the newest lowest, growing upwards. Off
+  // screen, the stack is moved in, whole, to the edge on the building's side.
   layStack(stack, W, H) {
     const now = this.now();
-    const at = stack[0].at;
-    const anchor = this.roofOf(at);
+    const anchor = this.roofOf(stack[0].at);
     if (!anchor) {
-      for (const b of stack) b.el.style.opacity = 0;
+      for (const s of stack) s.el.style.opacity = 0;
       return;
     }
     const [ax, ay] = anchor;
-    // a lane each for those talking there now (in a bubble not going), in
-    // the order they first spoke, the middle of them over the house: one
-    // alone right over it, two either side, three in three… While the
-    // talk is going away, the lanes stay as they were.
-    const place = stack[0].place;
-    const talking = new Set(stack.filter((b) => !b.crowd && b.dropAt == null).map((b) => b.who));
-    if (talking.size) this.shown.set(place, (this.lanes.get(place) ?? []).filter((w) => talking.has(w)));
-    const speakers = this.shown.get(place) ?? [];
-    const lanes = Math.max(1, Math.min(4, speakers.length));
-    let up = 0, belowWho = null;
+    let up = 0;
     const laid = [];
-    stack.forEach((b, r) => {
-      b.el.classList.toggle('noname', !b.named);
-      b.el.style.maxWidth = `${lanes >= 4 ? 175 : lanes === 3 ? 205 : 240}px`;
-      const w = b.el.offsetWidth, h = b.el.offsetHeight;
-      const side = b.crowd ? 0 : SIDES[lanes - 1][speakers.indexOf(b.who)] ?? 0;
-      // (room for a tail where the speaker changes; drawn on the newest
-      // only, while the talk goes on)
-      const gap = b.crowd || belowWho !== b.who;
-      const tail = b.crowd || (r === 0 && b.dropAt == null);
-      belowWho = b.who;
-      const out = Math.abs(side) > 1 ? STEP : 0;
-      b.el.style.transformOrigin = side < 0 ? '100% 100%' : side > 0 ? '0 100%' : '50% 100%';
-      const x = (side < 0 ? -GAP - w - out : side > 0 ? GAP + out : -w / 2) + b.jitter[0];
-      const y = -h - 18 - up - (gap ? 10 : 0) + b.jitter[1];
-      up += h + (gap ? 10 : 0) + 5;
-      // (the stack eases into its new shape as lines come and lanes open;
-      // the building it hangs on it follows at once)
+    stack.forEach((s, r) => {
+      // the speaker's name only where it changes (and on the top line)
+      let who = null;
+      for (const b of this.list) if (b.sheet === s && !b.el.classList.contains('going')) {
+        b.el.classList.toggle('noname', b.who === who);
+        who = b.who;
+      }
+      const w = s.el.offsetWidth, h = s.el.offsetHeight;
+      const tail = s.crowd || (r === 0 && s.dropAt == null);
+      const x = -w / 2 + s.jitter[0];
+      const bottom = -18 - up + s.jitter[1];
+      up += h + 12;
+      // (eased into place as it grows and lines come: its bottom stays by
+      // the roof, the building it hangs on followed at once)
       const k = this.ease ?? 1;
-      b.rel = b.rel ? [b.rel[0] + (x - b.rel[0]) * k, b.rel[1] + (y - b.rel[1]) * k] : [x, y];
-      laid.push({ b, r, w, h, tail });
+      s.rel = s.rel ? [s.rel[0] + (x - s.rel[0]) * k, s.rel[1] + (bottom - s.rel[1]) * k] : [x, bottom];
+      laid.push({ s, r, w, h, tail, dim: this.list.some((b) => b.sheet === s && b.dim) });
     });
 
     // off screen: the stack moved in, whole, to the edge on that side
@@ -404,28 +434,34 @@ export class Bubbles {
     let dx = 0, dy = 0;
     if (off) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const { b, w, h } of laid) {
-        x0 = Math.min(x0, ax + b.rel[0]); x1 = Math.max(x1, ax + b.rel[0] + w);
-        y0 = Math.min(y0, ay + b.rel[1]); y1 = Math.max(y1, ay + b.rel[1] + h);
+      for (const { s, w, h } of laid) {
+        x0 = Math.min(x0, ax + s.rel[0]); x1 = Math.max(x1, ax + s.rel[0] + w);
+        y0 = Math.min(y0, ay + s.rel[1] - h); y1 = Math.max(y1, ay + s.rel[1]);
       }
       const pad = EDGE + 16; // (room for the tail)
       dx = x0 < pad ? pad - x0 : x1 > W - pad ? W - pad - x1 : 0;
       dy = y0 < pad ? pad - y0 : y1 > H - pad ? H - pad - y1 : 0;
     }
 
-    for (const { b, r, w, h, tail } of laid) {
-      let x = ax + b.rel[0] + dx, y = ay + b.rel[1] + dy;
-      let fade = b.dim ? 0.35 : 1; // (faded back behind a caption or a choice)
+    for (const { s, r, w, h, tail, dim } of laid) {
+      let x = ax + s.rel[0] + dx, y = ay + s.rel[1] - h + dy;
+      let fade = dim ? 0.35 : 1; // (faded back behind a caption or a choice)
       if (!off) {
         x = Math.max(8, Math.min(W - w - 8, x));
-        if (y < 4 && r > 0) fade = 0; // an older line pushed off the top goes
+        if (y < 4 && r > 0) fade = 0; // an older talk pushed off the top goes
       }
-      b.el.style.opacity = b.dropAt != null && now >= b.dropAt ? 0 : fade;
+      const going = s.dropAt != null && now >= s.dropAt;
+      s.el.style.opacity = going ? 0 : fade;
+      // going: rubbed out round from where the pen set down (chatSprite's a0)
+      if (going && !s.rubbed) { s.rubbed = true; rubOut(s.el, { from: 202 }); }
       // (placed with `translate`, so its pop – a `transform` – grows round its own tail corner)
-      b.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+      s.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+      // (its paper lies where the map's is, under it: styles.css)
+      s.el.style.setProperty('--at-x', `${x.toFixed(1)}px`);
+      s.el.style.setProperty('--at-y', `${y.toFixed(1)}px`);
       // the ink svg sits in the padding box, inside the border
-      b.g.setAttribute('transform', `translate(${(-x - FRAME).toFixed(1)} ${(-y - FRAME).toFixed(1)})`);
-      this.setInk(b, tail ? this.tail(b, x, y, w, h, ax, ay, off) : []);
+      s.g.setAttribute('transform', `translate(${(-x - FRAME).toFixed(1)} ${(-y - FRAME).toFixed(1)})`);
+      this.setInk(s, tail ? this.tail(s, x, y, w, h, ax, ay, off) : []);
     }
   }
 

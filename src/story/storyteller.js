@@ -144,7 +144,6 @@ export class Storyteller {
     (s.times ??= []).push({ what, branch, at: Math.round((Date.now() - s.started) / 100) / 10 });
   }
 
-
   // The town's numbers, then what the story set (the town's win: a story
   // can't change how many houses there are), then the places it picked.
   variables() {
@@ -210,7 +209,9 @@ export class Storyteller {
     const seen = (k) => this.seen(k);
     const exists = (ref) => !!this.standing(ref);
     const rule = this.script.rules.find((r) => !this.seen(r.branch) && evaluate(r.expr, lookup, seen, exists));
-    if (rule) this.play(rule.branch);
+    if (!rule) return;
+    this.begins?.(); // (main.js: a tool in hand is put down)
+    this.play(rule.branch);
   }
 
   // Tell a branch (and those it leads on to), then close the window.
@@ -221,6 +222,7 @@ export class Storyteller {
     this.mark('begins', key);
     this.scene = null; // (where the lines are said: `at`)
     this.crowd = false;
+    this.looked = null; // (the house the view last went to)
     try {
       await this.tell(key);
     } catch (err) {
@@ -228,6 +230,7 @@ export class Storyteller {
     } finally {
       this.telling = false;
       this.mark('ends', key);
+      if (this.looked) this.over?.(); // (main.js: the view steps back)
       this.dialogue.close();
     }
   }
@@ -258,6 +261,9 @@ export class Storyteller {
           const narrator = !step.speaker || this.script.narrators?.has(normalName(step.speaker));
           const place = step.place ?? this.scene;
           const at = narrator || !place ? null : this.standing(place);
+          // a new place: the view glides over to it before the line (main.js)
+          if (at && at !== this.looked) await this.look?.(at);
+          this.looked = at ?? this.looked;
           await this.dialogue.say(step.speaker, fill(step.text), { at, crowd: this.crowd && !!at });
           quiet = 0;
           break;

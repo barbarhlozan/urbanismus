@@ -1,4 +1,4 @@
-// Default tool: click a building to get its card – its name (a home's:
+// Default tool: click a building to get its card (off for now: CARD) – its name (a home's:
 // the families living there, sim/families.js; three or more listed
 // under it instead), its house number (č. p., World.numberStructure),
 // who of the house runs a place in town and who runs this one
@@ -30,6 +30,10 @@ const YARD = '<path d="M1.5 13.6 C5 13.3 10 13.8 14.6 13.4"/><path d="M2.6 13.5 
 // left off for now, the house number alone
 const PEOPLE = false;
 
+// the card itself: left off for now (a click on a house belongs to the
+// talks over it), till it has something better to say
+const CARD = false;
+
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function createInspectTool(ctx) {
@@ -43,6 +47,7 @@ export function createInspectTool(ctx) {
       if (!s) return ctx.popup.hide();
       if (ctx.onBuilding?.(s)) return ctx.popup.hide(); // (kecy told there: a line on, story/kecy.js)
       ctx.onPick?.(s); // (the fire menu acts on it, ui/devMenus.js)
+      if (!CARD) return;
       const { title, items } = structureMenu(ctx, s);
       // beside the building's own drawing as it's shown (its tower or
       // chimney too), or failing that its footprint and some height

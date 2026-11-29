@@ -53,6 +53,7 @@ export class KecDots {
     this.roofOf = roofOf;
     this.el = null;
     this.s = null;
+    this.going = new Set(); // { el, s, pinned }: fading, still over their house as the view moves
   }
 
   show(s, onClick = null) {
@@ -71,25 +72,31 @@ export class KecDots {
 
   hide() {
     const el = this.el;
-    this.el = this.s = null;
     if (!el) return;
+    const g = { el, s: this.s, pinned: this.pinned };
+    this.el = this.s = null;
     el.classList.add('going');
-    setTimeout(() => el.remove(), 400);
+    this.going.add(g);
+    setTimeout(() => { el.remove(); this.going.delete(g); }, 400);
   }
 
   frame() {
-    if (!this.el) return;
-    const at = this.roofOf(this.s);
+    if (this.el) this.place(this.el, this.s, this.pinned);
+    for (const g of this.going) this.place(g.el, g.s, g.pinned);
+  }
+
+  place(el, s, pinned) {
+    const at = this.roofOf(s);
     if (!at) {
-      this.el.style.visibility = 'hidden';
+      el.style.visibility = 'hidden';
       return;
     }
-    this.el.style.visibility = '';
+    el.style.visibility = '';
     let x = at[0] - W / 2, y = at[1] - H - LIFT;
-    if (this.pinned) {
+    if (pinned) {
       x = Math.min(Math.max(x, EDGE), innerWidth - W - EDGE);
       y = Math.min(Math.max(y, EDGE), innerHeight - H - EDGE);
     }
-    this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
 }

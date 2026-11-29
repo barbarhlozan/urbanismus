@@ -18,7 +18,8 @@ export class Paper {
   }
 
   // Paper of the same grain for something drawn over the UI (the story's
-  // bubbles): its tile's size as --paper-size on `el`, as the map's is now.
+  // bubbles): its tile's size and where it lies (--paper-size, --paper-x/y)
+  // on `el`, as the map's are now.
   follow(el) {
     this.sheets.push(el);
     this.last = '';
@@ -32,6 +33,10 @@ export class Paper {
     // (the scene's origin, where camera.panX/Y puts it, is a tile's corner)
     this.el.style.backgroundSize = `${s}px ${s}px`;
     this.el.style.backgroundPosition = `${camera.panX}px ${camera.panY}px`;
-    for (const el of this.sheets) el.style.setProperty('--paper-size', `${s}px ${s}px`);
+    for (const el of this.sheets) {
+      el.style.setProperty('--paper-size', `${s}px ${s}px`);
+      el.style.setProperty('--paper-x', `${camera.panX}px`);
+      el.style.setProperty('--paper-y', `${camera.panY}px`);
+    }
   }
 }

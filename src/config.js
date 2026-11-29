@@ -15,6 +15,14 @@ export const CONFIG = {
     zoom: 2.2,       // starting zoom: close enough for the drawings to read
     minZoom: 0.55,    // further out the linework turns to mush
     maxZoom: 4,
+    // a talk starting at a house (main.js lookAtTalk): the house glides to
+    // `screenAt` (fractions of the window) and steps `closer` than at
+    // least `zoom` (back by as much when it's over); the zoom sets off
+    // `lean` of the way in; with the Build menu open, `clear` px above it
+    talk: { screenAt: [0.5, 0.72], zoom: 2, closer: 1.12, lean: 0.5, clear: 40 },
+    // a building taken in hand: the view steps this much closer (and back
+    // when it's put down)
+    build: 1.07,
   },
 
   render: {

@@ -16,6 +16,28 @@ import { rotateQuarter } from '../core/grid.js';
 
 export { rotateQuarter };
 
+// How a flight goes from 0 to 1 over its time (Camera.flyTo).
+//
+// `hand` is how a hand moves a sheet of paper: it takes a moment to get
+// going, is quickest early on, then slows for a long while and settles a
+// hair past the place and back (HAND.over), instead of a machine's
+// even S-curve.
+const HAND = { start: 0.12, over: 0.6 };
+const handEase = (t) => {
+  const k = HAND.start; // (up to speed by k: then it goes as if from the start)
+  const g = t < k ? (t * t) / (2 * k) / (1 - k / 2) : (t - k / 2) / (1 - k / 2);
+  const x = g - 1, s = HAND.over;
+  return 1 + (s + 1) * x ** 3 + s * x * x;
+};
+export const EASE = {
+  hand: handEase,
+  smooth: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2), // sets off, glides, settles
+  gentle: (t) => (1 - Math.cos(Math.PI * t)) / 2,                    // softer at both ends
+  land: (t) => 1 - (1 - t) ** 3,                                     // off at once, slows to a stop
+  linear: (t) => t,
+};
+export { HAND };
+
 export class Camera {
   constructor(grid, { tile = 32, zScale = 0.9, zoom = 1, minZoom = 0.3, maxZoom = 4 } = {}) {
     this.tile = tile;
@@ -31,6 +53,7 @@ export class Camera {
     this.cy = (grid.height - 1) / 2;
     this.warp = null; // optional (x, y) -> [x, y] distortion (render/warp.js)
     this.lift = null; // optional (x, y) -> extra height, the terrain relief (render/warp.js)
+    this.flight = null; // a glide under way (flyTo)
   }
 
   // The view's turn in radians. At a quarter turn the sine and cosine are
@@ -251,6 +274,90 @@ export class Camera {
     return Math.abs(k - Math.round(k)) < 1e-9 ? Math.round(k) % Math.round((Math.PI * 2) / Camera.STEP) : null;
   }
 
+  // ---- flights ----
+  //
+  // Every move the game makes with the view on its own (a talk starting at
+  // a cottage, and later building) goes through flyTo, so they all glide
+  // the same way; the player's own hand (input.js) stops one at once.
+
+  // Glide so the world point (x, y[, z]) ends up at `screenAt` (fractions
+  // of the window, [0.5, 0.5] the middle) at `zoom` (default: as it is).
+  // `duration` in seconds (default: longer the further it goes, FLIGHT),
+  // `ease` a name in EASE, `hop` how far it pulls back on the way (0: not
+  // at all; default: more the further it goes), `lag` how far into it the
+  // zoom sets off (default FLIGHT.lag). Resolves when it lands, or
+  // false when cut short.
+  flyTo([x, y, z = 0], { zoom = this.zoom, screenAt = [0.5, 0.5], duration, ease = Camera.FLIGHT.ease, hop, lag = Camera.FLIGHT.lag } = {}) {
+    this.flight?.done(false);
+    const [vw, vh] = this.viewport ?? [innerWidth, innerHeight];
+    const at = [screenAt[0] * vw, screenAt[1] * vh];
+    const to = this.project(x, y, z);
+    const from = this.clientToScene(...at);
+    zoom = Math.min(this.maxZoom, Math.max(this.minZoom, zoom));
+    const F = Camera.FLIGHT;
+    // how far, in window px at the zoom it starts and ends at
+    const far = Math.hypot(to[0] - from[0], to[1] - from[1]) * Math.min(this.zoom, zoom);
+    const span = far / Math.min(vw, vh);
+    duration ??= Math.min(F.most, F.least + F.perScreen * Math.sqrt(span));
+    hop ??= Math.min(F.hopMost, F.hop * Math.max(0, span - F.hopFrom));
+    return this.glide(at, from, to, zoom, duration, ease, hop, F.bend, lag);
+  }
+
+  // A small step closer (k > 1) or further (k < 1), the point at
+  // `screenAt` staying where it is – a nod that something starts or ends
+  // (a talk, a building taken in hand). At the end of the zoom it does
+  // nothing.
+  zoomBy(k, { screenAt = [0.5, 0.5], duration = Camera.FLIGHT.nudge, ease = Camera.FLIGHT.ease } = {}) {
+    this.flight?.done(false);
+    const [vw, vh] = this.viewport ?? [innerWidth, innerHeight];
+    const at = [screenAt[0] * vw, screenAt[1] * vh];
+    const zoom = Math.min(this.maxZoom, Math.max(this.minZoom, this.zoom * k));
+    if (Math.abs(zoom - this.zoom) < 1e-3) return Promise.resolve(true);
+    const p = this.clientToScene(...at);
+    return this.glide(at, p, p, zoom, duration, ease, 0);
+  }
+
+  // Every flight: the scene point `from` under the screen point `at` slides
+  // to `to` while the zoom goes to `zoom` (fly, frame by frame). No two are
+  // quite alike, as by hand: each takes a little more or less time
+  // (FLIGHT.vary) and bows a little to one side or the other (`bend`).
+  glide(at, from, to, zoom, duration, ease, hop, bend = 0, lag = Camera.FLIGHT.lag) {
+    const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const F = Camera.FLIGHT;
+    duration *= 1 + (Math.random() * 2 - 1) * F.vary;
+    bend *= (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5);
+    return new Promise((resolve) => {
+      this.flight = { at, from, to, z0: this.zoom, z1: zoom, start: performance.now(), duration: still ? 0 : duration, ease: EASE[ease] ?? EASE.smooth, hop, bend, lag, done: (ok) => { this.flight = null; resolve(ok); } };
+      if (still) this.fly();
+    });
+  }
+
+  // Stop a flight where it is (a hand on the map).
+  stopFlight() {
+    this.flight?.done(false);
+  }
+
+  // One frame of a flight, by the clock on the wall (a slow frame doesn't
+  // make it longer): the point slides along the eased path, bowed by
+  // `bend`; the zoom goes evenly in ratio (so zooming in feels as quick as
+  // out), a moment behind the slide (`lag`, as a hand moves first and then
+  // leans in), dipping by `hop` in the middle.
+  fly(now = performance.now()) {
+    const f = this.flight;
+    if (!f) return;
+    const t = f.duration > 0 ? Math.min(1, (now - f.start) / 1000 / f.duration) : 1;
+    const u = f.ease(t);
+    const uz = f.ease(Math.max(0, (t - f.lag) / (1 - f.lag)));
+    const dx = f.to[0] - f.from[0], dy = f.to[1] - f.from[1];
+    const bow = f.bend * Math.sin(Math.PI * Math.min(1, u));
+    const s = [f.from[0] + dx * u - dy * bow, f.from[1] + dy * u + dx * bow];
+    this.zoom = f.z0 ** (1 - uz) * f.z1 ** uz * (1 - f.hop * Math.sin(Math.PI * Math.min(1, u)));
+    this.panX = f.at[0] - s[0] * this.zoom;
+    this.panY = f.at[1] - s[1] * this.zoom;
+    this.keepInBounds();
+    if (t >= 1) f.done(true);
+  }
+
   // ---- keeping the map in view ----
   //
   // The middle of the screen stays over the map, or over a strip of paper
@@ -343,6 +450,14 @@ Camera.SPIN = { ease: 0.22, min: 0.05, max: 6, near: 0.0005 };
 // The view comes to rest on steps of its turn this far apart (2°): a
 // quarter turn is a whole number of them.
 Camera.STEP = Math.PI / 90;
+
+// Flights (flyTo): `least` + `perScreen` × √(screens away) seconds, at
+// most `most`, each a little longer or shorter (± `vary`); further than
+// `hopFrom` screens it pulls back on the way, `hop` of its zoom per screen
+// past that, at most `hopMost`. The path bows sideways by up to `bend` of
+// its length, and the zoom follows the slide `lag` of the time behind. A
+// small step of zoom (zoomBy) takes `nudge` seconds. `ease`: a name in EASE.
+Camera.FLIGHT = { ease: 'hand', least: 0.9, perScreen: 0.7, most: 2.8, nudge: 0.8, vary: 0.12, bend: 0.035, lag: 0.15, hop: 0.07, hopFrom: 0.6, hopMost: 0.2 };
 
 // The view looks from one side only for now (2026-11-14): turning it was
 // redrawn badly, and buildings can be turned before they're built instead.

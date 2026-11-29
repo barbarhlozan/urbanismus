@@ -148,6 +148,8 @@ html, body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+/* over a house being talked in: clicked, the talk goes on (main.js) */
+#input.talk-here { cursor: pointer; }
 }
 #input.panning { cursor: grabbing; }
 
@@ -842,29 +844,40 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 
 /* ---------- The story: bubbles and the caption (src/ui/bubbles.js) ---------- */
 
-/* a bubble: one drawn bubble sliced in nine (corners kept, edges
-   stretched), the name inside when the speaker changes, the tail a drawing
-   of its own (bubbles-lab.html, style D) */
+/* a house's talk: one drawn bubble sliced in nine (corners kept, edges
+   stretched), its lines written down it, the name before one ("Marie:", in
+   the same hand) when the speaker changes, the tail a drawing of its own */
 .story-bubbles { position: fixed; inset: 0; z-index: 11; pointer-events: none; overflow: hidden; }
 .story-bubbles .bb {
   position: absolute; left: 0; top: 0; width: max-content; max-width: 240px;
+  transform-origin: 50% 100%;
   border: 11px solid transparent; border-image: var(--chat-sprite) 26 fill / 26px stretch;
   padding: 1px 6px 2px; transition: opacity .35s; pointer-events: auto; cursor: pointer; user-select: none;
 }
-/* its paper: the map's sheet (textures/paper.webp) multiplied over it, its
-   tile as large as the map's now (--paper-size, render/paper.js follow),
-   only inside the bubble's own shape (masked by the bubble itself) */
+/* its paper: the map's sheet (textures/paper.webp) multiplied over it, as
+   large as the map's now and lying where the map's would (--paper-size,
+   --paper-x/y from render/paper.js, less where the bubble is), only inside
+   the bubble's shape (--chat-shape, its nine pieces laid as the sprite's) */
 .story-bubbles .bb { isolation: isolate; }
 .story-bubbles .bb::before {
   content: ''; position: absolute; inset: -11px; z-index: -2; pointer-events: none;
-  background: url("textures/paper.webp") 0 0 / var(--paper-size, 440px 440px) repeat;
+  background: url("textures/paper.webp") repeat;
+  background-size: var(--paper-size, 440px 440px);
+  background-position: calc(var(--paper-x, 0px) - var(--at-x, 0px)) calc(var(--paper-y, 0px) - var(--at-y, 0px));
   mix-blend-mode: multiply;
-  -webkit-mask-box-image: var(--chat-sprite) 26 fill / 26px stretch;
+  mask-image: var(--chat-shape);
+  mask-repeat: no-repeat;
+  mask-position: 0 0, 26px 0, 100% 0, 0 26px, 26px 26px, 100% 26px, 0 100%, 26px 100%, 100% 100%;
+  mask-size: 26px 26px, calc(100% - 52px) 26px, 26px 26px, 26px calc(100% - 52px), calc(100% - 52px) calc(100% - 52px), 26px calc(100% - 52px), 26px 26px, calc(100% - 52px) 26px, 26px 26px;
 }
-@supports (mask-border: none) { .story-bubbles .bb { mask-border: var(--chat-sprite) 26 fill / 26px stretch; } }
-.story-bubbles .bb-name { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--detail); white-space: nowrap; margin-bottom: 1px; }
-.story-bubbles .bb.noname .bb-name { display: none; }
-.story-bubbles .bb-text { font-size: 13.5px; line-height: 1.35; white-space: pre-line; color: var(--fg); }
+.story-bubbles .bb-line { font-size: 13.5px; line-height: 1.35; color: var(--fg); transition: opacity .35s; animation: bb-line .3s ease-out; }
+.story-bubbles .bb-line + .bb-line { margin-top: 2px; }
+.story-bubbles .bb-line + .bb-line:not(.noname) { margin-top: 8px; }
+.story-bubbles .bb-line.noname .bb-name { display: none; }
+.story-bubbles .bb-line.going { opacity: 0; }
+@keyframes bb-line { from { opacity: 0; } }
+.story-bubbles .bb-name { white-space: nowrap; }
+.story-bubbles .bb-text { white-space: pre-line; }
 .story-bubbles .un, .story-cap .un { visibility: hidden; }
 .story-bubbles svg.ink { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: -1; pointer-events: none; }
 .story-bubbles .ink .pen { fill: none; stroke: var(--main); stroke-width: calc(1.3px * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
@@ -875,7 +888,7 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
    grows, rises a little and slows to its size, no overshoot */
 .story-bubbles .bb.pop { animation: bb-pop .26s cubic-bezier(.2, .7, .3, 1); }
 @keyframes bb-pop { from { transform: translateY(10px) scale(.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .story-bubbles .ink .fresh, .story-bubbles .bb.pop { animation: none; stroke-dasharray: none; } }
+@media (prefers-reduced-motion: reduce) { .story-bubbles .ink .fresh, .story-bubbles .bb.pop, .story-bubbles .bb-line { animation: none; stroke-dasharray: none; } }
 
 /* three dots over a house where someone's talking (ui/kecDots.js): the
    house clicked, the talk is told there in bubbles (src/story/kecy.js) */
@@ -1603,6 +1616,10 @@ body.touch .color-panel .hex { min-height: 36px; }
 .setting-row .field-name { flex: 0 0 76px; display: flex; align-items: center; gap: 7px; color: var(--detail); }
 .setting-row .ctl-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--fg); }
 .setting-row .ctl-icon path { stroke-width: calc(1.1px * var(--stroke, 1)); fill: none; }
+/* rubbed out round its middle (motion.js rubOut): --rub how far the eraser has gone */
+@property --rub { syntax: '<angle>'; inherits: false; initial-value: 0turn; }
+.rubbing { mask-image: conic-gradient(from var(--rub-from, 0deg), transparent var(--rub), #000 calc(var(--rub) + 14deg)); }
+
 .setting-row .slot { flex: 1; min-width: 0; }
 .setting-row .value { flex: 0 0 44px; position: relative; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* a value just picked, underlined for a moment (motion.js bump) */
