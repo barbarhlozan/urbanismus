@@ -49,7 +49,6 @@ export class DevConsole {
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-label', t('console'));
     this.el.innerHTML = `
-      <div class="panel-head"><span>${t('console')}</span><button class="close" aria-label="${t('close')}">×</button></div>
       <div class="dc-out" aria-live="polite"></div>
       <div class="dc-offer"></div>
       <label class="dc-line"><span aria-hidden="true">›</span><input spellcheck="false" autocomplete="off" placeholder="${esc(t('console.hint'))}"></label>`;
@@ -58,7 +57,6 @@ export class DevConsole {
     this.out = this.el.querySelector('.dc-out');
     this.offerEl = this.el.querySelector('.dc-offer');
     this.input = this.el.querySelector('input');
-    this.el.querySelector('.close').addEventListener('click', () => this.toggle(false));
     this.input.addEventListener('input', () => this.suggest());
     this.input.addEventListener('click', () => this.suggest());
     // the game's keys wait while it's open (main.js listens on the window)
@@ -90,7 +88,6 @@ export class DevConsole {
   toggle(show = !this.open) {
     reveal(this.el, show, { from: [0, 12] });
     if (show) {
-      if (!this.out.childElementCount) this.print(t('console.first'), 'dc-note');
       requestAnimationFrame(() => this.input.focus({ preventScroll: true }));
     } else {
       this.input.blur();

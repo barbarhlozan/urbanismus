@@ -2299,7 +2299,10 @@ html.tint :is(.shore, .bank) { stroke: #4f9a96; }
   display: flex; flex-direction: column;
 }
 .dev-console.hidden { display: none; }
-.dev-console .dc-out { flex: 1 1 auto; min-height: 60px; overflow-y: auto; padding: 8px 14px; }
+.dev-console .dc-out { flex: 1 1 auto; overflow-y: auto; padding: 8px 14px; }
+/* nothing typed yet: only the line to type on */
+.dev-console .dc-out:empty { display: none; }
+.dev-console .dc-out:empty + .dc-offer:not(.shown) + .dc-line { border-top: 0; }
 .dev-console :is(.dc-text, .dc-table, input) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
 .dev-console .dc-text { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dev-console .dc-typed { color: var(--detail); }
