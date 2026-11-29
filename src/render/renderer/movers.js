@@ -1,10 +1,10 @@
 // What moves (Renderer methods; see renderer.js): trains, canoes, deer and
-// livestock, people, cyclists and cars – placed each frame, jolting and
+// livestock, people, cyclists and cars – placed each frame, boiling and
 // puffing exhaust – and the level crossings' signs.
 
 import { THEME } from '../../theme.js';
 import { wobble } from '../painter.js';
-import { VEHICLES, vehicleSVG, modelFor, truckFor, headingIndex, jolt } from '../vehicles.js';
+import { VEHICLES, vehicleSVG, modelFor, truckFor, headingIndex } from '../vehicles.js';
 import { EXHAUST, puffShapes } from '../exhaust.js';
 import { PEOPLE, bodyFor, walkerSVG, cyclistSVG, canoeSVG, canoeMarkSVG } from '../people.js';
 import { DEER, deerSVG, deerMark } from '../deer.js';
@@ -111,9 +111,8 @@ export class MoverDrawing {
       if (Math.abs(fx - sx) > 1e-4) el.mirror = close && fx < sx;
       el.sx = sx;
       el.sy = sy;
-      // bobbing as it walks, as the walkers do (placePerson): squashed
-      // towards its feet a little at every step
-      el.squash = d.pose === 'walk' && cam.zoom >= PEOPLE.bobZoom ? 1 - PEOPLE.bob * Math.abs(Math.sin((d.walked / stride) * Math.PI)) : 1;
+      // (not squashed as it steps: its outline boiling is enough)
+      el.squash = 1;
       this.pen.draw(el.shapes, sx, sy, growScale(now - el.born), el.mirror, 0, el.squash);
     }
     for (const [id, el] of this.deerEls) {
@@ -177,7 +176,7 @@ export class MoverDrawing {
         if (close) {
           const t = ((el.heading ?? 0) / VEHICLES.headings) * Math.PI * 2, ux = Math.cos(t) * 0.08, uy = Math.sin(t) * 0.08;
           el.shear = this.slopeShear([a.x + wx - ux, a.y + wy - uy], [a.x + wx + ux, a.y + wy + uy]);
-          this.joltVehicle(el);
+          el.squash = 1;
           this.exhaust(el, a.x + wx - ux, a.y + wy - uy, now);
         } else {
           el.shear = 0;
@@ -248,13 +247,6 @@ export class MoverDrawing {
       return;
     }
     for (const p of el.parts) pen.draw(p.shapes, p.sx, p.sy, k, false, el.shear ?? 0, el.squash ?? 1);
-  }
-
-  // A car, bus or truck close up jolting on the road as it drives (VEHICLES
-  // bump): squashed down a little by the way it has driven, so one standing
-  // still is still.
-  joltVehicle(el) {
-    el.squash = jolt(el.walked ?? 0, el.model.seed);
   }
 
   // Its exhaust (exhaust.js): a puff given off at its back (x, y) every so
@@ -380,7 +372,7 @@ export class MoverDrawing {
     const [wx, wy] = wobble(a.x, a.y), [vx, vy] = wobble(a.tx, a.ty); // on the swaying road
     const front = [a.x + wx, a.y + wy], back = [a.tx + vx, a.ty + vy];
     const moved = el.at ? Math.hypot(a.x - el.at[0], a.y - el.at[1]) : 0;
-    el.walked = (el.walked ?? 0) + moved; // (driven: it jolts by it)
+    el.walked = (el.walked ?? 0) + moved; // (driven: it puffs by it)
     el.at = [a.x, a.y];
     if (Math.hypot(front[0] - back[0], front[1] - back[1]) > 1e-4) el.heading = headingIndex(Math.atan2(front[1] - back[1], front[0] - back[0]));
     const [sx, sy] = this.projectDeck((front[0] + back[0]) / 2, (front[1] + back[1]) / 2, 0.04);
@@ -405,7 +397,7 @@ export class MoverDrawing {
     }
     Object.assign(el.body, { sx, sy });
     el.parts = [el.body];
-    this.joltVehicle(el);
+    el.squash = 1; // (not jolting: its outline boiling is enough)
     this.exhaust(el, back[0], back[1], performance.now());
   }
 
@@ -421,14 +413,9 @@ export class MoverDrawing {
       moving = dx * dx + dy * dy > 1e-8;
       if (dx * dx + dy * dy > 1e-8) el.heading = headingIndex(Math.atan2(dy, dx));
       if (Math.abs(sx - el.sx) > 1e-3) el.left = sx < el.sx;
-      // steps by the way walked, so one standing still stands still; each
-      // starts on its own foot so a crowd doesn't bob in step
-      el.walked = (el.walked ?? body / PEOPLE.bodies * PEOPLE.stride) + Math.hypot(dx, dy);
     }
     el.at = [a.x, a.y];
-    el.squash = kind === 'walker' && cam.zoom >= PEOPLE.bobZoom && el.walked !== undefined
-      ? 1 - PEOPLE.bob * Math.abs(Math.sin((el.walked / PEOPLE.stride) * Math.PI))
-      : 1;
+    el.squash = 1; // (not bobbing as it walks: its outline boiling is enough)
     const close = cam.zoom >= VEHICLES.minZoom;
     const heading = el.heading ?? 0;
     // in the rain most walkers (this.umbrellas, from config.weather.people)
@@ -465,7 +452,7 @@ export class MoverDrawing {
         else el.angle += (Math.atan2(Math.sin(to - el.angle), Math.cos(to - el.angle))) * (1 - Math.exp(-d / VEHICLES.turn));
         el.heading = headingIndex(el.angle);
       }
-      el.walked = (el.walked ?? 0) + d; // (driven: it jolts by it)
+      el.walked = (el.walked ?? 0) + d; // (driven: it puffs by it)
       moving = d > 1e-4;
     }
     el.at = [a.x, a.y];

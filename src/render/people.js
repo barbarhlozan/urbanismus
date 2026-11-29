@@ -32,10 +32,6 @@ export const PEOPLE = {
   wobble: 0.02,  // how far each point of an outline strays, a share of the height
   lumpy: 0.18,   // how far a head strays from round
   wheel: 0.07,   // grid units between a bike's wheel centres
-  // A walker bobs as it goes: squashed towards its feet a little every step.
-  stride: 0.02,  // grid units walked per step (one dip)
-  bob: 0.2,     // how much shorter at the bottom of a step
-  bobZoom: 2,    // only this close or closer
 };
 
 // The builds: height (× PEOPLE.height), half width at the shoulders and

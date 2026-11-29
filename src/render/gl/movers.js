@@ -320,10 +320,13 @@ export class GLMovers {
               const iq = i < count - 1 ? ib + 2 : ring ? 2 : ib;
               // joins round where they turn sharply (the 2D canvas joins
               // round everywhere), butt ends (its default)
+              // round at both of a sharp corner's sides: a pointed end there
+              // would run out past the line, a spike off its side
               const t1 = Math.atan2(P[ia + 1] - P[ip + 1], P[ia] - P[ip]), t2 = Math.atan2(P[ib + 1] - P[ia + 1], P[ib] - P[ia]);
-              const turn = Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1)));
-              const endA = i === 1 && !ring ? cap : ip !== ia && turn > 0.35 ? 1 : 0;
-              const endB = i === count - 1 && !ring ? cap : 0;
+              const t3 = Math.atan2(P[iq + 1] - P[ib + 1], P[iq] - P[ib]);
+              const sharp = (u, v) => Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))) > 0.35;
+              const endA = i === 1 && !ring ? cap : ip !== ia && sharp(t1, t2) ? 1 : 0;
+              const endB = i === count - 1 && !ring ? cap : iq !== ib && sharp(t2, t3) ? 1 : 0;
               room();
               const o = n++ * STRIDE;
               D[o] = P[ia]; D[o + 1] = P[ia + 1]; D[o + 2] = P[ib]; D[o + 3] = P[ib + 1];
