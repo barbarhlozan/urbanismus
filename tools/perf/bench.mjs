@@ -21,7 +21,7 @@ const VARIANTS = {
   noAgents: `R.showAgents = false`,
   noCanvases: `document.querySelectorAll('canvas').forEach((e) => (e.style.display = 'none')); R.showAgents = false`,
   noNight: `['night-ground', 'night-top', 'gloom'].forEach((i) => (document.getElementById(i).style.display = 'none'))`,
-  noClouds: `['cloud-shadows', 'rain'].forEach((i) => (document.getElementById(i).style.display = 'none'))`,
+  noClouds: `['clouds-above', 'rain'].forEach((i) => (document.getElementById(i).style.display = 'none'))`,
   noMeadow: `R.layers.meadow.style.display = 'none'`,
   noTrees: `R.hiddenKinds.add('f'); R.layers.forest.style.display = 'none'; R.cull()`,
   noBuildings: `R.hiddenKinds.add('s'); R.cull()`,

@@ -16,7 +16,7 @@ import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
 import { Camera } from './render/camera.js';
 import { Renderer } from './render/renderer.js';
-import { SUN, sunAt, DAY, hourAt } from './render/shadows.js';
+import { sunAt, DAY, hourAt } from './render/shadows.js';
 import { OverlayKit } from './render/overlay.js';
 import { AgentSystem } from './sim/agents.js';
 import { FireSystem } from './sim/fire.js';
@@ -335,7 +335,7 @@ const livestock = new LivestockSystem(world, CONFIG);
 const weather = new WeatherSystem(world, CONFIG);
 const rain = new RainCanvas(document.getElementById('rain'));
 const ambience = new Ambience(); // (the weather's sound: the wind and the rain)
-const cloudShadows = new CloudShadows(document.getElementById('cloud-shadows'), world.seed);
+const cloudShadows = new CloudShadows(world.seed);
 const cloudsAbove = new CloudsAbove(document.getElementById('clouds-above'), cloudShadows); // (zoomed far out, the clouds themselves)
 const paper = new Paper(document.getElementById('paper')); // (the sheet under the drawing, fixed to the ground)
 // the shadows follow the sun (styles.css --sun), and a grey sky
@@ -1056,8 +1056,8 @@ function loop(now) {
     greetFrame(hovered);
     renderer.frame((dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));
     const sky = weather.sky();
-    // (no sun at night, so no cloud shadows: they fade away)
-    cloudShadows.frame(simDt, camera, renderer.dark ? 0 : sky.cover, { hatch: SUN.hatch, stroke: renderer.strokeK });
+    // (none at night: they fade away)
+    cloudShadows.frame(simDt, camera, renderer.dark ? 0 : sky.cover);
     cloudsAbove.frame(dt, camera, renderer.dark ? 0 : sky.cover, renderer.strokeK, renderer.dark ? 0 : sky.rain);
     rain.frame(simDt, camera, sky.rain);
     paper.frame(camera);

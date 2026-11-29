@@ -31,8 +31,8 @@ A steady hand, between loose and ruled (rebased 2026-10-26):
 
 Every line on the map is drawn with one brush, set in one place. That
 covers buildings, trees and lamps; roads, paths, railways and fences;
-people, vehicles and animals; and the pencil hatching of shadows, night
-and cloud shadows. Change `BRUSH` and all of them follow; `on: false`
+people, vehicles and animals; and the pencil hatching of shadows and
+night. Change `BRUSH` and all of them follow; `on: false`
 draws even lines everywhere.
 
 A stroke is not even from end to end, as with a pencil:

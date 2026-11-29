@@ -272,7 +272,7 @@ export const CONFIG = {
     // around the change, the rain thickens after it. Each pair adds up to
     // no more than the shortest spell.
     blend: { wind: [25, 10], cover: [20, 20], rain: [10, 25], gloom: [10, 25], sun: [10, 25], birds: [20, 25] },
-    // the cloud shadows (render/cloudShadows.js): how many, 1 for a cloudy
+    // the clouds (render/cloudShadows.js): how many, 1 for a cloudy
     // sky's; under rain it is all shade instead (gloom)
     cover: { fair: 0.15, cloudy: 1 },
     // how much the shadows show (render/shadows.js, styles.css --sun; 1 full,

@@ -35,8 +35,7 @@ drawing written in the code, the one each file was first exported from.
 - **No text** in a drawing: the button's name is its title and, in the Menu, is written beside
   it when it's pointed at or held.
 - A drawing that changes with what's going on has a file for each look: `menu.svg` and
-  `menu-close.svg`, `fullscreen.svg` and `fullscreen-exit.svg`, `bend-diagonal.svg` and
-  `bend-straight.svg`, `sound.svg` and `sound-off.svg`, `lang-cs.svg` and `lang-en.svg`. The Menu button's two share one box,
+  `menu-close.svg`, `bend-diagonal.svg` and `bend-straight.svg`. The Menu button's two share one box,
   `menu.svg`'s.
 - `more.svg`, the dialogue's ›, is drawn in by the pen each time it shows, line by line.
 
@@ -50,14 +49,7 @@ drawing written in the code, the one each file was first exported from.
 | `export.svg` | Menu: Uložit do souboru / Save to a file (an arrow coming up out of a box) |
 | `import.svg` | Menu: Otevřít ze souboru / Open from a file (an arrow going down into a box) |
 | `newmap.svg` | Menu: Nová mapa / New map (a blank sheet with a plus) |
-| `fullscreen.svg` | Menu: Celá obrazovka / Full screen, going in (four corners pointing out) |
-| `fullscreen-exit.svg` | Menu: Full screen, coming back (four corners pointing in) |
-| `sound.svg` | Menu: Zvuk / Sound, while it's on (the village loudspeaker calling out) |
-| `sound-off.svg` | Menu: Zvuk / Sound, while it's off (the loudspeaker silent) |
-| `lang-cs.svg` | Menu: Čeština (the Czech flag), shown while the game is in English |
-| `lang-en.svg` | Menu: English (the Union Jack), shown while the game is in Czech |
 | `rename.svg` | Top left: the pencil beside the town's name, to rename it |
-| `chronicle.svg` | Top left: the chronicle book, beside the town's name |
 | `camera.svg` | Build menu, last in the row under the rail (on a phone, the panel's bottom row), and top left beside the town's name: photo mode, **P**; and the dock while it's on, and on the map where the photographer stands (a sketchbook with a pencil drawing a hill on its page – a photo is drawn as an illustration) |
 | `rotate.svg` | Tool dock: rotate option, **Tab** |
 | `bend-diagonal.svg` | Tool dock: a line's bend, diagonal first, **Tab** |

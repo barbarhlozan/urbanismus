@@ -79,7 +79,7 @@ html, body {
    with nothing nearer in front of them, so they pass in front of stations
    and buildings behind the track, #smoke: chimney smoke (particles.js),
    over the roofs it comes from, and the weather over all of it:
-   #cloud-shadows (cloudShadows.js), #clouds-above (the clouds themselves,
+   #clouds-above (the clouds,
    zoomed far out: cloudsAbove.js), #gloom (a grey sky's
    shade, config.weather.gloom), #rain (rain.js).
    The two .view wrappers are larger than the window and moved on the GPU
@@ -99,7 +99,7 @@ html, body {
   display: block;
   user-select: none;
 }
-#agents, #trains-top, #smoke, #cloud-shadows, #clouds-above, #rain { position: fixed; left: 0; top: 0; pointer-events: none; }
+#agents, #trains-top, #smoke, #clouds-above, #rain { position: fixed; left: 0; top: 0; pointer-events: none; }
 /* canvases drawn for the map's view, in its wrappers (the night: gl/night.js) */
 .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* the terrain, the meadow and the lots drawn with WebGL from their SVG
@@ -1495,12 +1495,6 @@ body.touch #ui :is(.bm-opts button, .bm-history button, .bm-drop) { min-width: 4
 /* three dots in a scheme's colors, on each of its rows */
 .swatches { display: inline-flex; gap: 3px; vertical-align: middle; }
 .swatches i { width: 8px; height: 8px; border-radius: 50%; border: var(--line) solid currentColor; box-sizing: border-box; }
-/* full screen: going in, or coming back (icons.js menuIcon) */
-.controls [data-act="fullscreen"] .fs-exit, .controls [data-act="fullscreen"].full .fs-enter { display: none; }
-.controls [data-act="fullscreen"].full .fs-exit { display: inline; }
-/* sound: on or off (icons.js menuIcon) */
-.controls [data-act="sound"] .snd-off, .controls [data-act="sound"].off .snd-on { display: none; }
-.controls [data-act="sound"].off .snd-off { display: inline; }
 .controls button[hidden] { display: none !important; }
 
 .color-panel {

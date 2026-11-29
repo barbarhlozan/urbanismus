@@ -205,7 +205,6 @@ const STATS = {
   bus: '<path d="M1.5 11.5 V4 H14.5 V11.5 Z M1.5 7.5 H14.5 M5 4 V7.5 M8.5 4 V7.5 M12 4 V7.5"/><circle cx="4.6" cy="11.6" r="1.4"/><circle cx="11.4" cy="11.6" r="1.4"/>',
   // a service area: a dotted ring round a dot
   area: '<circle cx="8" cy="8" r="1.2"/><path d="M8 2.5 A5.5 5.5 0 0 1 8 13.5 A5.5 5.5 0 0 1 8 2.5" stroke-dasharray="1.6 1.9"/>',
-  book: '<path d="M8 4.2 C6.2 3 4 2.8 1.8 3.2 V12.8 C4 12.4 6.2 12.6 8 13.8 C9.8 12.6 12 12.4 14.2 12.8 V3.2 C12 2.8 9.8 3 8 4.2 Z M8 4.2 V13.8 M3.6 6 C4.8 5.8 5.8 6 6.6 6.4 M3.6 8.4 C4.8 8.2 5.8 8.4 6.6 8.8"/>',
   pen: '<path d="M3 13 L3.6 10.4 L10.8 3.2 L12.8 5.2 L5.6 12.4 Z M9.6 4.4 L11.6 6.4"/>',
   fair: '<circle cx="8" cy="8" r="2.6"/><path d="M8 2 V3.6 M8 12.4 V14 M2 8 H3.6 M12.4 8 H14 M3.8 3.8 L4.9 4.9 M11.1 11.1 L12.2 12.2 M12.2 3.8 L11.1 4.9 M4.9 11.1 L3.8 12.2"/>',
   cloudy: '<circle cx="5.2" cy="5.2" r="1.8"/><path d="M5.2 1.4 V2.4 M1.4 5.2 H2.4 M2.5 2.5 L3.2 3.2 M7.9 2.5 L7.2 3.2 M5 13.5 H12 A2.4 2.4 0 0 0 12 8.7 A3.4 3.4 0 0 0 6 9.6 A2 2 0 0 0 5 13.5 Z"/>',
@@ -214,7 +213,7 @@ const STATS = {
   storm: '<path d="M4 9.5 H12 A2.4 2.4 0 0 0 12 4.8 A3.6 3.6 0 0 0 5.2 5.7 A1.9 1.9 0 0 0 4 9.5 Z M8.6 9.5 L7 12 H9 L7.6 14.6 M4.9 11.2 L4.1 13.6 M12 11.2 L11.2 13.6"/>',
 };
 
-const STAT_FILES = { pen: 'rename', book: 'chronicle', cutoff: 'no-road' };
+const STAT_FILES = { pen: 'rename', cutoff: 'no-road' };
 
 export function statIcon(id) {
   return iconSvg(STAT_FILES[id], 'class="icon stat-icon" aria-hidden="true"', STATS[id] ?? '');
@@ -243,19 +242,6 @@ const CONTROLS = {
   lakes: '<path d="M1.8 9.6 C1.8 6.2 14.2 6.2 14.2 9.6 C14.2 13 1.8 13 1.8 9.6 Z M5.2 9.4 H7.8 M9.4 10.6 H11.2"/>',
   forest: '<path d="M8 1.8 L4.4 7 H6.4 L3.4 11.2 H12.6 L9.6 7 H11.6 Z M8 11.2 V14.2"/>',
   river: '<path d="M1.5 5.2 C4 3.6 6 6.8 8.5 5.2 C11 3.6 12.5 6.4 14.5 5.2 M1.5 10.2 C4 8.6 6 11.8 8.5 10.2 C11 8.6 12.5 11.4 14.5 10.2"/>',
-  // four corners pointing out (go full screen), or in (come back); the
-  // button shows one or the other (styles.css)
-  fullscreen: '<path class="fs-enter" d="M2.5 6 V2.5 H6 M10 2.5 H13.5 V6 M13.5 10 V13.5 H10 M6 13.5 H2.5 V10"/><path class="fs-exit" d="M6 2.5 V6 H2.5 M13.5 6 H10 V2.5 M10 13.5 V10 H13.5 M2.5 10 H6 V13.5"/>',
-  // the flags on the language button, in pen: the Czech one (the wedge from the
-  // hoist, the line between the stripes, the lower stripe lightly hatched) and
-  // the Union Jack kept to what a pen carries at this size (outline, the cross
-  // as a band, the saltire's lines)
-  flagcs: '<path d="M1.5 3.6 L14.6 3.4 L14.4 12.6 L1.6 12.5 Z M1.6 3.6 L8.1 8 L1.6 12.4 M8.2 8 H14.5 M9.6 11.8 L11 9.2 M11.7 11.8 L13 9.3 M13.5 11.7 L14.1 10.4"/>',
-  flagen: '<path d="M1.5 3.2 L14.5 3.4 L14.4 12.7 L1.6 12.6 Z M7 3.3 V7 H1.6 M7 12.6 V9 H1.6 M9 3.4 V7 H14.5 M9 12.7 V9 H14.4 M1.7 3.4 L6.8 6.9 M14.4 3.5 L9.2 6.9 M1.7 12.5 L6.8 9.1 M14.3 12.6 L9.2 9.1"/>',
-  // the village loudspeaker on its pole (an amplion, the obecní rozhlas)
-  // calling out, or silent; the button shows one or the other (styles.css)
-  sound: '<path d="M2.4 6.6 L4.6 6.5 L4.7 9.6 L2.5 9.5 Z M4.6 6.6 L10.4 3.4 M4.7 9.5 L10.5 12.7 M10.4 3.2 C11.4 5.4 11.5 10.6 10.5 12.8 M12.6 6.4 C13.2 7.4 13.2 8.8 12.6 9.8 M14 5 C15 6.8 15 9.4 14 11.2"/>',
-  soundOff: '<path d="M2.4 6.6 L4.6 6.5 L4.7 9.6 L2.5 9.5 Z M4.6 6.6 L10.4 3.4 M4.7 9.5 L10.5 12.7 M10.4 3.2 C11.4 5.4 11.5 10.6 10.5 12.8"/>',
   // a blank sheet with a plus: a new one
   newMap: '<path d="M2 3.2 H14 V12.8 H2 Z M8 5.4 V10.6 M5.4 8 H10.6"/>',
 };
@@ -282,12 +268,6 @@ const MENU_FILES = {
   newMap: ['newmap', 'newMap'],
   mainMenu: ['main-menu', 'mainMenu'],
   settings: ['settings', 'settings'],
-  fullscreen: ['fullscreen', 'fullscreen'],
-  fullscreenExit: ['fullscreen-exit', 'fullscreen'],
-  sound: ['sound', 'sound'],
-  soundOff: ['sound-off', 'soundOff'],
-  flagcs: ['lang-cs', 'flagcs'],
-  flagen: ['lang-en', 'flagen'],
 };
 
 // One part of a Menu drawing, in a box of its own (its file's viewBox, or
@@ -300,15 +280,7 @@ function menuPart(id, cls = '') {
   return `<svg${c} viewBox="${d.viewBox}">${d.file ? `<g class="from-file">${d.art}</g>` : d.art}</svg>`;
 }
 
-// A Menu item's drawing as an <svg>. Full screen has two, going in and
-// coming back, and Sound two, on and off; the button shows one or the
-// other (styles.css). (Where
-// the stand-in is drawn for one, it carries both of its own; the same rule
-// hides the one that doesn't belong.)
+// A Menu item's drawing as an <svg>.
 export function menuIcon(id) {
-  const inner = id === 'fullscreen'
-    ? menuPart('fullscreen', 'fs-enter') + menuPart('fullscreenExit', 'fs-exit')
-    : id === 'sound' ? menuPart('sound', 'snd-on') + menuPart('soundOff', 'snd-off')
-    : menuPart(id);
-  return `<svg class="icon ctl-icon menu-art" viewBox="0 0 1 1" aria-hidden="true">${inner}</svg>`;
+  return `<svg class="icon ctl-icon menu-art" viewBox="0 0 1 1" aria-hidden="true">${menuPart(id)}</svg>`;
 }
