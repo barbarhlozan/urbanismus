@@ -2308,3 +2308,32 @@ html.tint .glyph:is(.crown-line, .leaf).crown { stroke: color-mix(in srgb, var(-
 html.tint .layer-objects .filled.pool { display: none; }
 html.tint :is(.pond, .river-wash) { display: none; }
 html.tint :is(.shore, .bank) { stroke: #4f9a96; }
+
+/* ---------- The console, for making the game (src/dev/console.js, ?dev) ----------
+   a panel at the bottom left: what was typed and what came of it, the
+   things offered while typing, the line to type on */
+.dev-console {
+  position: fixed; left: 12px; bottom: 12px; z-index: 40;
+  width: min(760px, calc(100vw - 24px)); max-height: 46vh;
+  display: flex; flex-direction: column;
+}
+.dev-console.hidden { display: none; }
+.dev-console .dc-out { flex: 1 1 auto; min-height: 60px; overflow-y: auto; padding: 8px 14px; }
+.dev-console :is(.dc-text, .dc-table, input) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+.dev-console .dc-text { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dev-console .dc-typed { color: var(--detail); }
+.dev-console .dc-note { color: var(--detail); }
+.dev-console .dc-error { color: var(--detail); font-style: italic; }
+.dev-console .dc-error::before { content: "✗ "; font-style: normal; }
+.dev-console .dc-table { border-collapse: collapse; margin: 0 0 8px; }
+.dev-console .dc-table :is(th, td) { padding: 1px 10px 1px 0; text-align: left; vertical-align: top; }
+.dev-console .dc-table th { color: var(--detail); font-weight: normal; border-bottom: var(--line) solid var(--detail); }
+.dev-console .dc-offer { display: none; border-top: var(--line) solid var(--fg); padding: 4px 0; max-height: 30vh; overflow-y: auto; }
+.dev-console .dc-offer.shown { display: block; }
+.dev-console .dc-offer-row { display: flex; gap: 12px; padding: 2px 14px; cursor: pointer; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+.dev-console .dc-offer-row.on { background: color-mix(in srgb, var(--main) 12%, transparent); }
+.dev-console .dc-name { flex: 0 0 auto; }
+.dev-console .dc-help-line { color: var(--detail); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev-console .dc-line { display: flex; align-items: center; gap: 8px; border-top: var(--line) solid var(--fg); padding: 7px 14px; }
+.dev-console input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--fg); }
+.dev-console input::placeholder { color: var(--detail); opacity: 0.7; }

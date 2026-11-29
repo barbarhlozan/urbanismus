@@ -24,8 +24,12 @@ main menu comes back to its Settings. With **`?dev&testing`** in the address
 (http://localhost:8173/?dev&testing) the main menu is skipped altogether and the game opens straight
 in the town, as it did before there was one (a first visit plays the new map at once); Hlavní
 menu in the Menu still opens it. **`?dev`** alone brings out what's only for making the game:
-`window.cmd` in the console, the time, fire and kecy menus beside the chronicle, and the
-Catalogue of drawings on `\`. A player without it meets none of them.
+`window.cmd` in the console, the time, fire and kecy menus beside the chronicle, the
+Catalogue of drawings on `\`, and the game's own **console** on the key above Tab (`` ` `` on an
+English keyboard, `;` on a Czech one; `src/dev/console.js`): cmd's commands typed without the
+`cmd.` (`story.goto('Vecer')`, `weather('rain')`, a bare `story.times` does it), what fits
+offered as you type with its line of the help (Tab takes it), `help` / `help story`, ↑ ↓ for
+what was typed before. A player without it meets none of them.
 
 **Settings** (`src/ui/settingsPanel.js`) is one panel, in the main menu or under the Menu's
 Nastavení in the town: the sound's three levels (all of it – down to nothing, the sound off –

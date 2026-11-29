@@ -1,6 +1,7 @@
-// Commands for trying things out from the browser console: window.cmd.
-// cmd.help() lists them. One place for "make this happen now", so a new
-// kind of animal or event is one entry in SPAWN (or a new verb below).
+// Commands for trying things out from the browser console: window.cmd,
+// and the game's own console (dev/console.js, the key above Tab, with
+// ?dev). cmd.help() lists them. One place for "make this happen now", so a
+// new kind of animal or event is one entry in SPAWN (or a new verb below).
 
 import { exportCity } from '../ui/saveFile.js';
 import { STRUCTURE_TYPES } from '../../structures/index.js';
@@ -332,39 +333,46 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     place,
     save: () => save(world), // downloads the town as a file: a backup outside the page
     help() {
-      const lines = [
-        `cmd.spawn(${Object.keys(SPAWN).map((k) => `'${k}'`).join(' | ')}, count = 1)`,
-        `cmd.weather(${config.weather.kinds.map((k) => `'${k}'`).join(' | ')})   now: '${world.weather.kind}'`,
-        `cmd.time('pause' | 'play' | 0..${clock.speeds.length - 1})`,
-        'cmd.jump(minutes)         run the town ahead, up to 60',
-        "cmd.place('house', x, y)  build off the dots, as the pointer would (by a road: facing it)",
-        "cmd.clear('deer' | 'boats' | 'cows' | 'sheep')",
-        "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt",
-        "cmd.story.play('Branch') / .reset() / .reload()",
-        "cmd.story.goto('Branch')   straight to it, the branches before it taken as told; cmd.story.times() how long each took",
-        "cmd.story.counts('fields', 'house')   what the story's rules see now (no names: all but the noughts)",
-        'cmd.log(n)               the last things the systems reported',
-        "cmd.build('house', x, y, { rotation: 0..3 })   see cmd.types()",
-        "cmd.road('street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'wall' | 'grain' | 'potatoes', [x, y], [x, y])",
-        "cmd.way('street', [[x, y], [x, y], …])   a curved way through points, as drawn",
-        'cmd.tree(x, y)',
-        'cmd.house(4)              the building č. p. 4; cmd.house() every one',
-        'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
-        'cmd.fire()                what burns, and who is there doing what',
-        'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
-        'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',
-        'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
-        'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
-        'cmd.burn(4)               č. p. 4 burns down now (a ruin until demolished)',
-        'cmd.erase(x, y)           what the eraser would take there',
-        'cmd.undo() / cmd.redo()   the last change to the town, as ⌘Z / ⇧⌘Z',
-        'cmd.sun({ length, hatch: { gap, pen }, strokes: { gap, pen } })   shadows; pens 1…5',
-        'cmd.day(20.5) / cmd.day()   hold the time at 20:30 / let the day go on; cmd.day({ day: 120 }) a shorter day',
-        'cmd.seed()                the map seed',
-        'cmd.save()                download the town as a file',
-      ];
-      console.log(lines.join('\n'));
+      console.log(helpLines().join('\n'));
     },
   };
+  // (also read by the game's own console, dev/console.js)
+  cmd.help.lines = helpLines;
   return cmd;
+
+  function helpLines() {
+    return [
+      `cmd.spawn(${Object.keys(SPAWN).map((k) => `'${k}'`).join(' | ')}, count = 1)`,
+      `cmd.weather(${config.weather.kinds.map((k) => `'${k}'`).join(' | ')})   now: '${world.weather.kind}'`,
+      `cmd.time('pause' | 'play' | 0..${clock.speeds.length - 1})`,
+      'cmd.jump(minutes)         run the town ahead, up to 60',
+      "cmd.place('house', x, y)  build off the dots, as the pointer would (by a road: facing it)",
+      "cmd.clear('deer' | 'boats' | 'cows' | 'sheep')",
+      "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt",
+      "cmd.story.play('Branch') / .reset() / .reload()",
+      "cmd.story.goto('Branch')   straight to it, the branches before it taken as told; cmd.story.times() how long each took",
+      "cmd.story.counts('fields', 'house')   what the story's rules see now (no names: all but the noughts)",
+      'cmd.log(n)               the last things the systems reported',
+      "cmd.build('house', x, y, { rotation: 0..3 })   see cmd.types()",
+      "cmd.road('street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'wall' | 'grain' | 'potatoes', [x, y], [x, y])",
+      "cmd.way('street', [[x, y], [x, y], …])   a curved way through points, as drawn",
+      'cmd.tree(x, y)',
+      'cmd.house(4)              the building č. p. 4; cmd.house() every one',
+      'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
+      'cmd.fire()                what burns, and who is there doing what',
+      'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
+      'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',
+      'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
+      'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
+      'cmd.burn(4)               č. p. 4 burns down now (a ruin until demolished)',
+      'cmd.erase(x, y)           what the eraser would take there',
+      'cmd.undo() / cmd.redo()   the last change to the town, as ⌘Z / ⇧⌘Z',
+      'cmd.sun({ length, hatch: { gap, pen }, strokes: { gap, pen } })   shadows; pens 1…5',
+      'cmd.day(20.5) / cmd.day()   hold the time at 20:30 / let the day go on; cmd.day({ day: 120 }) a shorter day',
+      'cmd.seed()                the map seed',
+      'cmd.save()                download the town as a file',
+      "cmd.kecy.list() / .now('Polívka', 7) / .start() / .reset() / .reload()   the village's own talk",
+      'cmd.types()               every kind of building, by id',
+    ];
+  }
 }

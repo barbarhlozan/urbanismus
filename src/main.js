@@ -64,6 +64,7 @@ import { reveal } from './ui/motion.js';
 import { attachInput } from './ui/input.js';
 import { exportCity, pickCity, putPrints, readCity } from './ui/saveFile.js';
 import { createCommands } from './dev/commands.js';
+import { DevConsole } from './dev/console.js';
 import { BUILD_FAMILIES, STRUCTURE_TYPES, REVIEWED, kindShown } from '../structures/index.js';
 import { keyOf } from './ui/keys.js';
 import { loadText, t, reasonText, language, saveLanguage, needsLanguage, LANGUAGES } from './core/text.js';
@@ -940,6 +941,8 @@ attachInput(inputEl, {
 });
 
 window.addEventListener('keydown', (e) => {
+  // with ?dev, the key above Tab: the game's console (dev/console.js)
+  if (devConsole && !e.target.closest?.('input, textarea') && devConsole.key(e)) return;
   // the stand's own keys, which a visitor won't hit by chance (by place:
   // the same on any layout): Ctrl+Alt+R the showcase from its start,
   // Ctrl+Alt+S out of it to the main menu, for the free game
@@ -1197,6 +1200,8 @@ requestAnimationFrame(loop);
 
 // With ?dev, handy for debugging from the console: cmd.help() (src/dev/commands.js).
 if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS });
+// …and typed in the game's own console, the key above Tab (dev/console.js)
+const devConsole = dev ? new DevConsole(uiRoot, window.cmd) : null;
 // TEMPORARY: the time and the fires from two drawings beside the chronicle
 // (the fires act on the building whose card was opened last)
 if (dev) {

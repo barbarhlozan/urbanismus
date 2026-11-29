@@ -1202,3 +1202,24 @@ mainmenu.volume.nature
 mainmenu.volume.effects
   cs: Stavění
   en: Building
+
+# ---------- The console, for making the game (src/dev/console.js, ?dev) ----------
+
+console
+  cs: Příkazy
+  en: Commands
+
+# in the empty line
+console.hint
+  cs: help – co umím · Tab doplní · ↑↓ dřív napsané
+  en: help – what I can do · Tab completes · ↑↓ earlier lines
+
+# the first line when it opens
+console.first
+  cs: Příkazy jako v cmd, jen bez cmd. – story.goto('Vecer'), place('house', 20, 20), weather('rain'). help ukáže všechny.
+  en: Commands as in cmd, without the cmd. – story.goto('Vecer'), place('house', 20, 20), weather('rain'). help lists them all.
+
+# help with a word that matches nothing
+console.none
+  cs: Nic takového v nápovědě není.
+  en: Nothing like that in the help.
