@@ -596,7 +596,10 @@ async function importCity(from = null) {
   }
 }
 
-const hud = new Hud(uiRoot, { world, camera, tools, chronicle, actions });
+// (the showcase's first tile dotted from the start: story/showcase.js)
+const hud = new Hud(uiRoot, { world, camera, tools, chronicle, actions, newAtStart: showcase.on });
+// what stands changes how many more the story allows (the tallies)
+for (const e of ['structure:added', 'structure:removed', 'structure:changed']) world.events.on(e, () => hud.buildMenu.refreshMarks());
 const chronicleBook = new ChronicleBook(uiRoot, { world, chronicle });
 // something locked or unlocked: the Build menu and the buttons at the top
 // follow, a tool in hand that may no longer be used is put down, and a panel

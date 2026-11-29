@@ -3,6 +3,9 @@
 #
 #   lock name      take it out of the Build menu (and out of Turn into…)
 #   unlock name    put it back
+#   allow name 2   put it back, with at most two of it standing (counted by
+#                  that name, ruins not; the next unlock or lock of it ends
+#                  the limit)
 #
 # Read top to bottom: the last line that matches wins. Anything not locked
 # is open. Case, accents, spaces, '-' and '.' don't matter in names (Národní

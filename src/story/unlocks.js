@@ -10,6 +10,8 @@
 //   unlock road
 //   unlock residential
 //   lock block
+//   allow house 2     open, and at most two standing (counted by that name,
+//                     ruins not); a later unlock or lock of it ends the limit
 //
 // Names (as in story conditions: case, accents, '-', '.' and spaces don't
 // matter):
@@ -42,7 +44,8 @@
 // Build menu or among what a building can be turned into. What already
 // stands stays.
 //
-//   UNLOCKS.allows(type)              may this type be built?
+//   UNLOCKS.allows(type)              is this type offered (in the Build menu)?
+//   UNLOCKS.left(type)                how many more may stand (Infinity: no limit)
 //   UNLOCKS.allowsTool(tool)          may this tool be picked up?
 //   UNLOCKS.allowsNetwork(kind)       'street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'wall' | 'grain' | 'potatoes' | 'meadow'
 //   UNLOCKS.allowsControl(id)         a button at the top, by its data-act ('colors'…)
@@ -115,8 +118,10 @@ export function parseUnlocks(text) {
       scheme = { value: sm[1].trim(), line: k + 1 };
       return;
     }
+    const am = /^allow\s+(.+?)\s+(\d+)$/i.exec(t);
+    if (am) return rules.push({ unlock: true, name: normalName(am[1]), given: am[1].trim(), cap: Number(am[2]), line: k + 1 });
     const m = /^(unlock|lock)\s+(.+)$/i.exec(t);
-    if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name" or "scheme name"` });
+    if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name", "allow name 2" or "scheme name"` });
     rules.push({ unlock: m[1].toLowerCase() === 'unlock', name: normalName(m[2]), given: m[2].trim(), line: k + 1 });
   });
   return { rules, errors, scheme };
@@ -170,8 +175,8 @@ class Unlocks {
   }
 
   // Unlock or lock by the story (kept with the town).
-  apply(unlock, name) {
-    this.world.story.unlocks.push({ unlock, name: normalName(name) });
+  apply(unlock, name, cap) {
+    this.world.story.unlocks.push({ unlock, name: normalName(name), ...(cap != null && { cap }) });
     this.changed();
     this.world.events.emit('story:changed');
   }
@@ -204,6 +209,20 @@ class Unlocks {
       if (names.has(r.name)) open = r.unlock;
     }
     return open;
+  }
+
+  // How many more of a type may stand: the last rule that names it, if it
+  // is an `allow`, counted over everything standing by the name it gave
+  // (`allow house 2`: house and house_wide together).
+  left(type) {
+    const names = this.namesFor()[type];
+    if (!names) return Infinity;
+    let rule = null;
+    for (const r of this.rules) if (names.has(r.name)) rule = r;
+    if (rule?.cap == null || !this.world) return Infinity;
+    let standing = 0;
+    for (const s of this.world.structures.values()) if (!s.ruin && this.namesFor()[s.type]?.has(rule.name)) standing++;
+    return Math.max(0, rule.cap - standing);
   }
 
   allowsNetwork(kind) {

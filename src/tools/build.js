@@ -121,7 +121,7 @@ export function createBuildTool(ctx, defs) {
     },
 
     click(node) {
-      if (!UNLOCKS.allows(def().id)) return;
+      if (!UNLOCKS.allows(def().id) || UNLOCKS.left(def().id) <= 0) return;
       if (free()) {
         const p = freeAt();
         if (p?.check.ok) built(world.placeStructureAt(def().id, p.x, p.y, p.angle, { seed, data: freeData() }));
@@ -159,6 +159,9 @@ export function createBuildTool(ctx, defs) {
       if (free()) {
         const p = freeAt();
         if (!p) return '';
+        // the story allows no more of it (UNLOCKS.left): faded, crossed,
+        // wherever it's held
+        if (UNLOCKS.left(d.id) <= 0) return kit.ghostAt(d, p.x, p.y, p.angle, seed, { blocked: true, data: freeData() }) + kit.crossAt(p.x, p.y) + kit.noteAt(p.x, p.y, reasonText('None left'));
         // where it can't stand: faded, with a cross – or the steep-hill sign
         // (and why, by the cross)
         const mark = p.check.ok ? '' : p.check.reason === 'Too steep' ? kit.steepAt(p.x, p.y) : kit.crossAt(p.x, p.y) + kit.noteAt(p.x, p.y, reasonText(p.check.reason));

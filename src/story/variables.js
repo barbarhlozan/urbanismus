@@ -11,12 +11,16 @@
 //   roads, lanes, streets, footpaths, railways   how many dots long
 //   bridges                    crossings over water (any network)
 //   trees                      trees and other nature on the map
+//   fields, field_area         crop fields (grain, potatoes, meadow): how many,
+//                              and how many grid squares sown in all
+//   largest_field              grid squares of the biggest one
 //   walking, cycling, driving, trains, buses     out and about right now
 //   minutes                    how long the town has been running (game time)
 //   photos                     photographs taken
 
 import { STRUCTURE_TYPES, statsOf } from '../../structures/index.js';
 import { normalName } from './script.js';
+import { fieldsOf } from '../sim/fields.js';
 
 export function townVariables(world, { agents = null, trains = null, photos = 0 } = {}) {
   const v = new Map();
@@ -53,6 +57,11 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   v.set('railways', length(world.networks.rail));
   v.set('bridges', countBridges(world));
   v.set('trees', world.features.size);
+  // (a crumb of crop left by the brush's wavering edge is no field)
+  const fields = world.crops ? fieldsOf(world).list.filter((f) => f.area >= 1) : [];
+  v.set('fields', fields.length);
+  v.set('field_area', Math.round(fields.reduce((n, f) => n + f.area, 0)));
+  v.set('largest_field', Math.round(Math.max(0, ...fields.map((f) => f.area))));
 
   for (const a of agents?.visible?.() ?? []) {
     if (a.bus) add('buses');

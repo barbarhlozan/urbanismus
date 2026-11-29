@@ -270,6 +270,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     story: {
       play: (branch) => story.play(branch), // tell a branch now
       reset: () => story.reset(),           // forget what was told, start over
+      counts: (...names) => Object.fromEntries([...story.variables()].filter(([k, n]) => (names.length ? names.includes(k) : n))), // what the rules see now (those not 0, or the ones named)
       reload: () => story.reload(),         // read the file again
     },
     // kecy (story/kecy.md, src/story/kecy.js)
@@ -323,6 +324,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
         "cmd.clear('deer' | 'boats' | 'cows' | 'sheep')",
         "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt",
         "cmd.story.play('Branch') / .reset() / .reload()",
+        "cmd.story.counts('fields', 'house')   what the story's rules see now (no names: all but the noughts)",
         'cmd.log(n)               the last things the systems reported',
         "cmd.build('house', x, y, { rotation: 0..3 })   see cmd.types()",
         "cmd.road('street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'wall' | 'grain' | 'potatoes', [x, y], [x, y])",

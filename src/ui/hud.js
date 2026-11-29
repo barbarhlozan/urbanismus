@@ -101,7 +101,7 @@ const TOLD = 1600;
 
 
 export class Hud {
-  constructor(root, { world, camera, tools, chronicle, actions }) {
+  constructor(root, { world, camera, tools, chronicle, actions, newAtStart = false }) {
     this.chronicle = chronicle;
     this.tools = tools;
 
@@ -205,7 +205,7 @@ export class Hud {
       }
     }, true);
 
-    this.buildMenu = new BuildMenu(root, tools, actions, world.history);
+    this.buildMenu = new BuildMenu(root, tools, actions, world.history, { world, newAtStart });
   }
 
   update() {

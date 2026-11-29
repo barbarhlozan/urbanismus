@@ -51,6 +51,7 @@ one name.
 | `roads`, `lanes`, `streets`, `footpaths`, `railways` | how long, in dots |
 | `bridges` | crossings over water |
 | `trees` | trees and other nature on the map |
+| `fields`, `field_area`, `largest_field` | crop fields (grain, potatoes, meadow): how many, grid squares sown in all, and in the biggest |
 | `walking`, `cycling`, `driving`, `trains`, `buses` | out and about right now |
 | `minutes` | how long the town has been running (game time) |
 | `photos` | photographs taken |
@@ -83,6 +84,7 @@ The wind blows over the meadow.
 | `set name = value` | remember a number (`set asked = asked + 1`) for later conditions |
 | `chronicle: text` | write a line in the town's chronicle (the book by the town's name) |
 | `unlock name` / `lock name` | what may be built, and which buttons show (see below) |
+| `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |
 | `scheme name` | switch the colour scheme (`scheme Black pen`) |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |

@@ -777,6 +777,11 @@ reason.too-steep
   cs: Příliš strmé
   en: Too steep
 
+# the story allows no more of it (story/unlocks.js allow)
+reason.none-left
+  cs: Víc jich zatím nejde
+  en: No more for now
+
 reason.footpath
   cs: Pěšina
   en: Footpath

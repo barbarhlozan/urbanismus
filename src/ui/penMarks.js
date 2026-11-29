@@ -21,7 +21,10 @@
 //                    (Terrain, beside Erase); before the word of a
 //                    .toggle (Settings: Full screen)
 //   can't            struck through (a popup's choice, Zpět with nothing
-//                    to take back)
+//                    to take back, a building the story allows no more of)
+//   new              a dot of ink in its corner, beating slowly (.is-new:
+//                    a Build menu tile just unlocked, its tab, the Build
+//                    button while the panel is folded)
 //   keyboard focus   crop marks at the four corners, as a printer marks
 //                    where a sheet is cut (only on :focus-visible, so a
 //                    click doesn't leave them)
@@ -32,7 +35,7 @@
 //
 // penMarks(root) marks every control under root, and the ones added later.
 
-import { sketchLine, sketchRoundBox, seedOf } from '../render/sketch.js';
+import { sketchLine, sketchRoundBox, sketchEllipse, seedOf } from '../render/sketch.js';
 import { press } from './motion.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -45,7 +48,9 @@ const CELLS = '.close, .bm-tab, .bm-tool, .bm-act, .bm-toggle, .bm-opts button, 
 // a tab, a tile and the like show they're chosen by their line, .pm-u)
 const TICKED = '.scheme, .choice';
 const SETTING = '.bm-opts button[aria-pressed], .bm-act[aria-pressed], .toggle[aria-pressed]';
-const STRUCK = '.popup button, .bm-act';
+const STRUCK = '.popup button, .bm-act, .bm-tool';
+// what can be new, and so dotted
+const DOTTED = '.bm-tool, .bm-tab, .bm-toggle';
 // not part of the word that's underlined (a key, a value, a number, a Menu
 // item's name written beside its drawing)
 const ASIDE = '.pm, .key, .note, .cap-n, .controls .label';
@@ -54,7 +59,7 @@ const IN = -3;  // …or inside a cell, or a box that would clip them
 const ARM = 6;  // px: each arm of a crop mark
 
 let count = 0;
-const parts = ['crop', 'u', 'tick', 'box', 'x', 'strike'];
+const parts = ['crop', 'u', 'tick', 'box', 'x', 'strike', 'dot'];
 
 export function penMarks(root) {
   const resized = new ResizeObserver((entries) => {
@@ -203,5 +208,11 @@ function draw(el) {
     const label = el.querySelector('.label');
     const b = label ? { x: label.offsetLeft, y: label.offsetTop, w: label.offsetWidth, h: label.offsetHeight } : c;
     set('strike', sketchLine([b.x - 3, b.y + b.h * 0.6], [b.x + b.w + 3, b.y + b.h * 0.47], s, { over: 1, bow: 1.2 }));
+  }
+  if (el.matches(DOTTED)) {
+    // in a cell's top corner, just inside its rule (opposite a tile's
+    // tally); after the Build button's word
+    const [x, y] = cell ? [w - 7, 7] : [c.x + c.w + 6, c.y + 2];
+    set('dot', sketchEllipse(x, y, 2.6, 2.4, s + 7, { lump: 0.12, turns: 1.6 }));
   }
 }

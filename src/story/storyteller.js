@@ -269,7 +269,7 @@ export class Storyteller {
           this.onScheme?.();
           break;
         case 'unlock':
-          UNLOCKS.apply(step.unlock, step.name);
+          UNLOCKS.apply(step.unlock, step.name, step.cap);
           break;
         case 'chronicle':
           this.chronicle?.write(fill(step.text), 'story');

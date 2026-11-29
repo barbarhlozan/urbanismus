@@ -33,15 +33,14 @@ in a branch (`src/story/unlocks.js`, `script.js`, `storyteller.js`).
 
 All in the pen (`penMarks.js`), as the rest of the UI:
 
-- **Something new:** a tile just unlocked is circled in the pen, a loose ring
-  drawn in as it comes. Its tab is circled too, and so is the Build button
-  in the dock while the panel is folded, so the ring leads in from the
-  edge. The ring stays until the tile is picked once. It is kept with the
-  town, so a reload doesn't bring it back.
+- **Something new:** a tile just unlocked has a dot of ink beating slowly
+  in its corner. So do its tab and the Build button while the panel is
+  folded, leading in from the edge. The dot stays until the tile is picked
+  once. It is kept with the town, so a reload doesn't bring it back.
 - **How many are left:** tally marks on the tile, one per building still
-  allowed; one is struck through as each is built. With none left the
+  allowed; one goes as each is built. With none left the
   tile is struck through, as a control that can't be used.
-- **The start:** the panel open, the only tile (the cottage) circled.
+- **The start:** the only tile (the cottage) dotted.
 - Maybe later: an empty dashed cell after the last tile, saying there's
   more to come without saying what.
 

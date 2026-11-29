@@ -21,6 +21,15 @@
 // thick pen, the chosen tab and tile are boxed in the thin pen
 // (penMarks.js).
 //
+// What's new and how many are left (src/story/unlocks.js) are shown in the
+// pen, not said (docs/showcase-plan.md): a tile just unlocked has a dot of
+// ink beating in its corner (penMarks.js), and so do its tab and the Build
+// button while the panel is folded, until the tool is picked once (world.story.offered: the tools
+// the town has had; on a town's first look, all it has then – or none, for
+// a game told from the start with its first tile dotted). A building the
+// story allows only so many of has a tally stroke in its corner for each
+// still to come, and with none left its tile is struck through.
+//
 // Keys (ui/keys.js): the number row opens a group, the letter rows pick a
 // tool in the open group, its tiles in reading order – the keys shown on
 // the tabs and tiles, given out again whenever what's unlocked changes.
@@ -46,6 +55,8 @@ import { isNarrow, isWide } from './device.js';
 import { keyLabel, GROUP_KEYS, slotKey } from './keys.js';
 import { corner, drawer, fadeIn, cascade } from './motion.js';
 import { t } from '../core/text.js';
+import { UNLOCKS } from '../story/unlocks.js';
+import { sketchLine, seedOf } from '../render/sketch.js';
 
 // The menu's tabs. Few buildings are offered for now, so the groups
 // (structures/index.js CATEGORIES, still what story/unlocks.txt names) share
@@ -88,9 +99,11 @@ const OPTION_ART = {
 const option = (icon) => (icon in OPTION_ART ? iconSvg(icon, 'class="icon opt-icon"', OPTION_ART[icon]) : undefined);
 
 export class BuildMenu {
-  constructor(root, tools, actions = {}, history = null) {
+  constructor(root, tools, actions = {}, history = null, { world = null, newAtStart = false } = {}) {
     this.tools = tools;
     this.history = history;
+    this.world = world;
+    this.newAtStart = newAtStart;
     const shown = tools.list().filter((t) => t.toolbar !== false);
     this.groups = TABS.filter((c) => shown.some((t) => tabOf(t) === c.id));
     let saved = null;
@@ -208,6 +221,13 @@ export class BuildMenu {
         b.classList.toggle('active', b.dataset.tool === tool.id);
         b.setAttribute('aria-pressed', String(b.dataset.tool === tool.id));
       }
+      // picked once: no longer new
+      const offered = this.world?.story.offered;
+      if (offered && tabOf(tool) && !offered.includes(tool.id)) {
+        offered.push(tool.id);
+        this.refreshMarks();
+        this.world.events.emit('story:changed'); // (saved)
+      }
       // (photo mode isn't in the menu, but it's held in the dock all the same)
       const picked = tool.id !== tools.defaultId;
       this.labelEl.textContent = tool.lead?.label ?? (picked ? tool.label : t('build'));
@@ -248,6 +268,52 @@ export class BuildMenu {
     for (const t of this.el.querySelectorAll('.bm-tab')) t.classList.toggle('locked', !open.some((g) => g.id === t.dataset.tab));
     if (open.length && !open.some((g) => g.id === this.group)) this.openGroup(open[0].id, false);
     this.giveKeys(open);
+    this.refreshMarks({ unlocked: true });
+  }
+
+  // The dots on what's new and the tallies of what's left (above); again
+  // whenever what's unlocked (`unlocked`) or what stands changes. A tile
+  // the story opens again after none were left is new again; one freed by
+  // erasing a building isn't.
+  refreshMarks({ unlocked = false } = {}) {
+    if (!this.world) return;
+    const tiles = [...this.el.querySelectorAll('.bm-tool[data-group]:not([data-group=""])')];
+    const shown = tiles.filter((b) => !b.classList.contains('locked')).map((b) => b.dataset.tool);
+    const story = this.world.story;
+    story.offered ??= this.newAtStart ? [] : [...shown];
+    for (const b of tiles) {
+      const tool = this.tools.registry.get(b.dataset.tool);
+      const left = tool?.defs ? Math.max(0, ...tool.defs.filter((d) => UNLOCKS.allows(d.id)).map((d) => UNLOCKS.left(d.id))) : Infinity;
+      if (unlocked && left > 0 && b.classList.contains('spent')) story.offered = story.offered.filter((id) => id !== b.dataset.tool);
+      b.classList.toggle('spent', left === 0);
+      this.tally(b, left);
+    }
+    const fresh = new Set(shown.filter((id) => !story.offered.includes(id)));
+    for (const b of tiles) b.classList.toggle('is-new', fresh.has(b.dataset.tool));
+    for (const tab of this.el.querySelectorAll('.bm-tab')) {
+      tab.classList.toggle('is-new', tiles.some((b) => fresh.has(b.dataset.tool) && b.dataset.group === tab.dataset.tab));
+    }
+    this.el.classList.toggle('has-new', fresh.size > 0);
+    this.toggleEl.classList.toggle('is-new', fresh.size > 0 && this.folded);
+  }
+
+  // A stroke for each one still to come, every fifth across the four before
+  // it, as a tally is kept; none with no limit (Infinity) or none left.
+  tally(b, left) {
+    let el = b.querySelector('.bm-tally');
+    const n = Number.isFinite(left) ? Math.min(left, 10) : 0;
+    if (!n) return el?.remove();
+    if (el?.dataset.n === String(n)) return;
+    el ??= b.appendChild(Object.assign(document.createElement('span'), { className: 'bm-tally' }));
+    el.dataset.n = String(n);
+    const seed = seedOf(b.dataset.tool.length, b.dataset.tool.charCodeAt(b.dataset.tool.length - 1), 31);
+    let d = '', x = 1;
+    for (let i = 0; i < n; i++) {
+      if (i % 5 === 4) d += sketchLine([x - 13, 7.5], [x - 1, 2.5], seed + i, { over: 0.6, bow: 0.6 });
+      else d += sketchLine([x, 1], [x + 0.4, 9], seed + i, { over: 0.4, bow: 0.5 });
+      x += i % 5 === 4 ? 5 : 3.2;
+    }
+    el.innerHTML = `<svg width="${Math.ceil(x + 2)}" viewBox="0 0 ${Math.ceil(x + 2)} 10" aria-hidden="true"><path d="${d}"/></svg>`;
   }
 
   // Keys for what's shown: a number for each open group's tab, and in each
@@ -391,6 +457,7 @@ export class BuildMenu {
     const change = folded !== this.folded;
     const button = this.dockEl.getBoundingClientRect(); // (before it hides)
     this.el.classList.toggle('folded', folded);
+    this.toggleEl.classList.toggle('is-new', folded && this.el.classList.contains('has-new'));
     if (!folded) this.place();
     if (animate && change) this.animateFold(folded, button);
     if (!remember || isNarrow()) return;

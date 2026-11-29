@@ -170,9 +170,47 @@ test('the showcase starts with a cottage', async () => {
   assert.deepEqual(story.errors, []);
   for (const b of story.branches.values()) for (const s of b.steps) if (s.kind === 'unlock') assert.ok(UNLOCKS.known(s.name), s.name);
   assert.equal(UNLOCKS.allows('house'), true);
+  assert.equal(UNLOCKS.left('house'), 1);
   assert.equal(UNLOCKS.allows('church'), false);
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
   assert.equal(UNLOCKS.allowsControl('photo'), true);
   assert.equal(UNLOCKS.allowsControl('mainMenu'), false);
   assert.equal(UNLOCKS.allowsControl('newMap'), false);
+});
+
+// `allow house 2`: open, and at most two standing (counted over all its
+// sizes); a later unlock ends the limit. The story's `allow` the same.
+test('allow keeps a count of what may stand', async () => {
+  const { townVariables } = await import('../src/story/variables.js');
+  const w = flatWorld(30, 30);
+  UNLOCKS.setWorld(w);
+  rules(`
+    lock all
+    allow house 2
+  `);
+  assert.equal(UNLOCKS.allows('house'), true);
+  assert.equal(UNLOCKS.left('house'), 2);
+  assert.equal(UNLOCKS.left('church'), Infinity);
+  const build = (type, x, y) => {
+    const p = w.freePlacement(type, x, y, { rotation: 0, seed: 1 });
+    assert.ok(w.placeStructureAt(type, p.x, p.y, p.angle, { seed: 1 }));
+  };
+  build('house', 5, 5);
+  assert.equal(UNLOCKS.left('house-wide'), 1);
+  build('house-wide', 12, 12);
+  assert.equal(UNLOCKS.left('house'), 0);
+  UNLOCKS.apply(true, 'house', 3);
+  assert.equal(UNLOCKS.left('house'), 1);
+  UNLOCKS.apply(true, 'house');
+  assert.equal(UNLOCKS.left('house'), Infinity);
+  const story = parseStory('::A::\nallow house 4\n::');
+  assert.deepEqual(story.errors, []);
+  assert.equal([...story.branches.values()][0].steps[0].cap, 4);
+  // and fields, for the story to count
+  const f = flatWorld(30, 30);
+  assert.equal(townVariables(f).get('fields'), 0);
+  f.paintCrops([[15, 15], [18, 15]], 2, 'grain');
+  const v = townVariables(f);
+  assert.equal(v.get('fields'), 1);
+  assert.ok(v.get('field_area') > 0 && v.get('largest_field') === v.get('field_area'));
 });
