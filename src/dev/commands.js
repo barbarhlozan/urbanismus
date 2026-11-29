@@ -12,7 +12,7 @@ import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/
 
 const STEP = 0.5; // simulated seconds per step while jumping
 
-export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy = null, annotations, unlocks, renderer = null, save = exportCity }) {
+export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy = null, annotations, unlocks, renderer = null, save = exportCity, menu = null }) {
   // What `cmd.spawn(name)` can make; each returns something truthy if it did.
   const SPAWN = {
     deer: () => deer.launch(),
@@ -333,6 +333,11 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     },
     place,
     save: () => save(world), // downloads the town as a file: a backup outside the page
+    // the main menu, as Esc with nothing left to put away (also in the
+    // showcase, where Esc doesn't reach it)
+    menu() {
+      return menu ? menu() : fail("Can't open the menu", 'no menu here');
+    },
     help() {
       console.log(helpLines().join('\n'));
     },
@@ -373,6 +378,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.day(20.5) / cmd.day()   hold the time at 20:30 / let the day go on; cmd.day({ day: 120 }) a shorter day',
       'cmd.seed()                the map seed',
       'cmd.save()                download the town as a file',
+      'cmd.menu()                the main menu, as Esc (also in the showcase)',
       "cmd.kecy.list() / .now('Polívka', 7) / .start() / .reset() / .reload()   the village's own talk",
       'cmd.types()               every kind of building, by id',
     ];

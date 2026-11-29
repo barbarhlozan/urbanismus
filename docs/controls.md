@@ -131,7 +131,7 @@ a Czech or German layout.
   lines are as fine on the print as the map's are on the screen
 - **Esc / right-click** – back to select; **right-click** with nothing in hand picks up
   what's under the pointer (same building, size and rotation, or the road / railway /
-  footpath) to build more of it
+  footpath) to build more of it – not what can't be built now (locked, or none of it left)
 - **Middle click** – same as **Tab** (rotate what you're placing, flip a line's bend)
 - **Drag / wheel** – pan / zoom
 - **Right-button drag** – turn the view; let go and it coasts on a little and settles on

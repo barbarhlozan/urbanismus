@@ -799,9 +799,10 @@ function enterTown() {
 // Back to the main menu from the town (the Menu's Hlavní menu, or Esc):
 // the town saved, whatever was open put away, the panels gone, the menu
 // over the map with this town to go back into.
-function backToMenu() {
-  // (not while main_menu is locked: a visitor at the showcase stays in it)
-  if (atMenu || opening || !UNLOCKS.allowsControl('mainMenu')) return;
+function backToMenu({ always = false } = {}) {
+  // (not while main_menu is locked: a visitor at the showcase stays in it;
+  // `always`: cmd.menu() while making the game)
+  if (atMenu || opening || (!always && !UNLOCKS.allowsControl('mainMenu'))) return false;
   if (autosave) saveNow();
   popup.hide();
   if (photoPrint.open) photoPrint.hide();
@@ -905,6 +906,7 @@ tools.use('inspect');
 // Right-click with nothing in hand picks up what's under the pointer (a
 // building of the same kind and size, turned the same way, or the road,
 // railway or footpath) to build more of it; right-click again puts it down.
+// Not what can't be built now: locked, or none left of what the story allows.
 const buildToolFor = (type) => tools.list().find((t) => t.defs?.some((d) => d.id === type));
 function pickUp() {
   const p = tools.point;
@@ -919,7 +921,8 @@ function pickUp() {
   else if (world.walls.hasNode(world.networks.wall.nodeAt(...p))) tool = tools.registry.get('wall');
   else if (fieldsOf(world).at(...p) >= 0) tool = tools.registry.get(fieldsOf(world).list[fieldsOf(world).at(...p)].crop); // (in a field: its crop's tool)
   else if (world.hasRoad(node)) tool = tools.registry.get(world.laneOnly(node) ? 'lane' : [...world.roads.neighbors(node)].some((m) => world.hasSidewalk(node, m)) ? 'street' : 'road');
-  if (!tool) return;
+  if (!tool || !UNLOCKS.allowsTool(tool)) return;
+  if (s && (!UNLOCKS.allows(s.type) || UNLOCKS.left(s.type) === 0)) return;
   tools.use(tool.id, params);
 }
 
@@ -1229,7 +1232,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // With ?dev, handy for debugging from the console: cmd.help() (src/dev/commands.js).
-if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS });
+if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS, menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole?.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab (dev/console.js)
 const devConsole = dev ? new DevConsole(uiRoot, window.cmd) : null;
 // TEMPORARY: the time and the fires from two drawings beside the chronicle
