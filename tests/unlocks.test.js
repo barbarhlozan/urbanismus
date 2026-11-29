@@ -161,8 +161,8 @@ test('no cars: nobody drives; no trucks: industry keeps none', async () => {
 });
 
 // The showcase's own files (story/showcase/, docs/showcase-plan.md) read
-// without a mistake, and start with one cottage and the photo only.
-test('the showcase starts with a cottage', async () => {
+// without a mistake, and start with three cottages and the photo only.
+test('the showcase starts with three cottages', async () => {
   const { readFileSync } = await import('node:fs');
   const read = (f) => readFileSync(new URL(`../story/showcase/${f}`, import.meta.url), 'utf8');
   rules(read('unlocks.txt'));
@@ -170,7 +170,7 @@ test('the showcase starts with a cottage', async () => {
   assert.deepEqual(story.errors, []);
   for (const b of story.branches.values()) for (const s of b.steps) if (s.kind === 'unlock') assert.ok(UNLOCKS.known(s.name), s.name);
   assert.equal(UNLOCKS.allows('house'), true);
-  assert.equal(UNLOCKS.left('house'), 1);
+  assert.equal(UNLOCKS.left('house'), 3);
   assert.equal(UNLOCKS.allows('church'), false);
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
   assert.equal(UNLOCKS.allowsControl('photo'), true);

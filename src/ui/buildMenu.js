@@ -288,7 +288,9 @@ export class BuildMenu {
       b.classList.toggle('spent', left === 0);
       this.tally(b, left);
     }
-    const fresh = new Set(shown.filter((id) => !story.offered.includes(id)));
+    // (one with none left isn't new, however it got there)
+    const spent = new Set(tiles.filter((b) => b.classList.contains('spent')).map((b) => b.dataset.tool));
+    const fresh = new Set(shown.filter((id) => !story.offered.includes(id) && !spent.has(id)));
     for (const b of tiles) b.classList.toggle('is-new', fresh.has(b.dataset.tool));
     for (const tab of this.el.querySelectorAll('.bm-tab')) {
       tab.classList.toggle('is-new', tiles.some((b) => fresh.has(b.dataset.tool) && b.dataset.group === tab.dataset.tab));

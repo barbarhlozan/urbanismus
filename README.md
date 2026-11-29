@@ -144,8 +144,9 @@ How to write it, and everything a rule can count, is in [`story/README.md`](stor
 a laptop at a stand: **Ukázka** in the main menu, or **`?showcase`** in the address. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json` (a town exported from the game; without one, a map rolled
-from a fixed seed). It goes straight into the town, starting with one cottage, and the story
-opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
+from a fixed seed). It goes straight into the town, starting with three cottages. Nobody
+narrates: the villagers talk in bubbles over their cottages, and each talk clicked through opens
+the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
 in the corner of a tile just opened (and on its tab, and on the Build button while folded) until
 it's picked, a tally stroke stands for each building still allowed, and with none left the tile

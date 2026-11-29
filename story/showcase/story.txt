@@ -1,31 +1,50 @@
 # The showcase's story (docs/showcase-plan.md). How to write it:
-# story/README.md. Each step opens what may be built next; the Build menu
-# shows what's new (circled) and how many are left (tally strokes), so
-# nothing here tells the player what to do.
+# story/README.md. Nobody tells it: the villagers talk in bubbles over
+# their cottages, and when a talk has been clicked through, it opens what
+# may be built next. The Build menu shows what's new (a dot) and how many
+# are left (tally strokes), so nothing here tells the player what to do.
+#
+# The lines are a draft.
 
-narrator Děda
+if house >= 3 trigger Obili
+if seen(Obili) and largest_field >= 6 trigger Zne
+if house >= 5 trigger Cesta
+if seen(Cesta) and footpaths >= 6 trigger Konec
 
-if house >= 1 trigger PrvniChalupa
-if largest_field >= 6 trigger PrvniPole
-if house >= 3 trigger TriChalupy
-if seen(TriChalupy) and footpaths >= 6 trigger Konec
-
-::PrvniChalupa::
-Děda: Tak tady to začalo. Jedna chalupa a kus louky.
+# three cottages built, no more for now: over the newest, talk of the grain
+::Obili::
+pick chalupa = newest house
+pick soused = nearest house to chalupa
+at chalupa
+Marie: Letos to na stráni roste, že by člověk nevěřil.
+Hudák @soused: Tak co to necháte ladem? Zasejte.
+Marie: Kdo by to sklízel? Nás je tu pár.
 unlock grain
 ::
 
-::PrvniPole::
-Děda: Kde je pole, tam se dá žít. Brzy přišli další.
-allow house 3
+# the first field sown: there's work for more hands
+::Zne::
+pick chalupa = oldest house
+at chalupa
+Marie: To bude žní. Sami to nesklidíme.
+Hudák @soused: Ptal se po chalupě jeden z Vrchů. I s rodinou.
+Marie: Tak ať přijdou. Místa je dost.
+allow house 5
 ::
 
-::TriChalupy::
-Děda: Tři chalupy. Tomu se už dalo říkat ves.
+# five cottages: a way between them
+::Cesta::
+pick nova = newest house
+at nova
+Jarka: Mami, kudy se chodí ke kostelu?
+Marie @chalupa: Přes louku. Však si to vyšlapete.
 unlock footpath
 ::
 
+# the path trodden: the end of the showcase
 ::Konec::
-Děda: A tak vznikla Dědina. Ale to je jiný příběh.
+at chalupa
+Marie: Tak. A je z toho ves.
+Hudák @soused: Ves jo. Jen ať to tak vydrží.
 end: Tady to teprve začíná.
 ::
