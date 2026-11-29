@@ -280,8 +280,10 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     time,
     jump,
     clear,
-    unlock: (name) => unlocks.apply('unlock', name),
-    lock: (name) => unlocks.apply('lock', name),
+    unlock: (name) => unlocks.apply(true, name, null, 'cmd'),
+    lock: (name) => unlocks.apply(false, name, null, 'cmd'),
+    // what's unlocked as the story has it, the unlock()s and lock()s gone
+    relock: () => unlocks.asStory(),
     story: {
       play: (branch) => story.play(branch), // tell a branch now
       reset: () => story.reset(),           // forget what was told, start over
@@ -354,7 +356,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.jump(minutes)         run the town ahead, up to 60',
       "cmd.place('house', x, y)  build off the dots, as the pointer would (by a road: facing it)",
       "cmd.clear('deer' | 'boats' | 'cows' | 'sheep')",
-      "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt",
+      "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt ('all': everything)",
+      'cmd.relock()              back to what the story has unlocked (the unlock()s and lock()s taken back)',
       "cmd.story.play('Branch') / .reset() / .reload()",
       "cmd.story.run('hour 19 hold\\nweather mist')   lines as in a branch, told now (hour, weather, a line…)",
       "cmd.story.goto('Branch')   straight to it, the branches before it taken as told; cmd.story.times() how long each took",

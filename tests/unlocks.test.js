@@ -214,3 +214,14 @@ test('allow keeps a count of what may stand', async () => {
   assert.equal(v.get('fields'), 1);
   assert.ok(v.get('field_area') > 0 && v.get('largest_field') === v.get('field_area'));
 });
+
+test("relock takes back what cmd opened or closed, not the story's", () => {
+  rules('lock all');
+  UNLOCKS.apply(true, 'railway');                // the story
+  UNLOCKS.apply(true, 'all', null, 'cmd');       // cmd.unlock('all')
+  UNLOCKS.apply(false, 'railway', null, 'cmd');  // cmd.lock('railway')
+  assert.equal(UNLOCKS.allowsNetwork('rail'), false);
+  assert.equal(UNLOCKS.asStory(), 2);
+  assert.equal(UNLOCKS.allowsNetwork('rail'), true);
+  assert.equal(UNLOCKS.allowsNetwork('road'), false);
+});

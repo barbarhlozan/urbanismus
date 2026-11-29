@@ -182,11 +182,21 @@ class Unlocks {
     this.changed();
   }
 
-  // Unlock or lock by the story (kept with the town).
-  apply(unlock, name, cap) {
-    this.world.story.unlocks.push({ unlock, name: normalName(name), ...(cap != null && { cap }) });
+  // Unlock or lock by the story (kept with the town); `by: 'cmd'` marks a
+  // rule put in while making the game, so asStory() can take it back.
+  apply(unlock, name, cap, by) {
+    this.world.story.unlocks.push({ unlock, name: normalName(name), ...(cap != null && { cap }), ...(by && { by }) });
     this.changed();
     this.world.events.emit('story:changed');
+  }
+
+  // Back to what the file and the story opened: the rules cmd put in go.
+  asStory() {
+    const list = this.world.story.unlocks, before = list.length;
+    this.world.story.unlocks = list.filter((r) => r.by !== 'cmd');
+    this.changed();
+    this.world.events.emit('story:changed');
+    return before - this.world.story.unlocks.length;
   }
 
   onChange(fn) {
