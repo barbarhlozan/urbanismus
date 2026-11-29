@@ -11,6 +11,10 @@ Most of it is there already: `story/unlocks.txt` (what's locked at the
 start), the story's rules (`if house >= 1 trigger …`), and `unlock` / `lock`
 in a branch (`src/story/unlocks.js`, `script.js`, `storyteller.js`).
 
+Done (2026-11-29): 1–4 below, in `src/story/showcase.js`, `story/showcase/`,
+the Build menu (`buildMenu.js`, `penMarks.js`) and `src/ui/endSheet.js`.
+Left: the hand-made map (`story/showcase/map.json`) and the story itself (5).
+
 ## 1. Showcase mode
 
 - Its own files in `story/showcase/`: `unlocks.txt`, `story.txt` and
@@ -48,7 +52,7 @@ All in the pen (`penMarks.js`), as the rest of the UI:
 
 - The story's last branch ends the game: a closing sheet in the pen
   (the town's name, a line, where to find the game), then back to the start.
-- No input for a while (about 2 minutes, a setting in the showcase files)
+- No input for a while (about 2 minutes, `SHOWCASE.idle` in showcase.js)
   → back to the start, for the next visitor.
 
 ## 5. The story

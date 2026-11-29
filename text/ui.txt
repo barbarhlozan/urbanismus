@@ -1153,6 +1153,21 @@ mainmenu.new
   cs: Nová hra
   en: New game
 
+# the closing sheet, when the story ends (src/ui/endSheet.js): where the
+# game can be found; its button starts the showcase again, or goes back
+# into the town
+end.find
+  cs: Dědina se teprve kreslí. Brzy i u vás.
+  en: Dědina is still being drawn. Coming to you soon.
+
+end.again
+  cs: Hrát znovu
+  en: Play again
+
+end.continue
+  cs: Pokračovat
+  en: Continue
+
 # the showcase: a short game with a start and an end (story/showcase/)
 mainmenu.showcase
   cs: Ukázka

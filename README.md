@@ -149,7 +149,11 @@ opens the rest: `allow house 3` lets three stand, and rules can count fields (`l
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
 in the corner of a tile just opened (and on its tab, and on the Build button while folded) until
 it's picked, a tally stroke stands for each building still allowed, and with none left the tile
-is struck through. `cmd.story.counts()` (with `?dev`) shows what the rules see. Its tab stays in it across reloads; a visitor can't leave for the main menu
+is struck through. `cmd.story.counts()` (with `?dev`) shows what the rules see.
+The story's `end` brings up a closing sheet (`src/ui/endSheet.js`): the town's name, the story's
+last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, starts the showcase
+again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
+`src/story/showcase.js`). Its tab stays in it across reloads; a visitor can't leave for the main menu
 (`lock main_menu`).
 Each branch is told once per town. What has been told is kept with the town. Click the window,
 or press **Enter**, to go on.

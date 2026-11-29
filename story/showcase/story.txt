@@ -8,6 +8,7 @@ narrator Děda
 if house >= 1 trigger PrvniChalupa
 if largest_field >= 6 trigger PrvniPole
 if house >= 3 trigger TriChalupy
+if seen(TriChalupy) and footpaths >= 6 trigger Konec
 
 ::PrvniChalupa::
 Děda: Tak tady to začalo. Jedna chalupa a kus louky.
@@ -22,4 +23,9 @@ allow house 3
 ::TriChalupy::
 Děda: Tři chalupy. Tomu se už dalo říkat ves.
 unlock footpath
+::
+
+::Konec::
+Děda: A tak vznikla Dědina. Ale to je jiný příběh.
+end: Tady to teprve začíná.
 ::

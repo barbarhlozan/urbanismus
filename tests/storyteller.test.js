@@ -103,3 +103,11 @@ test('a seen() of a branch that does not exist is a mistake', () => {
   const { errors } = parseStory('if seen(Nobody) trigger A\n::A::\nhi');
   assert.match(errors[0].msg, /no branch called Nobody/);
 });
+
+// `end`: the game's closing sheet, with its line (filled in when told).
+test('end calls the closing sheet', () => {
+  const story = parseStory('::A::\nend: Konec {town}.\n::\n::B::\nend\n::');
+  assert.deepEqual(story.errors, []);
+  const steps = [...story.branches.values()].map((b) => b.steps[0]);
+  assert.deepEqual(steps.map((s) => [s.kind, s.text]), [['end', 'Konec {town}.'], ['end', '']]);
+});

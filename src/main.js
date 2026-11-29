@@ -12,7 +12,8 @@ import { Chronicle } from './sim/chronicle.js';
 import { Storyteller } from './story/storyteller.js';
 import { Kecy } from './story/kecy.js';
 import { UNLOCKS, applyScheme } from './story/unlocks.js';
-import { showcaseMode, showcaseMap, startShowcase, leaveShowcase } from './story/showcase.js';
+import { SHOWCASE, showcaseMode, showcaseMap, startShowcase, whenLeftAlone } from './story/showcase.js';
+import { EndSheet } from './ui/endSheet.js';
 import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
 import { Camera } from './render/camera.js';
@@ -689,12 +690,27 @@ const mainMenu = new MainMenu(uiRoot, {
 });
 
 // Ukázka (story/showcase.js): the showcase from its beginning, the
-// player's own town saved and left as it is.
+// player's own town saved and left as it is (in the showcase itself:
+// again from the beginning, for the next visitor).
 function playShowcase() {
-  if (autosave && hasSave) saveNow();
+  if (autosave && hasSave && !showcase.on) saveNow();
   stopAutosave();
   startShowcase();
   location.reload();
+}
+
+// The story's `end` (story/README.md): the closing sheet (ui/endSheet.js).
+// In the showcase it starts again for the next visitor – from its button,
+// left a while, or the whole stand left alone once the story has begun.
+const endSheet = new EndSheet(uiRoot, { again: showcase.on ? playShowcase : null });
+story.onEnd = (line) => {
+  tools.use(tools.defaultId);
+  endSheet.show(world.name, line, { after: SHOWCASE.endFor });
+};
+if (showcase.on) {
+  whenLeftAlone(SHOWCASE.idle, () => {
+    if (world.story.seen.length || endSheet.shown) playShowcase();
+  });
 }
 
 // Into the town from the main menu: the menu goes, the game's panels come

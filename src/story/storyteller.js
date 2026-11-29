@@ -271,6 +271,9 @@ export class Storyteller {
         case 'unlock':
           UNLOCKS.apply(step.unlock, step.name, step.cap);
           break;
+        case 'end':
+          this.onEnd?.(fill(step.text)); // (main.js: the closing sheet)
+          break;
         case 'chronicle':
           this.chronicle?.write(fill(step.text), 'story');
           break;

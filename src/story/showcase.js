@@ -21,6 +21,8 @@ export const SHOWCASE = {
   dir: 'story/showcase/',
   storageKey: 'urbanismus.showcase.v1',
   seed: 1848,          // the map rolled when story/showcase/map.json isn't there
+  idle: 120,           // seconds nobody touches it before it starts again (once the story has begun)
+  endFor: 45,          // seconds the closing sheet stays before it starts again
 };
 
 // sessionStorage: 'new' – start from the beginning on this load; 'on' –
@@ -60,13 +62,22 @@ export async function showcaseMap() {
   }
 }
 
-// From the beginning, on the next load (the main menu's Ukázka; the end
-// of the showcase and a stand left alone, later).
+// From the beginning, on the next load (the main menu's Ukázka, the end
+// of the showcase, a stand left alone).
 export function startShowcase() {
   write('new');
 }
 
-// Out of it: the next load is the player's own game again.
-export function leaveShowcase() {
-  write(null);
+// A stand left alone: `fn` once nobody has touched the game (pointer, key,
+// wheel) for `seconds`; checked again every few seconds after that.
+export function whenLeftAlone(seconds, fn) {
+  let last = performance.now();
+  const touched = () => { last = performance.now(); };
+  for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(type, touched, { passive: true, capture: true });
+  setInterval(() => {
+    if (performance.now() - last >= seconds * 1000) {
+      last = performance.now();
+      fn();
+    }
+  }, 5000);
 }

@@ -26,6 +26,7 @@
 //   if <condition> -> Branch   …only if it holds
 //   set name = <expression>    remember a number for later conditions
 //   chronicle: text     write a line in the town's chronicle
+//   end / end: text     the game ends: its closing sheet, with that line
 //   unlock name / lock name    what may be built (see unlocks.js)
 //   allow name N        …and at most N of it standing
 //   scheme name         the colour scheme (as in unlocks.txt)
@@ -199,6 +200,7 @@ const JUMP = /^->\s*([^\s]+)\s*$/;
 const CHOICE = /^[>*]\s*(.+?)\s*->\s*([^\s]+)\s*$/;
 const SET = /^set\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 const CHRONICLE = /^chronicle\s*:\s*(.+)$/i;
+const END = /^end(?:\s*:\s*(.*))?$/i;
 const UNLOCK = /^(unlock|lock)\s+([^:]+)$/i;
 const ALLOW = /^allow\s+([^:]+?)\s+(\d+)$/i;
 const SCHEME = /^scheme\s+([^:]+)$/i;
@@ -316,6 +318,8 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'unlock', unlock: true, name: m[1].trim(), cap: Number(m[2]), line });
     } else if ((m = UNLOCK.exec(t))) {
       branch.steps.push({ kind: 'unlock', unlock: m[1].toLowerCase() === 'unlock', name: m[2].trim(), line });
+    } else if ((m = END.exec(t))) {
+      branch.steps.push({ kind: 'end', text: m[1]?.trim() ?? '', line });
     } else if ((m = CHRONICLE.exec(t))) {
       branch.steps.push({ kind: 'chronicle', text: m[1], line });
     } else if ((m = AT.exec(t))) {

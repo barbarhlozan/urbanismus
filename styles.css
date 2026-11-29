@@ -1729,6 +1729,12 @@ body.at-menu #ui > .popup { z-index: 26; }
   z-index: 30;
   background: color-mix(in srgb, var(--bg) 78%, transparent);
 }
+/* the closing sheet (ui/endSheet.js): as the New map dialog, smaller */
+.end-scrim { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.end-panel { position: fixed; inset: 0; margin: auto; width: min(340px, calc(100vw - 24px)); height: fit-content; z-index: 31; }
+.end-panel .panel-head { font-family: var(--ui-font); font-size: 18px; }
+.end-panel .end-line { margin: 0 0 12px; font-size: 14px; line-height: 1.4; }
+.end-panel .end-find { margin: 0 0 6px; color: var(--detail); }
 /* in the middle of the screen (centred by margins, not a transform: the
    motion helpers animate transform) */
 .newmap-panel {
