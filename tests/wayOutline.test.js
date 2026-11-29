@@ -40,10 +40,27 @@ function clean(ways, w = W) {
   return pieces;
 }
 
-test('a straight road: two sides and two rounded ends', () => {
+test('a straight road: two sides that just stop at its ends', () => {
   const pieces = clean(town([[[0, 0], [4, 0]]]));
-  assert.equal(pieces.filter((p) => p.kind === 'edge').length, 2);
-  assert.equal(pieces.filter((p) => p.kind === 'end').length, 2);
+  assert.deepEqual(pieces.map((p) => p.kind), ['edge', 'edge']);
+});
+
+// The sharpest turn along a line, in degrees.
+function sharpest(line) {
+  let most = 0;
+  for (let i = 1; i < line.length - 1; i++) {
+    const t0 = Math.atan2(line[i][1] - line[i - 1][1], line[i][0] - line[i - 1][0]);
+    const t1 = Math.atan2(line[i + 1][1] - line[i][1], line[i + 1][0] - line[i][0]);
+    most = Math.max(most, Math.abs(Math.atan2(Math.sin(t1 - t0), Math.cos(t1 - t0))));
+  }
+  return (most * 180) / Math.PI;
+}
+
+test('two roads laid end to end at an angle: the sides round the joint', () => {
+  // (not clean(): the rounded road cuts across the joint's corner)
+  const pieces = wayOutlines(town([[[0, 0], [6, 0]], [[6, 0], [6, 6]]]), { width: () => W });
+  assert.equal(pieces.length, 2);
+  for (const p of pieces) assert.ok(sharpest(p.line) < 10, `${p.key} turns ${sharpest(p.line).toFixed(0)}° at once`);
 });
 
 test('a crossroads: four corners, each side cut short of the others', () => {

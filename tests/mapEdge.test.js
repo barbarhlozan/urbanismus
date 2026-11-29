@@ -34,7 +34,7 @@ for (const land of ['square', 'round']) {
 }
 
 // A street run off the map: its kerbs carry on past the edge with the road,
-// not round in a half circle across the sidewalk as at a dead end.
+// rather than stopping as at a dead end.
 test("a street's kerbs run on off the map at an exit", async () => {
   const { streetKerbs } = await import('../src/roads/geometry.js');
   const { CONFIG } = await import('../src/config.js');
@@ -48,7 +48,6 @@ test("a street's kerbs run on off the map at an exit", async () => {
   for (const k of streetKerbs(w, CONFIG.road, CONFIG.lane).filter((k) => k.kind === 'exit')) {
     assert.ok(w.land.depth(...k.line[0]) > -0.3 && w.land.depth(...k.line.at(-1)) < -1.5);
   }
-  assert.equal(kinds.filter((k) => k === 'end').length, 1, 'only the inner dead end is walked round');
 });
 
 // A railway run off the map: its track carries on past the edge and then

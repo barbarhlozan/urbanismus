@@ -173,7 +173,6 @@ export class NetworkDrawing {
     // end left open – the path just peters out.
     const { world } = this;
     const onRoad = roadway(world, this.config.road, this.config.lane);
-    const intoSite = (n) => world.coarseAround(n).some((c) => STRUCTURE_TYPES[world.structureAt(c)?.type]?.site);
     // footpaths carrying on from a road's dead end start where the road
     // has narrowed into them (see roadItems)
     const joined = new Map([...this.pathJoins().values()].map((j) => [j.fine, j]));
@@ -184,9 +183,7 @@ export class NetworkDrawing {
     const keep = (q) => !onRoad(q) && joinAt.every((at) => Math.hypot(q[0] - at[0], q[1] - at[1]) >= JOIN_REACH - 1e-3);
     for (const { key, kind, line, a, b } of wayOutlines(world.ways, {
       keep: (e) => e.kind === 'path', width: () => this.config.path.edge, dot,
-      capAt: (n) => !intoSite(dot(n)) && !joined.has(dot(n)),
     })) {
-      if (kind === 'end') continue;
       keepRuns(line, keep).forEach((run, i) => {
         const k = `p${key}${i ? `:${i}` : ''}`;
         if (kind === 'edge' || kind === 'corner') addRuns(k, 'footpath', trodden(run, hashKey(k)), a, b);
@@ -751,21 +748,21 @@ export class NetworkDrawing {
     }
 
     this.groundLines('roadLines', ink, (add, addRuns) => {
-      // The road as its two edges, with corners at junctions, rounded dead
-      // ends, and at map exits carried on past the edge, then faded out.
+      // The road as its two edges, with corners at junctions, stopping at
+      // a dead end, and at map exits carried on past the edge, then faded out.
       // Lanes are narrower, and widen into the road where they meet one.
       // (from the ways' own curves, junctions as one shape: wayOutline.js)
       const lane = this.config.lane;
-      // dead ends a footpath carries on from: open, narrowing into it
+      // dead ends a footpath carries on from, narrowing into it
       const joins = this.pathJoins();
       const exits = wayExits(world, layer, world.roadExits());
       const dot = (n) => { const p = world.ways.nodes.get(n); return layer.nodeAt(p.x, p.y); };
       for (const { key, kind, line, a, b } of wayOutlines(world.ways, {
         keep: (e) => e.kind === 'road', width: (e) => (e.lane ? lane.edge : curve.edge),
-        exitDir: exits, capAt: (n) => !joins.has(dot(n)), taper: lane.taper, dot,
+        exitDir: exits, taper: lane.taper, dot,
       })) {
-        // the edges in the road's hand (dirtPath.js ROAD), the rounded
-        // dead ends in one stroke, and past a map exit one stroke more
+        // the edges in the road's hand (dirtPath.js ROAD), and past a map
+        // exit one stroke more
         // that fades out, as a pen lifted off the paper mid-line
         if (kind === 'edge' || kind === 'corner') addRuns(`r${key}`, 'road', trodden(line, hashKey(`r${key}`), ROAD), a, b);
         else add(`r${key}`, kind === 'exit' ? 'road-exit' : 'road', line, a, b);
@@ -782,7 +779,7 @@ export class NetworkDrawing {
       // faded out with the road past a map exit
       const paths = pathIndex(world, this.config);
       const open = (q) => paths.distance(q, this.config.path.edge + PATH_OPENING) === Infinity;
-      for (const { key, kind, line, a, b } of streetKerbs(world, curve, lane, joins)) {
+      for (const { key, kind, line, a, b } of streetKerbs(world, curve, lane)) {
         if (kind === 'exit') { add(`k${key}`, 'road-exit', line, a, b); continue; }
         keepRuns(line, open).forEach((run, j) => { const k = `k${key}${j ? `:${j}` : ''}`; addRuns(k, 'kerb', trodden(run, hashKey(k), ROAD), a, b); });
       }

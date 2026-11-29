@@ -241,15 +241,12 @@ export function pathJoins(world, curve, lane, pathCurve) {
 // sides of a street, the sides of a lane that have one, world.hasKerb),
 // `curve.kerb` / `lane.kerb` from the centre line. They are the road's
 // edges pushed out to the kerb (roadEdges), so where two sidewalks meet
-// at a junction they round the corner like the road does, and a street's
-// dead end is walked round. Next to a road side without one they stop
-// short, clear of the other road. Where a street runs off the map its
-// kerbs run on past the edge with the road, rather than walking round a
-// dead end that isn't one.
+// at a junction they round the corner like the road does. Next to a road side without one they stop
+// short, clear of the other road. At a street's dead end they stop with
+// the road; where it runs off the map they run on past the edge with it.
 // Returns [{ key, kind, line, a, b }] (keys as roadEdges', for the pen;
 // kind 'exit' the stroke fading out past a map exit).
-// `joins` (pathJoins): dead ends a footpath carries on from stay open.
-export function streetKerbs(world, curve, lane, joins = new Map()) {
+export function streetKerbs(world, curve, lane) {
   const layer = world.networks.road;
   const exits = new Map(world.roadExits().map((e) => [e.way, e.dir]));
   // (from the ways' own curves: wayOutline.js; a lane's `walks` bit 1 is
@@ -259,7 +256,7 @@ export function streetKerbs(world, curve, lane, joins = new Map()) {
   const dot = (n) => { const p = world.ways.nodes.get(n); return layer.nodeAt(p.x, p.y); };
   const out = [];
   for (const { key, kind, line, a, b, on } of wayOutlines(world.ways, {
-    keep: (e) => e.kind === 'road', width, sides, dot, capAt: (n) => !joins.has(dot(n)),
+    keep: (e) => e.kind === 'road', width, sides, dot,
     exitDir: (n) => exits.get(n) ?? null,
   })) {
     if (on) out.push({ key, kind, line, a, b });

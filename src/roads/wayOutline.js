@@ -10,6 +10,7 @@
 //                              the way along it, as offsetPolyline), with
 //                              mitred joins and no folds: where a tight bend
 //                              would loop the inner side, the loop is cut out
+//   roundJoints(pts, r)        pts with each sharp joint rounded off
 //   wayOutlines(ways, opts)    the outline pieces (see below)
 
 import { measurePolyline, pointAt, subPolyline } from './geometry.js';
@@ -76,6 +77,31 @@ const quad = (p, c, q, n = 8) => {
   return pts;
 };
 
+// A turn sharper than this at one point of a centre line is a joint (two
+// ways laid end to end at an angle), not a sampled curve.
+const JOINT = (20 * Math.PI) / 180;
+
+// The centre line with each sharp joint rounded off, as a hand drawing the
+// road wouldn't stop and turn: a curve as tight as `r` allows, taking at
+// most just under half the line on either side.
+export function roundJoints(pts, r) {
+  let line = pts;
+  for (let i = 1; i < line.length - 1; i++) {
+    const [a, p, b] = [line[i - 1], line[i], line[i + 1]];
+    const t0 = Math.atan2(p[1] - a[1], p[0] - a[0]), t1 = Math.atan2(b[1] - p[1], b[0] - p[0]);
+    const turn = Math.abs(Math.atan2(Math.sin(t1 - t0), Math.cos(t1 - t0)));
+    if (turn < JOINT) continue;
+    const poly = measurePolyline(line), at = poly.cum[i];
+    const k = Math.min(r * Math.tan(Math.min(turn, 2.6) / 2), at * 0.45, (poly.total - at) * 0.45);
+    const before = subPolyline(poly, 0, at - k), after = subPolyline(poly, at + k, poly.total);
+    const n = Math.max(4, Math.ceil((2 * k) / 0.1));
+    const bend = quad(before[before.length - 1], p, after[0], n);
+    line = [...before.slice(0, -1), ...bend, ...after.slice(1)];
+    i = before.length - 1 + n; // (on past the bend)
+  }
+  return line;
+}
+
 // The first `len` of a line.
 function head(line, len) {
   const poly = measurePolyline(line);
@@ -94,23 +120,23 @@ export const EXIT_RUN = 1.9;
 //   exitDir(node)  [dx, dy] where a way end runs off the map, else null:
 //                  its sides carry on past the edge (EXIT_RUN) as strokes
 //                  the pen lets fade out
-//   capAt(node)    false leaves a dead end open (a footpath carrying on)
 //   taper          where a narrower way runs on into a wider one, its sides
 //                  widen into the wider one's over this length
 //   round          how much a junction's corners are rounded (× the
 //                  narrower way's width, more for a sharp corner)
+//   bend           how tight a joint along a way is rounded (roundJoints)
 //   dot(node)      a node's dot (for the pen's order); default the node id
 // Edges run on through a node where only two meet with the same width and
-// sides, so a way's outline is one line from junction to junction.
+// sides, so a way's outline is one line from junction to junction. At a
+// dead end the sides just stop, as a road drawn by hand peters out.
 // Returns [{ key, kind, line, a, b, on }]: kind 'edge' (a side of a run,
 // `on` true where that side counts), 'corner' (between two arms at a
-// junction; `on` when both sides it joins count), 'end' (round a dead
-// end; `on` when both sides count), 'exit' (off the map, from the edge
+// junction; `on` when both sides it joins count), 'exit' (off the map, from the edge
 // out to where it has faded; `on` as the side). Keys stay while the ways do (the pen, ink.js).
 export function wayOutlines(ways, opts) {
   const {
-    keep = () => true, width, sides = () => [true, true], exitDir = () => null, capAt = () => true,
-    taper = 0, round = 1.2, dot = (n) => n,
+    keep = () => true, width, sides = () => [true, true], exitDir = () => null,
+    taper = 0, round = 1.2, bend = 1, dot = (n) => n,
   } = opts;
   const at = new Map();
   for (const e of ways.edges.values()) {
@@ -152,7 +178,7 @@ export function wayOutlines(ways, opts) {
   const out = [];
   const arms = new Map(); // node -> [arm]
   for (const run of runs) {
-    const centre = [];
+    let centre = [];
     for (const { e, fwd } of run.segs) {
       const pts = fwd ? e.pts : [...e.pts].reverse();
       for (const p of pts) {
@@ -161,6 +187,7 @@ export function wayOutlines(ways, opts) {
       }
     }
     if (centre.length < 2) continue;
+    centre = roundJoints(centre, bend);
     const { e: e0, fwd: f0 } = run.segs[0];
     run.w = width(e0);
     run.on = oriented(e0, f0);
@@ -189,11 +216,9 @@ export function wayOutlines(ways, opts) {
   const along = (arm, k, len) => pointAt(measurePolyline(arm.out[k]), len);
 
   for (const [n, list] of arms) {
-    const node = ways.nodes.get(n);
     if (list.length === 1) {
-      const arm = list[0], { run } = arm;
-      const l = Math.hypot(...arm.dir) || 1, [dx, dy] = [arm.dir[0] / l, arm.dir[1] / l];
-      const ends = [arm.out[0][0], arm.out[1][0]];
+      const { run, out: sides } = list[0];
+      const ends = [sides[0][0], sides[1][0]];
       const away = exitDir(n);
       if (away) {
         const [ox, oy] = away;
@@ -203,17 +228,6 @@ export function wayOutlines(ways, opts) {
           const line = Array.from({ length: steps + 1 }, (_, i) => [ex + (ox * EXIT_RUN * i) / steps, ey + (oy * EXIT_RUN * i) / steps]);
           out.push({ key: `x${n}:${k}`, kind: 'exit', line, a: dot(n), b: dot(n), on: run.on[k] });
         });
-      } else if (capAt(n)) {
-        // a half circle round the end, from one side to the other
-        const a0 = Math.atan2(ends[0][1] - node.y, ends[0][0] - node.x);
-        let sweep = Math.atan2(-dy, -dx) - a0;
-        sweep = Math.atan2(Math.sin(sweep), Math.cos(sweep));
-        const arc = [];
-        for (let i = 0; i <= 10; i++) {
-          const t = a0 + (2 * sweep * i) / 10;
-          arc.push([node.x + Math.cos(t) * arm.w, node.y + Math.sin(t) * arm.w]);
-        }
-        out.push({ key: `e${n}`, kind: 'end', line: arc, a: dot(n), b: dot(arm.atStart ? run.end : run.start), on: run.on[0] && run.on[1] });
       }
       continue;
     }
