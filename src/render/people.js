@@ -93,6 +93,50 @@ export function buildFor(variant) {
   return { h: b.h, w: b.w, hem: b.hem };
 }
 
+// How people are sketched, in the photos (photo.js) and close up on the map
+// (labs/photo-people-lab.html tries it live): `pen` the photo's lines' and
+// `foot` its feet's weight (× the photo's pencil); in shares of a person's
+// height each leg's width at the knee, from `legs` for the slightest build
+// to `legsStout` for the stoutest, `shoulders` half the shoulders, `head`
+// its radius.
+export const SKETCH = { pen: 1.85, foot: 1.9, legs: 0.04, legsStout: 0.07, shoulders: 0.121, head: 0.064 };
+
+// A walker `h` tall on its feet at (sx, sy), `face` the way it goes across
+// (±1), as an architect sketches people into a street. No outline round it,
+// no neck: each side one line, from the shoulder down the coat and on down
+// the outside of the leg to the ankle, the inside of each leg another, the
+// head a blot just over the shoulders, a dark foot under each leg – one a
+// step ahead. A long coat or a skirt comes out wider and the legs start
+// under it. Inside its lines it is paper (`fill`), hiding what's behind it.
+// Returns the path data and where the head and the shoulders are.
+export function sketchFigure(rnd, sx, sy, h, build, face) {
+  const long = build.hem > 1.1;
+  const s = Math.min(1.3, Math.max(0.8, build.w / 0.19)), j = h * 0.015;
+  const lean = face * h * (0.01 + rnd() * 0.02);  // the top a little ahead, walking
+  const X = (x, y) => sx + x * h + lean * (-y);   // (x, y in shares of the height, y up negative)
+  const at = (x, y) => [X(x, y) + (rnd() - 0.5) * j, sy + y * h + (rnd() - 0.5) * j];
+  const sw = SKETCH.shoulders * s, hemY = long ? -0.28 : -0.47, hw = (long ? 0.085 * build.hem : 0.075) * s * SKETCH.shoulders / 0.1;
+  // (the builds run from thin, 0.13 wide, to stout, 0.27)
+  const leg = SKETCH.legs + (SKETCH.legsStout - SKETCH.legs) * Math.min(1, Math.max(0, (build.w - 0.13) / 0.14)), gap = 0.008;
+  const fore = face * (0.045 + rnd() * 0.035), back = -face * (0.015 + rnd() * 0.02);
+  const [ankleL, ankleR] = fore < back ? [fore, back] : [back, fore];
+  const side = (k, ankle) => [
+    at(k * 0.035, -0.87), at(k * sw, -0.81), at(k * sw * 1.03, -0.64), at(k * hw, hemY),
+    ...(long ? [at(k * (gap + leg * 1.2), hemY + 0.015)] : []),
+    at(ankle * 0.5 + k * (gap + leg), -0.24), at(ankle + k * leg * 0.6, -0.03),
+  ];
+  const inner = (k, ankle) => [at(k * gap, long ? hemY + 0.015 : -0.45), at(ankle * 0.5 + k * gap * 0.5, -0.24), at(ankle - k * leg * 0.35, -0.03)];
+  const sL = side(-1, ankleL), sR = side(1, ankleR), iL = inner(-1, ankleL), iR = inner(1, ankleR);
+  // the paper: down one side, up the inside of that leg, down the other's,
+  // up the other side
+  const on = (d) => `L${d.slice(1)}`;
+  const fill = `${smooth(sL, false)}${on(smooth([...iL].reverse(), false))}${on(smooth(iR, false))}${on(smooth([...sR].reverse(), false))}Z`;
+  const lines = `${smooth(sL, false)}${smooth(sR, false)}${smooth(iL, false)}${smooth(iR, false)}`;
+  // the feet: a short stroke each, pointing the way it goes
+  const feet = [ankleL, ankleR].map((a) => `M${r2(X(a, 0))} ${r2(sy - h * 0.012)}l${r2(face * h * 0.04)} 0`).join('');
+  return { fill, lines, feet, head: [X(face * 0.012, -0.92), sy - h * 0.92, h * SKETCH.head], shoulders: [sL[1], sR[1]], sw: sw * h };
+}
+
 // A figure standing on (ox, bottom), about `height` tall to the top of its
 // head (its build makes it taller or shorter), as [class, d] parts – with
 // `.shoulder` (the front of its shoulders: [x, y, half width]) and
@@ -128,6 +172,7 @@ function figure(variant, height, bottom = 0, seated = false, ox = 0, bag = true,
     [(lean + wr + foot) / 2 + belly + jit(), mid + jit()], [foot + jit(), base + jit() * 0.5], [jit(), base + jit() * 0.4],
     [-foot * range(0.92, 1.08) + jit(), base + jit() * 0.5], [(lean - wl - foot) / 2 - belly + jit(), mid + jit()],
   ];
+  if (!seated) return sketched(variant, rnd, h, b, bottom, ox, bag);
   parts.push(['fig-body', smooth(coat.map(at), true)]);
   // the head, open or inked in
   const [cx, cy] = at([hx, top + r]);
@@ -152,6 +197,20 @@ function figure(variant, height, bottom = 0, seated = false, ox = 0, bag = true,
   }
   parts.shoulder = [ox + lean, bottom + sh + (base - sh) * 0.15, w];
   parts.shoulders = [at([lean - wl, sh + up]), at([lean + wr, sh + up])];
+  return parts;
+}
+
+// A figure on its feet, sketched as in the photos (sketchFigure), facing
+// right (the map mirrors one going left); a bag at one side for some.
+function sketched(variant, rnd, h, b, bottom, ox, bag) {
+  const f = sketchFigure(rnd, ox, bottom, h, b, 1);
+  const parts = [['fig-fill', f.fill], ['fig-side', f.lines], ['fig-foot', f.feet], ['fig-ink', lumpyRound(rnd, f.head[0], f.head[1], f.head[2] * 0.85, f.head[2], 0.15, 6)]];
+  if (buildOf(variant) !== 'child' && rnd() < 0.3 && bag) { // (not with a hand full)
+    const side = rnd() < 0.5 ? -1 : 1;
+    parts.push(['fig-ink', lumpyRound(rnd, ox + side * (f.sw + h * 0.04), bottom - h * 0.5, h * 0.05, h * 0.07, 0.2, 5)]);
+  }
+  parts.shoulder = [ox, bottom - h * 0.78, f.sw];
+  parts.shoulders = f.shoulders;
   return parts;
 }
 

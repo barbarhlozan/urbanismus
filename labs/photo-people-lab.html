@@ -38,7 +38,7 @@
     // of the town's streets laid over it (photo.js takePhoto), with walkers
     // and cyclists set out along it near and far – only in the picture, the
     // town and its save are left as they are. The knobs set how the photos
-    // draw people (SKETCH in src/render/photo.js, PEOPLE.scale in
+    // draw people (SKETCH and PEOPLE.scale in
     // src/render/people.js) and the street lamps (LAMP in structures/kit.js);
     // "Copy" gives them as code. They are kept in the address (#…).
     const KNOBS = [
@@ -100,7 +100,7 @@
       const text = document.createElement('textarea'); text.readOnly = true;
       copy.onclick = () => {
         const S = mods.photo.SKETCH, L = mods.kit.LAMP;
-        text.value = `// src/render/photo.js\nexport const SKETCH = ${JSON.stringify(S).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')};\n// src/render/people.js PEOPLE\n  scale: ${mods.people.PEOPLE.scale},\n// structures/kit.js\nexport const LAMP = ${JSON.stringify(L).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')};`;
+        text.value = `// src/render/people.js\nexport const SKETCH = ${JSON.stringify(S).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')};\n// src/render/people.js PEOPLE\n  scale: ${mods.people.PEOPLE.scale},\n// structures/kit.js\nexport const LAMP = ${JSON.stringify(L).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')};`;
         text.select(); navigator.clipboard?.writeText(text.value).catch(() => {});
       };
       reset.onclick = () => { location.hash = ''; location.reload(); };

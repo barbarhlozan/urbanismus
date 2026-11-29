@@ -27,6 +27,9 @@ const STYLES = {
   'fig-wheel': { stroke: 'main', width: PEN[2] },
   'fig-line': { stroke: 'main', width: PEN[2] },
   'fig-ink': { fill: 'main', stroke: 'main', width: PEN[1] },
+  'fig-fill': { fill: 'bg' },                   // a walker's paper inside its lines…
+  'fig-side': { stroke: 'main', width: PEN[3] }, // …the lines down its sides and legs
+  'fig-foot': { stroke: 'main', width: PEN[3] },
   car: { fill: 'main' },
   walker: { fill: 'main' },
   cyclist: { fill: 'main', stroke: 'main', width: PEN[1] },

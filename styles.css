@@ -389,6 +389,8 @@ mask .light { fill: #000; stroke: #000; stroke-width: 2.5px; stroke-dasharray: 3
 /* people close up (src/render/people.js): paper bodies, open heads, wheel rings */
 .fig-body { fill: var(--bg); stroke: var(--main); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linejoin: round; }
 .fig-head, .fig-wheel, .fig-line { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); stroke-linecap: round; }
+.fig-fill { fill: var(--bg); stroke: none; } /* the paper inside a walker's lines (people.js sketched) */
+.fig-side, .fig-foot { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
 .fig-ink { fill: var(--main); stroke: var(--main); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linejoin: round; }
 .agent.cyclist { stroke: var(--fg); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linejoin: round; }
 .train { fill: var(--fg); stroke: var(--fg); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linejoin: round; }

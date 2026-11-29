@@ -33,7 +33,7 @@ import { sunFor, shadowSVG } from './shadows.js';
 import { cloudsSVG, rainSVG } from './clouds.js';
 import { DEER, deerSVG } from './deer.js';
 import { LIVESTOCK, livestockSVG } from './livestock.js';
-import { PEOPLE, bodyFor, buildFor, lumpyRound, smooth } from './people.js';
+import { PEOPLE, SKETCH, bodyFor, buildFor, lumpyRound, sketchFigure } from './people.js';
 import { smokeSVG } from './particles.js';
 
 export const PHOTO = {
@@ -1040,48 +1040,14 @@ const sketchLine = (pts, j, rnd, closed = false) => {
 // Its head: a small blot, a little lumpy.
 const headSVG = (rnd, cx, cy, r) => `<path class="photo-person-ink" d="${lumpyRound(rnd, cx, cy, r * 0.85, r, 0.15, 6)}"/>`;
 
-// How the people in the photos are drawn (labs/photo-people-lab.html tries
-// them live): `pen` their lines' and `foot` the feet's weight (× the
-// photo's pencil); in shares of a person's height each leg's width at the
-// knee, from `legs` for the slightest build to `legsStout` for the
-// stoutest, `shoulders` half the shoulders, `head` its radius.
-export const SKETCH = { pen: 1.85, foot: 1.9, legs: 0.04, legsStout: 0.07, shoulders: 0.121, head: 0.064 };
+export { SKETCH }; // (the lab sets it here)
 
 // A walker `h` px tall on its feet at (sx, sy), `face` the way it goes
-// across the picture (±1). No outline round it, no neck: each side one
-// line, from the shoulder down the coat and on down the outside of the leg
-// to the ankle, the inside of each leg another, the head a blot just over
-// the shoulders, a dark foot under each leg – one a step ahead. A long
-// coat or a skirt comes out wider and the legs start under it.
+// across the picture (±1): sketchFigure, in the photo's pencil.
 export function walkerSketch(rnd, sx, sy, h, build, face) {
-  const long = build.hem > 1.1;
-  const s = Math.min(1.3, Math.max(0.8, build.w / 0.19)), j = h * 0.015;
-  const lean = face * h * (0.01 + rnd() * 0.02);  // the top a little ahead, walking
-  const X = (x, y) => sx + x * h + lean * (-y);   // (x, y in shares of the height, y up negative)
-  const P = (x, y) => [X(x, y) + (rnd() - 0.5) * j, sy + y * h + (rnd() - 0.5) * j];
-  const sw = SKETCH.shoulders * s, hemY = long ? -0.28 : -0.47, hw = (long ? 0.085 * build.hem : 0.075) * s * SKETCH.shoulders / 0.1;
-  // (the builds run from thin, 0.13 wide, to stout, 0.27)
-  const leg = SKETCH.legs + (SKETCH.legsStout - SKETCH.legs) * Math.min(1, Math.max(0, (build.w - 0.13) / 0.14)), gap = 0.008;
-  const fore = face * (0.045 + rnd() * 0.035), back = -face * (0.015 + rnd() * 0.02);
-  const [ankleL, ankleR] = fore < back ? [fore, back] : [back, fore];
-  const side = (k, ankle) => [
-    P(k * 0.035, -0.87), P(k * sw, -0.81), P(k * sw * 1.03, -0.64), P(k * hw, hemY),
-    ...(long ? [P(k * (gap + leg * 1.2), hemY + 0.015)] : []),
-    P(ankle * 0.5 + k * (gap + leg), -0.24), P(ankle + k * leg * 0.6, -0.03),
-  ];
-  const inner = (k, ankle) => [P(k * gap, long ? hemY + 0.015 : -0.45), P(ankle * 0.5 + k * gap * 0.5, -0.24), P(ankle - k * leg * 0.35, -0.03)];
-  const sL = side(-1, ankleL), sR = side(1, ankleR), iL = inner(-1, ankleL), iR = inner(1, ankleR);
-  // filled with the paper inside its lines, so the road or the grass behind
-  // doesn't show through it, as a house's wall hides what's behind it: down
-  // one side, up the inside of that leg, down the other's, up the other side
-  const on = (d) => `L${d.slice(1)}`;
-  const fill = `${smooth(sL, false)}${on(smooth([...iL].reverse(), false))}${on(smooth(iR, false))}${on(smooth([...sR].reverse(), false))}Z`;
-  let svg = `<path class="photo-person-fill" d="${fill}"/>`
-    + `<path class="photo-person-line" d="${smooth(sL, false)}${smooth(sR, false)}${smooth(iL, false)}${smooth(iR, false)}"/>`;
-  // the feet: a short dark stroke each, pointing the way it goes
-  svg += `<path class="photo-person-foot" d="${[ankleL, ankleR].map((a) => `M${r2(X(a, 0))} ${r2(sy - h * 0.012)}l${r2(face * h * 0.04)} 0`).join('')}"/>`;
-  const head = [X(face * 0.012, -0.92), sy - h * 0.92];
-  return svg + headSVG(rnd, head[0], head[1], h * SKETCH.head);
+  const f = sketchFigure(rnd, sx, sy, h, build, face);
+  return `<path class="photo-person-fill" d="${f.fill}"/><path class="photo-person-line" d="${f.lines}"/>`
+    + `<path class="photo-person-foot" d="${f.feet}"/>${headSVG(rnd, ...f.head)}`;
 }
 
 function people(renderer, cam, seen) {
