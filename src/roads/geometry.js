@@ -167,21 +167,6 @@ export function edgeCurve(layer, { cornerRadius, curveSamples }, a, b) {
   return out;
 }
 
-// Cut `d` off the start of a polyline.
-function trimStart(points, d) {
-  for (let i = 1; i < points.length; i++) {
-    const [ax, ay] = points[i - 1];
-    const [bx, by] = points[i];
-    const l = Math.hypot(bx - ax, by - ay);
-    if (l > d) {
-      const t = d / l;
-      return [[ax + (bx - ax) * t, ay + (by - ay) * t], ...points.slice(i)];
-    }
-    d -= l;
-  }
-  return [];
-}
-
 // Footpaths carrying on from a road's dead end (drawn from its last dot):
 // the road stays open there and its edges narrow into the footpath's.
 // Map road dot -> { fine, to, line: [[left], [right]] }: the footpath's
@@ -240,11 +225,11 @@ export function pathJoins(world, curve, lane, pathCurve) {
 // Kerb lines: along every side of a road segment with a sidewalk (both
 // sides of a street, the sides of a lane that have one, world.hasKerb),
 // `curve.kerb` / `lane.kerb` from the centre line. They are the road's
-// edges pushed out to the kerb (roadEdges), so where two sidewalks meet
+// edges pushed out to the kerb (wayOutline.js), so where two sidewalks meet
 // at a junction they round the corner like the road does. Next to a road side without one they stop
 // short, clear of the other road. At a street's dead end they stop with
 // the road; where it runs off the map they run on past the edge with it.
-// Returns [{ key, kind, line, a, b }] (keys as roadEdges', for the pen;
+// Returns [{ key, kind, line, a, b }] (keys as wayOutlines', for the pen;
 // kind 'exit' the stroke fading out past a map exit).
 export function streetKerbs(world, curve, lane) {
   const layer = world.networks.road;
@@ -260,153 +245,6 @@ export function streetKerbs(world, curve, lane) {
     exitDir: (n) => exits.get(n) ?? null,
   })) {
     if (on) out.push({ key, kind, line, a, b });
-  }
-  return out;
-}
-
-// A road drawn as its two edges, `width` either side of the centre line,
-// as on a town plan. The edges are offset along whole runs between
-// junctions (so they join smoothly), then cut back into pieces per segment;
-// they stop short at a junction and curve round into the next road's edge
-// there, like kerb corners (straight across on the side of a T with no
-// road). Dead ends get a rounded end; at map exits (`exits`: [{ node, dir }])
-// the edges carry on 0.8 past the edge dot, then fade.
-// Returns [{ key, kind, line, a, b }]: kind 'edge' (a -> b the segment),
-// 'corner' / 'end' (a the node, b a neighbour), 'exit' / 'fade' (a = b the
-// exit node); keys stay put while the pieces do (for the pen, ink.js).
-// Corners and ends also give `sides`: the keys of the edges they join.
-// Works for any network (footpaths too); `capAt(node)` false leaves a dead
-// end open (a footpath carrying on as a park's walkway).
-// `width` may be a function (a, b) -> width of that segment (lanes and
-// roads): runs are split where it changes, and the edges widen over
-// `taper` there, going from the narrower segment into the wider one.
-export function roadEdges(layer, curve, width, exits = [], capAt = () => true, taper = 0) {
-  const { graph } = layer;
-  const out = [];
-  const widthOf = typeof width === 'function' ? width : () => width;
-  // dots where exactly two segments of different widths meet
-  const change = (n) => {
-    if (graph.degree(n) !== 2) return false;
-    const [a, b] = graph.neighbors(n);
-    return widthOf(n, a) !== widthOf(n, b);
-  };
-  const widest = (n) => Math.max(...[...graph.neighbors(n)].map((m) => widthOf(n, m)));
-  const arms = new Map(); // junction / dead end -> [{ to, dir, ends: [p, p] }]
-  const exitAt = new Map(exits.map((e) => [e.node, e.dir]));
-  // How far an edge stops short of a junction n, on the side of the road
-  // to `to` that faces the next road round (turn +1, anticlockwise) or the
-  // one before (-1): far enough for a corner, and on the inside of a sharp
-  // angle past where the two edges meet (w / tan(θ/2) out), so they don't
-  // cross into a notch.
-  const angleTo = (n, m) => {
-    const [x, y] = layer.pos(n), [tx, ty] = layer.pos(m);
-    return Math.atan2(ty - y, tx - x);
-  };
-  const trimAt = (n, to, turn) => {
-    if (change(n)) return widthOf(n, to) < widest(n) ? taper : 0;
-    if (graph.degree(n) <= 2) return 0;
-    const width = widest(n);
-    const own = angleTo(n, to);
-    let gap = Math.PI * 2;
-    for (const m of graph.neighbors(n)) {
-      if (m === to) continue;
-      const d = ((((angleTo(n, m) - own) * turn) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-      if (d > 1e-6) gap = Math.min(gap, d);
-    }
-    const meet = gap < Math.PI ? width / Math.tan(gap / 2) : 0;
-    return Math.max(width * 1.25, meet + width * 0.4);
-  };
-  const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
-  for (const chain of networkChains(graph, change)) {
-    const width = widthOf(chain[0], chain[1]);
-    // centre line of the run, remembering where each segment starts
-    const centre = [], starts = [];
-    for (let i = 1; i < chain.length; i++) {
-      starts.push(Math.max(0, centre.length - 1));
-      for (const p of edgeCurve(layer, curve, chain[i - 1], chain[i])) {
-        const q = centre[centre.length - 1];
-        if (!q || q[0] !== p[0] || q[1] !== p[1]) centre.push(p);
-      }
-    }
-    starts.push(centre.length - 1);
-    if (centre.length < 2) continue;
-    const [first, last] = [chain[0], chain[chain.length - 1]];
-    const closed = first === last && graph.degree(first) === 2 && !change(first);
-    const sides = [offsetPolyline(centre, width), offsetPolyline(centre, -width)];
-    // side 0 (offset +w) faces the next road round at the start of the run,
-    // the one before at its end; side 1 the other way
-    const cut = sides.map((_, k) => [trimAt(first, chain[1], k ? -1 : 1), trimAt(last, chain[chain.length - 2], k ? 1 : -1)]);
-    for (let i = 1; i < chain.length; i++) {
-      const [a, b] = [chain[i - 1], chain[i]];
-      // side 0 / 1 = right / left of the segment going from its lower dot
-      const flip = a > b;
-      sides.forEach((side, k) => {
-        let piece = side.slice(starts[i - 1], starts[i] + 1);
-        if (!closed && i === 1) piece = trimStart(piece, cut[k][0]);
-        if (!closed && i === chain.length - 1) piece = trimStart(piece.reverse(), cut[k][1]).reverse();
-        if (piece.length > 1) out.push({ key: `${pairKey(a, b)}${k ^ flip}`, kind: 'edge', line: piece, a, b });
-      });
-    }
-    if (closed) continue;
-    const ends = sides.map((l, k) => [trimStart(l, cut[k][0])[0], trimStart(l.slice().reverse(), cut[k][1])[0]]);
-    // (with the edge pieces' keys of the end segment's sides)
-    // (`flip`: the run goes from the higher dot of that segment)
-    const arm = (n, to, pts, flip) => {
-      if (pts.some((p) => !p)) return;
-      const [x, y] = layer.pos(n), [tx, ty] = layer.pos(to);
-      const l = Math.hypot(tx - x, ty - y) || 1;
-      const keys = pts.map((_, k) => `${pairKey(n, to)}${k ^ flip}`);
-      (arms.get(n) ?? arms.set(n, []).get(n)).push({ to, dir: [(tx - x) / l, (ty - y) / l], ends: pts, keys });
-    };
-    arm(first, chain[1], ends.map((e) => e[0]), first > chain[1] ? 1 : 0);
-    arm(last, chain[chain.length - 2], ends.map((e) => e[1]), chain[chain.length - 2] > last ? 1 : 0);
-  }
-
-  const quad = (p, c, q, n = 8) => {
-    const pts = [];
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, d = t * t;
-      pts.push([a * p[0] + b * c[0] + d * q[0], a * p[1] + b * c[1] + d * q[1]]);
-    }
-    return pts;
-  };
-  for (const [n, list] of arms) {
-    const [x, y] = layer.pos(n);
-    const cross = ([dx, dy], [px, py]) => dx * (py - y) - dy * (px - x);
-    if (list.length === 1) {
-      const { to, dir: [dx, dy], ends: [e0, e1], keys } = list[0];
-      const width = widthOf(n, to);
-      const out0 = exitAt.get(n);
-      if (out0) {
-        // carry the edges on off the map, then fade out
-        const [ox, oy] = out0;
-        [e0, e1].forEach(([ex, ey], k) => {
-          out.push({ key: `x${n}:${k}`, kind: 'exit', line: [[ex, ey], [ex + ox * 0.8, ey + oy * 0.8]], a: n, b: n });
-          out.push({ key: `f${n}:${k}`, kind: 'fade', line: [[ex + ox * 0.8, ey + oy * 0.8], [ex + ox * 1.9, ey + oy * 1.9]], a: n, b: n });
-        });
-      } else if (capAt(n)) {
-        out.push({ key: `end${n}`, kind: 'end', line: quad(e0, [x - dx * width * 1.3, y - dy * width * 1.3], e1), a: n, b: to, sides: keys });
-      }
-      continue;
-    }
-    // corners between neighbouring roads, going round the junction
-    list.sort((a, b) => Math.atan2(a.dir[1], a.dir[0]) - Math.atan2(b.dir[1], b.dir[0]));
-    for (let i = 0; i < list.length; i++) {
-      const a = list[i], b = list[(i + 1) % list.length];
-      const ip = Math.max(0, a.ends.findIndex((e) => cross(a.dir, e) > 0));
-      const iq = b.ends.findIndex((e) => cross(b.dir, e) < 0);
-      const [p, q] = [a.ends[ip], b.ends[iq < 0 ? 1 : iq]];
-      // the two edges, followed back in towards the junction, meet at the
-      // corner; roads straight across (or turning away): a straight line
-      const det = a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0];
-      let c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      if (Math.abs(det) > 1e-3) {
-        const s = ((q[0] - p[0]) * b.dir[1] - (q[1] - p[1]) * b.dir[0]) / det;
-        const u = ((q[0] - p[0]) * a.dir[1] - (q[1] - p[1]) * a.dir[0]) / det;
-        if (s < 0 && u < 0) c = [p[0] + a.dir[0] * s, p[1] + a.dir[1] * s];
-      }
-      out.push({ key: `c${n}:${a.to}:${b.to}`, kind: 'corner', line: quad(p, c, q), a: n, b: b.to, sides: [a.keys[ip], b.keys[iq < 0 ? 1 : iq]] });
-    }
   }
   return out;
 }

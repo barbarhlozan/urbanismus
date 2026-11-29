@@ -7,7 +7,7 @@ import { THEME, mixColour } from '../../theme.js';
 import { wobble } from '../painter.js';
 import { fenceGates } from '../../sim/pastures.js';
 import { churchyards, GRAVE } from '../../sim/churchyards.js';
-import { edgeCurve, fillet, measurePolyline, pointAt, subPolyline, streetKerbs, pathJoins, JOIN_REACH, railParts, roadEdges, roadway, keepRuns, offsetPolyline } from '../../roads/geometry.js';
+import { edgeCurve, fillet, measurePolyline, pointAt, subPolyline, streetKerbs, pathJoins, JOIN_REACH, railParts, roadway, keepRuns, offsetPolyline } from '../../roads/geometry.js';
 import { edgeKey } from '../../roads/network.js';
 import { stationTracks } from '../../../structures/station.js';
 import { STRUCTURE_TYPES } from '../../../structures/index.js';
@@ -166,7 +166,7 @@ export class NetworkDrawing {
 
   pathPieces(add, addRuns) {
     const layer = this.world.networks.path;
-    // Footpaths as two narrow edges (roadEdges), stopping where the
+    // Footpaths as two narrow edges (wayOutline.js), stopping where the
     // roadway starts: at a plain road's edge, at a street's kerb (its
     // sidewalk carries on). Drawn as dirt paths are, not kerbs: each edge
     // in broken strokes that wander in and out (dirtPath.js), and a dead

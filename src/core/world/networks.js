@@ -537,8 +537,8 @@ export class WorldNetworks {
     return this.lanes.has(edgeKey(a, b));
   }
 
-  // Does side s (0 left, 1 right of the way from the lower dot, as in
-  // roadEdges' keys) of road segment [a, b] have a sidewalk?
+  // Does side s (0 left, 1 right of the way from the lower dot) of road
+  // segment [a, b] have a sidewalk?
   hasKerb(a, b, s) {
     const key = edgeKey(a, b);
     return this.sidewalks.has(key) || !!((this.laneWalks.get(key) ?? 0) & (1 << s));
