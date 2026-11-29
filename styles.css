@@ -819,25 +819,6 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 
 /* ---------- Map furniture ---------- */
 
-/* the north arrow, bottom left, as in a map's margin (ui/hud.js): it turns
-   with the view; a click turns the view back, north up */
-#ui .north-box {
-  position: fixed;
-  left: calc(14px + var(--safe-l));
-  bottom: calc(14px + var(--safe-b));
-  z-index: 4;
-  width: 44px;
-  height: 44px;
-  padding: 2px;
-  background: none;
-  border: none;
-  color: var(--fg);
-}
-.north { display: block; width: 40px; height: 40px; overflow: visible; }
-.north .needle { fill: none; stroke: var(--fg); stroke-width: calc(1px * var(--stroke, 1)); stroke-linecap: round; }
-.north .half { fill: var(--fg); }
-.north text { fill: var(--fg); font-family: var(--ui-font); font-size: 10px; }
-
 /* the hover label (ui/annotations.js): letters with a halo of the paper */
 .tag { fill: var(--fg); font-family: var(--ui-font); stroke: var(--bg); stroke-width: calc(5px * var(--stroke, 1)); stroke-linejoin: round; paint-order: stroke; }
 .tag-line { fill: none; stroke: var(--fg); stroke-width: calc(1px * var(--stroke, 1)); stroke-linecap: round; }

@@ -538,13 +538,6 @@ const actions = {
   assets: () => assetsPage.toggle(),
   newMap: () => newMapMenu.toggle(),
   photo: () => tools.use(tools.active?.id === 'photo' ? 'inspect' : 'photo'),
-  // the north arrow: the view turns back, north up, the shorter way round
-  // about the middle of the screen, slowing to a stop as a turn let go does
-  northUp: () => {
-    const a = camera.angle;
-    const left = a > Math.PI ? Math.PI * 2 - a : -a;
-    if (Math.abs(left) > 1e-6) camera.spin = { at: [viewport[0] / 2, viewport[1] / 2], left };
-  },
   terrain: () => contours.toggle(),
   undo: () => takeBack('undo'),
   redo: () => takeBack('redo'),
@@ -661,7 +654,7 @@ async function importCity(from = null) {
 }
 
 // (the showcase's first tile dotted from the start: story/showcase.js)
-const hud = new Hud(uiRoot, { world, camera, tools, chronicle, actions, newAtStart: showcase.on });
+const hud = new Hud(uiRoot, { world, tools, chronicle, actions, newAtStart: showcase.on });
 // what stands changes how many more the story allows (the tallies)
 for (const e of ['structure:added', 'structure:removed', 'structure:changed']) world.events.on(e, () => hud.buildMenu.refreshMarks());
 // the last one the story allows built: the tool in hand is put down

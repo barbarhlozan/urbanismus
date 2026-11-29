@@ -588,16 +588,6 @@ photo.save
   cs: Uložit PNG
   en: Save PNG
 
-# ---------- The north arrow (bottom left) ----------
-
-north
-  cs: S
-  en: N
-
-north.up
-  cs: Sever nahoru
-  en: North up
-
 # ---------- Clicking something on the map ----------
 
 # the house number on its card, as on the plate by the door (č. p.,
