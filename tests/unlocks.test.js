@@ -98,8 +98,8 @@ test('unlock and lock in a branch', () => {
 });
 
 test('the buttons at the top: by name or all together, not with `all`', () => {
-  rules('lock all\nlock debug');
-  assert.equal(UNLOCKS.allowsControl('debug'), false);
+  rules('lock all\nlock assets');
+  assert.equal(UNLOCKS.allowsControl('assets'), false);
   assert.equal(UNLOCKS.allowsControl('chronicle'), true);
   assert.equal(UNLOCKS.allowsTool({ id: 'photo' }), true);
   rules('lock controls\nunlock chronicle');

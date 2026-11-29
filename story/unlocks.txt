@@ -143,8 +143,7 @@
 #   photo                photo mode: the camera in the corner (and its key)
 #   terrain              contour lines (the Terrain option in the tool dock)
 #   colors               the Colors menu
-#   assets               (Shift+\, not a button)
-#   debug                (\, not a button)
+#   assets               (\ with ?dev in the address, not a button)
 #   export
 #   import
 #   new_map
@@ -184,7 +183,6 @@
 #
 # A finished game might hide what's only for making it:
 #
-#   lock debug
 #   lock assets
 # the chronicle waits for a part in the game's story; it keeps writing meanwhile
 # lock chronicle

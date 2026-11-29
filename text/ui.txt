@@ -61,10 +61,6 @@ control.assets
   cs: Katalog
   en: Catalogue
 
-control.debug
-  cs: Ladění
-  en: Debug
-
 control.export
   cs: Uložit do souboru
   en: Save to a file

@@ -48,7 +48,6 @@ import { PhotoPrint } from './ui/photoPrint.js';
 import { printImage, putPrint, deletePrint, newPrintId, clearPrints } from './ui/prints.js';
 import { Popup } from './ui/popup.js';
 import { Hud } from './ui/hud.js';
-import { DebugPanel } from './ui/debugPanel.js'; // TEMPORARY
 import { DevMenus } from './ui/devMenus.js'; // TEMPORARY
 import { ColorMenu } from './ui/colorMenu.js';
 import { NewMapMenu } from './ui/newMapMenu.js';
@@ -161,12 +160,17 @@ const entering = (() => {
     return null;
   }
 })();
-// ?testing in the address (?testing=0 not): never the main menu, the town
-// straight away – for trying things out quickly
-const testing = (() => {
-  const v = new URLSearchParams(location.search).get('testing');
+// ?dev in the address: the tools for making the game, not playing it – the
+// console's cmd, the time, fire and kecy menus, the Catalogue (\) and
+// ?testing – so a player never meets them
+const flag = (name) => {
+  const v = new URLSearchParams(location.search).get(name);
   return v !== null && v !== '0' && v !== 'false';
-})();
+};
+const dev = flag('dev');
+// ?dev&testing: never the main menu, the town straight away – for trying
+// things out quickly
+const testing = dev && flag('testing');
 const enterGame = entering === '1' || testing;
 const backToSettings = entering === 'settings';
 const goStraightIn = (where = '1') => {
@@ -448,7 +452,6 @@ async function pasteIn(svg, caption) {
 }
 
 const actions = {
-  debug: () => { debugPanel.toggle(); if (debugPanel.open) hud.buildMenu.makeRoom(); },
   colors: () => { colorMenu.toggle(); if (colorMenu.open) hud.buildMenu.makeRoom(); },
   assets: () => assetsPage.toggle(),
   newMap: () => newMapMenu.toggle(),
@@ -588,7 +591,7 @@ const followUnlocks = () => {
   for (const btn of uiRoot.querySelectorAll('.controls [data-act], .bm-loose [data-act="terrain"], .hud .hud-photo')) {
     btn.classList.toggle('locked', !UNLOCKS.allowsControl(btn.dataset.act ?? 'chronicle'));
   }
-  const panels = { chronicle: chronicleBook, debug: debugPanel, assets: assetsPage, colors: colorMenu, newMap: newMapMenu, settings: settingsPanel };
+  const panels = { chronicle: chronicleBook, assets: assetsPage, colors: colorMenu, newMap: newMapMenu, settings: settingsPanel };
   for (const [id, panel] of Object.entries(panels)) {
     if (panel?.open && !UNLOCKS.allowsControl(id)) (panel.hide ? panel.hide() : panel.toggle(false));
   }
@@ -629,7 +632,6 @@ function showCredits(from = null) {
   popup.show(from ? at.right + 16 : at.left, at.top, t('credits'), [{ section: t('credits.sounds') }, ...sounds]);
 }
 
-const debugPanel = new DebugPanel(uiRoot, { renderer, camera }); // TEMPORARY
 const colorMenu = new ColorMenu(uiRoot, uiRoot.querySelector('[data-act="colors"]'));
 const assetsPage = new AssetsPage(uiRoot);
 const newMapMenu = new NewMapMenu(uiRoot, uiRoot.querySelector('[data-act="newMap"]'), {
@@ -744,7 +746,7 @@ followUnlocks();
 // pen-drawn frames on every UI box, to match the sketched map
 // (the corner menu has none: words on the paper)
 sketchFrames(uiRoot, '.hud', HANDS.steady);
-sketchFrames(uiRoot, '.controls, .bm-panel, .bm-dock, .bm-rail-box, .debug-panel, .color-panel, .panel, .newmap-confirm');
+sketchFrames(uiRoot, '.controls, .bm-panel, .bm-dock, .bm-rail-box, .color-panel, .panel, .newmap-confirm');
 sketchFrames(uiRoot, '.popup', HANDS.loose);
 // what a control is doing drawn on it in the pen: pressed, in keyboard focus
 penMarks(uiRoot);
@@ -886,11 +888,9 @@ window.addEventListener('keydown', (e) => {
   // menu group, the letter rows pick a tool in it; a few keys of their own
   const k = keyOf(e);
   if (k === ' ') e.preventDefault(); // (Space: another look, while building; not a page scroll)
-  // the tools for making the game, not playing it: \ the debug panel,
-  // Shift+\ the page of every drawing (each still unless locked)
+  // with ?dev, \ the page of every drawing (still unless unlocked)
   if (k === '\\') {
-    const id = e.shiftKey ? 'assets' : 'debug';
-    if (UNLOCKS.allowsControl(id)) actions[id]();
+    if (dev && UNLOCKS.allowsControl('assets')) actions.assets();
     return;
   }
   if (k === 'backspace') e.preventDefault(); // (Erase: not the browser's Back)
@@ -1084,11 +1084,13 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-// Handy for debugging from the console: cmd.help() (src/dev/commands.js).
-window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS });
+// With ?dev, handy for debugging from the console: cmd.help() (src/dev/commands.js).
+if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS });
 // TEMPORARY: the time and the fires from two drawings beside the chronicle
 // (the fires act on the building whose card was opened last)
-const devMenus = new DevMenus(uiRoot, { world, cmd: window.cmd, popup });
-ctx.onPick = (s) => devMenus.pick(s);
+if (dev) {
+  const devMenus = new DevMenus(uiRoot, { world, cmd: window.cmd, popup });
+  ctx.onPick = (s) => devMenus.pick(s);
+}
 // a house being talked in: clicking it goes on a line (src/story/kecy.js)
 ctx.onBuilding = (s) => kecy.click(s);

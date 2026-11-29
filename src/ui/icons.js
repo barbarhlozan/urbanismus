@@ -224,13 +224,12 @@ export function statIcon(id) {
 // box: stand-ins for their files in icons/ui/ (MENU_FILES, CONTROL_FILES),
 // when one can't be read. The photographer's camera on the map is drawn
 // from `photo` (render/overlay.js), a mark of the map's, without a file;
-// `assets` and `debug` aren't shown anywhere at present.
+// `assets` isn't shown anywhere at present.
 const CONTROLS = {
   photo: '<path d="M2 5.5 H5 L6.2 3.6 H9.8 L11 5.5 H14 V12.6 H2 Z"/><circle cx="8" cy="9" r="2.3"/>',
   // little hills: a tall one behind, a low one in front, on the ground line
   terrain: '<path d="M5 12.5 C7 5.5 10.5 4 13.8 12.5 M1.8 12.5 C3.4 8.6 6.4 8.2 8.6 12.5 M1 12.5 H15"/>',
   assets: '<path d="M2.5 2.5 H7 V7 H2.5 Z M9 2.5 H13.5 V7 H9 Z M2.5 9 H7 V13.5 H2.5 Z M9 9 H13.5 V13.5 H9 Z"/>',
-  debug: '<path d="M5.5 6.6 C5.5 3.8 10.5 3.8 10.5 6.6 V10 C10.5 13.6 5.5 13.6 5.5 10 Z M8 6.6 V13.2 M5.5 8.2 H2.6 M10.5 8.2 H13.4 M5.5 10.8 L3.2 12.6 M10.5 10.8 L12.8 12.6 M6.4 4.8 L4.6 2.8 M9.6 4.8 L11.4 2.8"/>',
   // a painter's palette: its thumb hole and three dabs, the three colours of a scheme
   colors: '<path d="M8.2 2 C4.3 2 1.7 4.7 1.9 8.1 C2.1 11.6 5.1 14 8.5 13.8 C9.8 13.7 10.2 12.8 9.7 11.9 C9.1 11 9.6 10 10.8 10.1 C12.3 10.1 14.2 9.5 14.1 7.1 C14.1 4.1 11.4 2.1 8.2 2 Z"/><circle cx="6.8" cy="10.8" r="0.9"/><circle cx="4.7" cy="7" r="0.8"/><circle cx="7.1" cy="4.4" r="0.8"/><circle cx="10.4" cy="4.9" r="0.8"/>',
   // the settings: three sliders, each with its knob somewhere along it

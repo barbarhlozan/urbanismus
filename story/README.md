@@ -235,7 +235,7 @@ locked is open. What the story changed is kept with the town.
 | `house`, `block`, `jednota`, `narodni_vybor`, `fire_station`, `square`, … | one thing in all its sizes, by its name in the Build menu (the sizes share it) |
 | `house_wide`, `office_tower`, `fire_house`, `precinct_large`, … | just that size, by its id |
 | `residential`, `business`, `industrial`, `park`, `square`, `services`, `heritage`, … | a tag: every home, every shop and office, every landmark… |
-| `chronicle`, `photo`, `terrain`, `colors`, `assets`, `debug`, `export`, `import`, `new_map`, `fullscreen` | a button at the top (`controls`: all of them). `all` leaves them be. |
+| `chronicle`, `photo`, `terrain`, `colors`, `assets`, `export`, `import`, `new_map`, `fullscreen` | a button at the top (`controls`: all of them). `all` leaves them be. |
 | `cars`, `trucks`, `buses` | traffic (`vehicles`: all three; `all` leaves them be). No cars: people walk, cycle or take the bus or train, nobody comes in by car, car parks stand empty. No trucks: no industry trucks or deliveries. No buses: none come. |
 
 The file can also set the **colour scheme** the game starts in:

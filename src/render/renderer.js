@@ -126,7 +126,7 @@ export class Renderer {
     this.ghosts = new Map();     // key -> entry being erased, with `until` (ms)
     this.lodLevel = -1;
     this.deferView = true;  // move on the GPU while the camera moves (placeView)
-    this.showAgents = true; // (both switchable in the temporary debug panel)
+    this.showAgents = true; // people, bikes and cars drawn (off in tools/perf/bench.mjs)
     this.cullOn = true;     // hide objects outside the view (cull)
     this.constantStrokes = true; // line widths kept on screen as the zoom changes (updateStroke)
     this.rebuildQueue = new Set(); // object keys to redraw for a new level of detail (rebandObjects)
@@ -134,7 +134,7 @@ export class Renderer {
     this.rebuildCost = 1;     // ms that redrawing one of them took lately (frame)
     this.landing = new Set();   // object keys a turn rested on before they were drawn there (landFrame)
     this.landingOrder = null;
-    this.hiddenKinds = new Set(); // TEMPORARY (debug panel): objects hidden by key letter, 's' buildings, 'f' trees, 'k' street lamps…
+    this.hiddenKinds = new Set(); // objects hidden by key letter (tools/perf/bench.mjs), 's' buildings, 'f' trees, 'k' street lamps…
     this.contours = STYLE.contours;
     this.meadow = new Map();        // chunk key 'cx,cy' -> { g, box, svg, shown }
     this.meadowDirty = new Set();   // chunk keys to rebuild

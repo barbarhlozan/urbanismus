@@ -9,13 +9,15 @@ something, read `## Where things live` in the README; the player's controls are 
 - `python3 serve.py`, then http://localhost:8173. Tests: `npm test` (Node 22+, no installs).
 - **The game opens on the main menu** (`src/ui/mainMenu.js`). To go straight into the town
   when trying something out, take screenshots or drive it with Playwright, open it with
-  **`?testing`**: http://localhost:8173/?testing (`?testing=0` leaves the menu on). With no
+  **`?dev&testing`**: http://localhost:8173/?dev&testing (`?testing` works only with `?dev`). With no
   save it then plays its new map at once, as before there was a menu.
 - A reload in the same tab comes back where it was (sessionStorage `urbanismus.view`), past
   the menu: to see the menu again, open a new tab or clear sessionStorage.
 - The language is asked on a first visit: set `localStorage['urbanismus.language'] = 'cs'`
   (or `'en'`) beforehand to skip the question.
-- `window.cmd` in the console builds, erases and sets the time and weather (`cmd.help()`).
+- **`?dev`** brings out the tools for making the game, kept from players: `window.cmd` in the
+  console (builds, erases, sets the time and weather; `cmd.help()`), the time, fire and kecy
+  menus beside the chronicle, and the Catalogue of every drawing on `\` (if unlocked).
 
 ## The UI: one set of pieces, used everywhere
 

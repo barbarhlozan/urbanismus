@@ -94,9 +94,9 @@ export async function server(origin = 'http://localhost:8173') {
 }
 
 // Open the game on a town saved to a file (Menu › Save to a file), once the
-// cover has gone. The renderer is then `window.R` (taken off its module:
+// cover has gone, with ?dev (for window.cmd). The renderer is then `window.R` (taken off its module:
 // the game's own instance), and agents etc. can be had the same way.
-export async function openTown(b, { town, origin, query = '' }) {
+export async function openTown(b, { town, origin, query = '?dev' }) {
   origin = await server(origin);
   const data = JSON.parse(readFileSync(town, 'utf8'));
   const world = data.format ? data.world : data;

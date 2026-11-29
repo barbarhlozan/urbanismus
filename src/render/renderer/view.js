@@ -535,7 +535,7 @@ export class ViewMotion {
   // Line widths for the zoom `z` (--stroke in styles.css): 1 / z rounded to
   // a step of config.render.strokeStep, so lines keep about their width on
   // screen. Set only when the step changes – it restyles every line on the
-  // map. With constantStrokes off (debug panel) lines scale with the map.
+  // map. With constantStrokes off lines scale with the map.
   // The widths are in device pixels, as Chrome drew the non-scaling strokes
   // the map had before: a 1.2 line is 1.2 pixels of a sharp screen, not 1.2
   // CSS px (twice as thick there).

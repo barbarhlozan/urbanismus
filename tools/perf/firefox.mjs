@@ -114,7 +114,7 @@ try {
   await go(`${origin}/__perf-seed`);
   await evaluate(`(localStorage.setItem('urbanismus.save.v1', ${JSON.stringify(JSON.stringify(world))}), localStorage.setItem('urbanismus.language', 'cs'), true)`);
   step('town seeded');
-  await go(`${origin}/`);
+  await go(`${origin}/?dev`); // (window.cmd is there only with ?dev)
   step('game loading');
   for (let i = 0; i < 150 && !(await evaluate('!!(window.cmd && !document.getElementById("intro"))').catch(() => false)); i++) await new Promise((r) => setTimeout(r, 200));
   await evaluate(`(async () => {

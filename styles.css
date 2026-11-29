@@ -32,7 +32,7 @@
   --pen-5: 2px;
   --line: 1px; /* UI border width */
   --radius: 6px; /* corners of UI boxes */
-  --panel-w: 370px; /* one width for every window: stats, top bar, menus, debug */
+  --panel-w: 370px; /* one width for every window: stats, top bar, menus */
   --bar-h: 38px; /* the stats' title row and the top bar: one height */
   /* every size below follows the bar height: a cell is a top-bar button
      (36px), a Build menu tile two cells square; the Build menu (and a
@@ -1450,7 +1450,6 @@ body.touch #ui :is(.bm-opts button, .bm-history button, .bm-drop) { min-width: 4
    (the drawer folds for them: BuildMenu.makeRoom) */
 #ui:has(.build-menu.rail) .color-panel,
 #ui:has(.build-menu.rail) .settings-panel.floating,
-#ui:has(.build-menu.rail) .debug-panel { right: calc(20px + var(--safe-r) + var(--bar-h) + 2 * var(--line) + 8px); }
 #ui .build-menu.rail.has-tool > .bm-dock { display: flex; }
 /* (there the dock keeps only the tool in hand: Terrain and Zpět are beside Erase) */
 #ui .build-menu.rail .bm-history { display: none; }
@@ -1952,48 +1951,8 @@ body.touch .popup button { padding-top: 12px; padding-bottom: 12px; }
   }
 }
 
-/* ---------- TEMPORARY: debug panel (src/ui/debugPanel.js) ---------- */
+/* ---------- The Catalogue: every drawing, with ?dev (src/ui/assetsPage.js) ---------- */
 
-.debug-panel {
-  position: fixed;
-  right: calc(20px + var(--safe-r));
-  top: calc(60px + var(--safe-t));
-  width: var(--panel-w);
-  box-sizing: border-box;
-  z-index: 20;
-  background: var(--bg);
-  border: var(--line) solid var(--fg);
-  border-radius: var(--radius);
-  font-size: 11px;
-  padding: 0 10px 6px;
-}
-.debug-panel .debug-head {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  margin: 0 -10px 4px;
-  padding-left: 10px;
-  border-bottom: var(--line) solid var(--fg);
-  font-weight: 700;
-}
-.debug-panel .debug-head > span { padding: 5px 0; align-self: center; }
-.debug-panel .fps { flex: 1; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
-.debug-panel .svg-count { padding: 2px 0 4px; font-variant-numeric: tabular-nums; }
-.debug-no-trees #objects :is(.tree, .leaf, .trunk, .twig, .limb, .crown-line, .tree-foot) { display: none; }
-.debug-panel label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
-.debug-panel input { accent-color: var(--fg); margin: 0; }
-.debug-panel .sun-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
-.debug-panel .sun-row .sun-at { min-width: 13em; font-variant-numeric: tabular-nums; }
-.debug-panel .sun-row input { flex: 1; }
-.debug-panel .sun-row select { flex: 1; font: inherit; }
-@media (max-width: 640px) {
-  .debug-panel {
-    top: calc(62px + var(--safe-t));
-    left: calc(8px + var(--safe-l));
-    right: calc(8px + var(--safe-r));
-    width: auto;
-  }
-}
 .assets-page {
   position: fixed;
   inset: 0;

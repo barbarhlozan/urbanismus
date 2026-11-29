@@ -25,7 +25,7 @@
 //   house_wide, fire_house, office_tower…      one size, by its id
 //   residential, business, heritage, park…     a tag (every type that has it)
 //   street, road, lane, footpath, railway     the network tools
-//   chronicle, photo, terrain, colors, assets, debug, export, import,
+//   chronicle, photo, terrain, colors, assets, export, import,
 //   new_map, fullscreen                        the buttons at the top (not in
 //                                              `all`; `controls`: all of them)
 //   cars, trucks, buses                        traffic (not in `all`;
@@ -45,7 +45,7 @@
 //   UNLOCKS.allows(type)              may this type be built?
 //   UNLOCKS.allowsTool(tool)          may this tool be picked up?
 //   UNLOCKS.allowsNetwork(kind)       'street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'wall' | 'grain' | 'potatoes' | 'meadow'
-//   UNLOCKS.allowsControl(id)         a button at the top, by its data-act ('debug'…)
+//   UNLOCKS.allowsControl(id)         a button at the top, by its data-act ('colors'…)
 //   UNLOCKS.allowsVehicle(kind)       'cars' | 'trucks' | 'buses'
 //   UNLOCKS.scheme                    the file's `scheme` line: { value, line } or null
 //   UNLOCKS.onChange(fn)
@@ -76,7 +76,6 @@ const CONTROLS = {
   terrain: ['terrain', 'contours'],
   colors: ['colors', 'colours', 'color_schemes', 'colour_schemes', 'schemes'],
   assets: ['assets'],
-  debug: ['debug'],
   export: ['export'],
   import: ['import'],
   newMap: ['new_map', 'newmap'],
