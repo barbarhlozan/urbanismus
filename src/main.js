@@ -18,7 +18,7 @@ import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
 import { Camera } from './render/camera.js';
 import { Renderer } from './render/renderer.js';
-import { sunAt, DAY, hourAt } from './render/shadows.js';
+import { sunAt, DAY, hourAt, holdDay, goOnDay, stepAt } from './render/shadows.js';
 import { OverlayKit } from './render/overlay.js';
 import { AgentSystem } from './sim/agents.js';
 import { FireSystem } from './sim/fire.js';
@@ -412,6 +412,42 @@ const dialogue = new Bubbles(uiRoot, {
 });
 paper.follow(dialogue.layer); // (the bubbles' paper as the map's)
 const story = new Storyteller({ world, agents, fires, trains, dialogue, chronicle, config: CONFIG });
+// The story's `hour` and `weather` (and unlocks.txt's, for a town just
+// begun): the day turned on to that hour – over a few seconds, the light,
+// the shadows and the lamps going through the hours between (dayGlide, the
+// loop below), or at once – and on from there, or held there; the weather
+// now, or kept so. Where the day stands is kept with the town
+// (world.story.day: DAY's shift and the hour held).
+const DAY_GLIDE = 4; // real seconds a day is turned on in
+let dayGlide = null;
+const keepDay = () => { world.story.day = { shift: DAY.shift ?? 0, held: DAY.held ?? null }; };
+const holdAt = (hour) => holdDay(hour); // (the loop then draws its step: sunOrHeld)
+story.onHour = (hour, hold, { now = false } = {}) => {
+  goOnDay(world.time); // (from an hour held before, too)
+  const ahead = (((hour - hourAt(world.time)) % 24) + 24) % 24;
+  if (now) {
+    DAY.shift = (DAY.shift ?? 0) + ahead;
+    if (hold) holdAt(hour);
+    keepDay();
+    return;
+  }
+  dayGlide = { left: DAY_GLIDE, rate: ahead / DAY_GLIDE, hour, hold };
+};
+function glideDay(dt) {
+  if (!dayGlide) return;
+  const d = Math.min(dt, dayGlide.left);
+  DAY.shift = (DAY.shift ?? 0) + dayGlide.rate * d;
+  dayGlide.left -= d;
+  if (dayGlide.left > 1e-6) return;
+  if (dayGlide.hold) holdAt(dayGlide.hour);
+  dayGlide = null;
+  keepDay();
+}
+story.onWeather = (kind, hold) => weather.set(kind, hold);
+if (world.story.day) {
+  DAY.shift = world.story.day.shift;
+  if (world.story.day.held != null) holdAt(world.story.day.held);
+}
 // now and then three dots over a house: clicked, two talk there (story/kecy.md)
 const kecy = new Kecy({ world, dialogue, config: CONFIG });
 // (in the showcase none of the village's own talk till its story has
@@ -1177,7 +1213,8 @@ function loop(now) {
     paper.frame(camera);
     ambience.frame(dt, sky, DAY.held ?? hourAt(world.time)); // (the birds keep the hour too)
     showSun(sky);
-    renderer.setSun(sunAt(world.time)); // (the sun steps through the day, shadows.js DAY)
+    glideDay(dt); // (the story's `hour`)
+    renderer.setSun(sunAt(world.time) ?? (DAY.held != null ? stepAt(DAY.held) : null)); // (the sun steps through the day, shadows.js DAY; or stays at an hour held)
     renderer.setMist(mistRisen(world.weather, world.time, CONFIG.weather.mist));
     // the wind eases to the weather's (already gradual, but cmd.weather()
     // may jump it)

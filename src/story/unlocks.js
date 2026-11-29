@@ -33,6 +33,9 @@
 //   cars, trucks, buses                        traffic (not in `all`;
 //                                              `vehicles`: all three)
 //
+// A town just begun starts at the file's `hour 7` and in its `weather
+// cloudy` (`hold`: kept so), as the story's own steps (storyteller.js).
+//
 // And one more line, in the file or the story: `scheme Night` – the colour
 // scheme (by name, by number from 1, `custom`, or three colours: bg, main,
 // detail, e.g. `scheme #ebe7dd #3e12b6 #9b9486` – or five, shade and green
@@ -51,10 +54,11 @@
 //   UNLOCKS.allowsControl(id)         a button at the top, by its data-act ('colors'…)
 //   UNLOCKS.allowsVehicle(kind)       'cars' | 'trucks' | 'buses'
 //   UNLOCKS.scheme                    the file's `scheme` line: { value, line } or null
+//   UNLOCKS.start                     how a new town starts: { hour, weather } (storyteller.js)
 //   UNLOCKS.onChange(fn)
 
 import { STRUCTURE_TYPES, CATEGORIES, categoryOf } from '../../structures/index.js';
-import { normalName } from './script.js';
+import { normalName, parseHour, parseWeather } from './script.js';
 import { SCHEMES, COLOR_NAMES, normalizeHex, applyTheme, setCustomColor } from '../theme.js';
 
 // Names of the network tools (tool id -> names that mean it).
@@ -104,14 +108,18 @@ function namesOf(def) {
   return new Set(['all', group, label, ...(GROUP_NAMES[group] ?? []), def.name, def.id, ...(def.tags ?? [])].map(normalName));
 }
 
-// A line of the file or a story command: { unlock, name, line }; and the
-// last `scheme` line, { value, line }.
+// A line of the file or a story command: { unlock, name, line }; the last
+// `scheme` line, { value, line }; and how a town starts: `hour 7`,
+// `weather cloudy hold` ({ hour, weather }, as story steps take them).
 export function parseUnlocks(text) {
-  const rules = [], errors = [];
+  const rules = [], errors = [], start = {};
   let scheme = null;
   String(text).split(/\r?\n/).forEach((raw, k) => {
     const t = raw.trim();
     if (!t || t.startsWith('#') || t.startsWith('//')) return;
+    const hour = parseHour(t), weather = parseWeather(t);
+    if (hour) return void (start.hour = { ...hour, line: k + 1 });
+    if (weather) return void (start.weather = { ...weather, line: k + 1 });
     const sm = /^(?:scheme|colou?rs?)\s+(.+)$/i.exec(t);
     if (sm) {
       if (!resolveScheme(sm[1])) return errors.push({ line: k + 1, msg: `"${sm[1].trim()}" is no colour scheme – ${SCHEMES.map((s) => s.name).join(', ')}, custom, or three or five colours` });
@@ -121,10 +129,10 @@ export function parseUnlocks(text) {
     const am = /^allow\s+(.+?)\s+(\d+)$/i.exec(t);
     if (am) return rules.push({ unlock: true, name: normalName(am[1]), given: am[1].trim(), cap: Number(am[2]), line: k + 1 });
     const m = /^(unlock|lock)\s+(.+)$/i.exec(t);
-    if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name", "allow name 2" or "scheme name"` });
+    if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name", "allow name 2", "scheme name", "hour 7" or "weather cloudy hold"` });
     rules.push({ unlock: m[1].toLowerCase() === 'unlock', name: normalName(m[2]), given: m[2].trim(), line: k + 1 });
   });
-  return { rules, errors, scheme };
+  return { rules, errors, scheme, start };
 }
 
 // A `scheme` value as applyTheme takes it (an index into SCHEMES, or
@@ -271,9 +279,10 @@ export async function loadUnlocks(file) {
   } catch {
     // no file: everything open
   }
-  const { rules, errors, scheme } = parseUnlocks(text);
+  const { rules, errors, scheme, start } = parseUnlocks(text);
   for (const r of rules) if (!UNLOCKS.known(r.name)) errors.push({ line: r.line, msg: `"${r.given}" is nothing that can be locked` });
   UNLOCKS.scheme = scheme;
+  UNLOCKS.start = start;
   UNLOCKS.setBase(rules);
   return errors;
 }

@@ -165,6 +165,11 @@
 #
 # ------------------------------------
 #
+# How a town starts, as the story's own steps (story/README.md):
+#   hour 7               the hour it starts at (a new town: 8)
+#   weather cloudy hold  the weather it starts in; hold: kept so till the
+#                        story says otherwise (without it, its usual course)
+#
 # And the colour scheme the game starts in:
 #   scheme Blue pen        (or Black pen, Countryside, Watercolour; a number from 1;
 #                           custom; or three colours: scheme #ebe7dd #3e12b6 #9b9486

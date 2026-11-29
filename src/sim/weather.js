@@ -50,18 +50,27 @@ export class WeatherSystem {
   }
 
   // Make it so now (for trying things out from the console:
-  // cmd.weather('rain')); it then runs its usual course.
-  set(kind) {
+  // cmd.weather('rain'), and the story's `weather`); it then runs its
+  // usual course – or, `hold`, stays so (w.held) till it's set again.
+  set(kind, hold = false) {
     if (!this.config.kinds.includes(kind)) throw new Error(`Unknown weather '${kind}' (${this.config.kinds.join(', ')})`);
     const w = this.world.weather;
     w.from = w.kind;
     w.kind = kind;
     w.since = this.world.time;
     w.until = this.world.time + this.lasts(w);
+    if (hold) w.held = true;
+    else delete w.held;
   }
 
   update() {
     const w = this.world.weather;
+    // held: the spell never ends (always a while yet, so the sky doesn't
+    // start going over to what would come next)
+    if (w.held) {
+      w.until = Math.max(w.until, this.world.time + 60);
+      return;
+    }
     while (this.world.time >= w.until) {
       w.from = w.kind;
       w.kind = this.following(w);

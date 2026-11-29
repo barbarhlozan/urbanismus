@@ -165,7 +165,12 @@ main menu too), **Ctrl+Alt+S** leaves it for the main menu and the free game. Wi
 opened), and `cmd.story.times()` lists when each scene began, had its dots clicked and ended, to
 time a playtest. While the showcase's story is still going, the village's own kecy keep quiet,
 and the print of a photo has no download button (`export` is locked); the camera's Take button
-works without placing the photographer first. Its tab stays in it across reloads; a visitor can't leave for the main menu
+works without placing the photographer first.
+
+The story sets the time and the weather: `hour 19` turns the day on to seven in the evening over a
+few seconds (`hour 19 hold` keeps it there), `weather mist hold` brings mist and keeps it; in
+`unlocks.txt` the same lines say how a town begins. Otherwise the day runs on (30 minutes long,
+from 8:00) and the weather changes by itself. Its tab stays in it across reloads; a visitor can't leave for the main menu
 (`lock main_menu`).
 Each branch is told once per town. What has been told is kept with the town. Click the window,
 or press **Enter**, to go on.

@@ -152,3 +152,28 @@ test('goto skims what comes before', async () => {
   assert.equal(UNLOCKS.left('house'), Infinity);
   UNLOCKS.setWorld(flatWorld());
 });
+
+// `hour` and `weather`: in a branch, and in unlocks.txt for a town just
+// begun; a held weather stays past its spell.
+test('hour and weather', async () => {
+  const { parseUnlocks } = await import('../src/story/unlocks.js');
+  const { WeatherSystem } = await import('../src/sim/weather.js');
+  const story = parseStory('::A::\nhour 19:30 hold\nweather mist\nhour 7\n::');
+  assert.deepEqual(story.errors, []);
+  assert.deepEqual([...story.branches.values()][0].steps.map((s) => [s.kind, s.hour ?? s.weather, s.hold]),
+    [['hour', 19.5, true], ['weather', 'mist', false], ['hour', 7, false]]);
+  const { start, errors } = parseUnlocks('lock all\nhour 7\nweather cloudy hold');
+  assert.deepEqual(errors, []);
+  assert.equal(start.hour.hour, 7);
+  assert.deepEqual([start.weather.weather, start.weather.hold], ['cloudy', true]);
+  const w = flatWorld();
+  const sky = new WeatherSystem(w, CONFIG);
+  sky.set('mist', true);
+  w.time += 10000;
+  sky.update();
+  assert.equal(w.weather.kind, 'mist');
+  sky.set('rain');
+  w.time += 10000;
+  sky.update();
+  assert.equal(w.weather.held, undefined);
+});

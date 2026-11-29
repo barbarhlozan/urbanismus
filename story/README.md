@@ -8,7 +8,8 @@ when it loads, with their line numbers.
 A branch is told once per town. To hear it again, run `cmd.story.reset()`
 in the browser console (it forgets what the story unlocked too),
 `cmd.story.play('IntroDialogue')` to tell one straight away, or
-`cmd.story.goto('IntroDialogue')` to start over at it, the branches of the
+`cmd.story.run('hour 19 hold')` to try a few lines without putting them in
+the file, or `cmd.story.goto('IntroDialogue')` to start over at it, the branches of the
 rules before it taken as told. `cmd.story.times()` shows how long each took.
 
 ## Rules
@@ -90,6 +91,8 @@ The wind blows over the meadow.
 | `unlock name` / `lock name` | what may be built, and which buttons show (see below) |
 | `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |
 | `scheme name` | switch the colour scheme (`scheme Black pen`) |
+| `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
+| `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |

@@ -32,6 +32,8 @@
 //   unlock name / lock name    what may be built (see unlocks.js)
 //   allow name N        …and at most N of it standing
 //   scheme name         the colour scheme (as in unlocks.txt)
+//   hour 19 / hour 19:30 hold   the day turned on to that hour (and held there)
+//   weather mist / weather mist hold   the weather now (and kept so)
 //   pick name = <which> a building, by its house number, remembered as
 //                       `name`: a number, or [oldest | newest | random]
 //                       <type or tag>, or nearest <type or tag> to <place>
@@ -206,6 +208,19 @@ const END = /^end(?:\s*:\s*(.*))?$/i;
 const UNLOCK = /^(unlock|lock)\s+([^:]+)$/i;
 const ALLOW = /^allow\s+([^:]+?)\s+(\d+)$/i;
 const SCHEME = /^scheme\s+([^:]+)$/i;
+const HOUR = /^hour\s+(\d{1,2})(?::(\d{2}))?(\s+hold)?\s*$/i;
+const WEATHER = /^weather\s+([a-z]+)(\s+hold)?\s*$/i;
+
+// `hour 19:30 hold` / `weather mist hold` (a story's step, or a line of
+// unlocks.txt): { hour, hold } / { weather, hold }, or null.
+export function parseHour(t) {
+  const m = HOUR.exec(t);
+  return m && Number(m[1]) <= 24 && Number(m[2] ?? 0) < 60 ? { hour: Number(m[1]) + Number(m[2] ?? 0) / 60, hold: !!m[3] } : null;
+}
+export function parseWeather(t) {
+  const m = WEATHER.exec(t);
+  return m ? { weather: m[1].toLowerCase(), hold: !!m[2] } : null;
+}
 const SAY = /^([^:@]{1,40}?)\s*(?:@\s*([^\s:]+)\s*)?:\s+(.+)$/;
 const AT = /^at\s+([^\s,.]+)\s*$/i;
 const DOTS = /^dots(?:\s+([^\s,.]+))?\s*$/i;
@@ -315,6 +330,10 @@ export function parseStory(text) {
     } else if ((m = SET.exec(t))) {
       const expr = cond(m[2], line);
       if (expr) branch.steps.push({ kind: 'set', name: normalName(m[1]), expr, line });
+    } else if ((m = parseHour(t))) {
+      branch.steps.push({ kind: 'hour', ...m, line });
+    } else if ((m = parseWeather(t))) {
+      branch.steps.push({ kind: 'weather', ...m, line });
     } else if ((m = SCHEME.exec(t))) {
       branch.steps.push({ kind: 'scheme', value: m[1].trim(), line });
     } else if ((m = ALLOW.exec(t))) {

@@ -38,6 +38,7 @@ export class Storyteller {
     this.dialogue = dialogue;
     this.chronicle = chronicle;
     this.config = config.story;
+    this.kinds = config.weather?.kinds ?? []; // (the weather a story may name)
     this.script = null;
     this.timer = 0;
     this.telling = false;
@@ -58,10 +59,18 @@ export class Storyteller {
       // no story
     }
     this.script = parseStory(text);
+    // a town just begun: the hour and the weather unlocks.txt starts it in
+    // (`hour 7`, `weather cloudy hold`)
+    if (this.state.started == null) {
+      const { hour, weather } = UNLOCKS.start ?? {};
+      if (hour) this.onHour?.(hour.hour, hour.hold, { now: true });
+      if (weather && this.kinds.includes(weather.weather)) this.onWeather?.(weather.weather, weather.hold);
+    }
     this.state.started ??= Date.now();
     const problems = [...this.script.errors.map((e) => `${this.config.file} line ${e.line}: ${e.msg}`), ...unlockErrors];
     for (const b of this.script.branches.values()) {
       for (const s of b.steps) if (s.kind === 'scheme' && !resolveScheme(s.value)) problems.push(`${this.config.file} line ${s.line}: "${s.value}" is no colour scheme`);
+      for (const s of b.steps) if (s.kind === 'weather' && !this.kinds.includes(s.weather)) problems.push(`${this.config.file} line ${s.line}: "${s.weather}" is no weather – ${this.kinds.join(', ')}`);
       for (const s of b.steps) if (s.kind === 'unlock' && !UNLOCKS.known(s.name)) problems.push(`${this.config.file} line ${s.line}: "${s.name}" is nothing that can be locked`);
     }
     // names a condition reads that are neither the town's nor set anywhere
@@ -104,6 +113,7 @@ export class Storyteller {
     Object.assign(this.state, { seen: [], vars: {}, places: {}, unlocks: [], times: [], started: Date.now() });
     delete this.state.offered;
     delete this.state.ended;
+    delete this.state.day;
     UNLOCKS.changed();
     this.world.events.emit('story:changed');
   }
@@ -123,6 +133,22 @@ export class Storyteller {
     return true;
   }
 
+  // A few lines written as in a branch, told now without being in the
+  // file (cmd.story.run): for trying a line, an `hour`, a `weather`.
+  async run(text) {
+    const tried = parseStory(`::Run::\n${text}\n::`);
+    if (tried.errors.length) throw new Error(tried.errors.map((e) => e.msg).join('; '));
+    if (!this.script || this.telling) return false;
+    this.script.branches.set('run', tried.branches.get('run'));
+    try {
+      await this.play('run');
+    } finally {
+      this.script.branches.delete('run');
+      this.state.seen = this.state.seen.filter((k) => k !== 'run');
+    }
+    return true;
+  }
+
   skim(key) {
     const branch = this.script.branches.get(key);
     if (!branch || this.seen(key)) return;
@@ -139,6 +165,7 @@ export class Storyteller {
   // from the story's start (world.story.times, cmd.story.times()): how long
   // a playtest took, and where it stood.
   mark(what, branch) {
+    if (branch === 'run') return; // (lines only tried)
     const s = this.state;
     s.started ??= Date.now();
     (s.times ??= []).push({ what, branch, at: Math.round((Date.now() - s.started) / 100) / 10 });
@@ -322,6 +349,12 @@ export class Storyteller {
           if (v.has(step.name) && !(step.name in this.state.vars)) console.warn(`${this.config.file} line ${step.line}: ${step.name} is one of the town's numbers, the story can't change it`);
           this.state.vars[step.name] = evaluate(step.expr, lookup, seen, exists);
           this.world.events.emit('story:changed');
+          break;
+        case 'hour':
+          this.onHour?.(step.hour, step.hold); // (main.js: the day turned on to it)
+          break;
+        case 'weather':
+          this.onWeather?.(step.weather, step.hold);
           break;
         case 'scheme':
           applyScheme(step.value);

@@ -285,6 +285,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     story: {
       play: (branch) => story.play(branch), // tell a branch now
       reset: () => story.reset(),           // forget what was told, start over
+      run: (lines) => story.run(lines),      // lines as in a branch, told now: story.run('hour 19 hold')
       goto: (branch) => story.goto(branch),  // straight to a branch, those before it taken as told (unlocks and all)
       times: () => { const rows = story.state.times ?? []; console.table(rows); return rows; }, // when each branch began, was clicked, ended (s)
       counts: (...names) => Object.fromEntries([...story.variables()].filter(([k, n]) => (names.length ? names.includes(k) : n))), // what the rules see now (those not 0, or the ones named)
@@ -350,6 +351,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       "cmd.clear('deer' | 'boats' | 'cows' | 'sheep')",
       "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt",
       "cmd.story.play('Branch') / .reset() / .reload()",
+      "cmd.story.run('hour 19 hold\\nweather mist')   lines as in a branch, told now (hour, weather, a line…)",
       "cmd.story.goto('Branch')   straight to it, the branches before it taken as told; cmd.story.times() how long each took",
       "cmd.story.counts('fields', 'house')   what the story's rules see now (no names: all but the noughts)",
       'cmd.log(n)               the last things the systems reported',
