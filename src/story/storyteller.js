@@ -222,6 +222,13 @@ export class Storyteller {
         case 'at':
           this.scene = step.place;
           break;
+        case 'dots': {
+          // (main.js: kecy.waitAt; with nothing standing there, on at once)
+          const s = this.standing(step.place ?? this.scene ?? {});
+          if (s && this.waitAt) await this.waitAt(s);
+          quiet = 0;
+          break;
+        }
         case 'crowd':
           this.crowd = step.on;
           break;

@@ -111,3 +111,22 @@ test('end calls the closing sheet', () => {
   const steps = [...story.branches.values()].map((b) => b.steps[0]);
   assert.deepEqual(steps.map((s) => [s.kind, s.text]), [['end', 'Konec {town}.'], ['end', '']]);
 });
+
+// `dots`: the story waits over a building till the player clicks there.
+test('dots wait for a click', async () => {
+  const w = flatWorld(30, 30);
+  const p = w.freePlacement('house', 10, 10, { rotation: 0, seed: 1 });
+  const house = w.placeStructureAt('house', p.x, p.y, p.angle, { seed: 1 });
+  const said = [];
+  const dialogue = { say: async (who, text) => { said.push(text); }, choose: async () => 0, close() {} };
+  const teller = new Storyteller({ world: w, dialogue, config: CONFIG });
+  teller.script = parseStory(`::A::\npick h = oldest house\nat h\ndots\nX: hi\n::`);
+  let click;
+  teller.waitAt = (s) => new Promise((r) => { assert.equal(s, house); click = r; });
+  const told = teller.play('A');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(said, []);
+  click();
+  await told;
+  assert.deepEqual(said, ['hi']);
+});

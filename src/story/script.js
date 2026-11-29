@@ -19,6 +19,8 @@
 //   Speaker: text       a line of dialogue, in a bubble over the scene's place
 //   Speaker @place: text   …over that building instead
 //   at <place>          where the lines after it are said (at nowhere: no place)
+//   dots / dots <place> three dots over it (or where it's said): the story
+//                       waits there till the player clicks them
 //   ~crowd / ~calm      lines come by themselves, over each other / wait again
 //   text                a line with nobody speaking (narration)
 //   > text -> Branch    a choice; choices one after another are offered together
@@ -206,6 +208,7 @@ const ALLOW = /^allow\s+([^:]+?)\s+(\d+)$/i;
 const SCHEME = /^scheme\s+([^:]+)$/i;
 const SAY = /^([^:@]{1,40}?)\s*(?:@\s*([^\s:]+)\s*)?:\s+(.+)$/;
 const AT = /^at\s+([^\s,.]+)\s*$/i;
+const DOTS = /^dots(?:\s+([^\s,.]+))?\s*$/i;
 const NARRATOR = /^narrator\s+(.+?)\s*$/i;
 const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
@@ -322,6 +325,8 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'end', text: m[1]?.trim() ?? '', line });
     } else if ((m = CHRONICLE.exec(t))) {
       branch.steps.push({ kind: 'chronicle', text: m[1], line });
+    } else if ((m = DOTS.exec(t))) {
+      branch.steps.push({ kind: 'dots', ...(m[1] ? { place: placeRef(m[1]), text: m[1] } : {}), line });
     } else if ((m = AT.exec(t))) {
       const nowhere = /^(nowhere|none)$/i.test(m[1]);
       branch.steps.push({ kind: 'at', place: nowhere ? null : placeRef(m[1]), text: m[1], line });

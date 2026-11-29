@@ -414,6 +414,7 @@ const story = new Storyteller({ world, agents, fires, trains, dialogue, chronicl
 // now and then three dots over a house: clicked, two talk there (story/kecy.md)
 const kecy = new Kecy({ world, dialogue, config: CONFIG });
 kecy.busy = () => story.telling;
+story.waitAt = (s) => kecy.waitAt(s); // (the story's `dots`)
 story.busy = () => !!kecy.playing;
 // (read with the opening, below: openIntro)
 

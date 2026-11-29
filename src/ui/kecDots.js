@@ -3,7 +3,9 @@
 // (ui/bubbles.js), three blots of ink in it and its tail running down to
 // the roof as a single line. It waits there until the house is clicked
 // (clicks go through it, to the house). Drawn on as it comes, faded as it
-// goes.
+// goes. The story's (`dots`, show(s, onClick)) is clicked itself, whatever
+// is in hand, and waits at the edge of the screen while its house is off
+// it.
 
 import { smooth } from '../render/people.js';
 import { mulberry32 } from '../core/random.js';
@@ -12,6 +14,7 @@ import { t } from '../core/text.js';
 const W = 64, H = 50;   // px, the drawing
 const CX = 32, CY = 16; // the bubble's middle
 const LIFT = 4;         // px between the tail's end and the roof
+const EDGE = 10;        // px the story's dots keep from the screen's edge
 
 let count = 0;
 
@@ -52,11 +55,13 @@ export class KecDots {
     this.s = null;
   }
 
-  show(s) {
+  show(s, onClick = null) {
     this.hide();
     this.s = s;
+    this.pinned = !!onClick;
     const el = this.el = document.createElement('div');
-    el.className = 'kec-dots';
+    el.className = onClick ? 'kec-dots story-dots' : 'kec-dots';
+    if (onClick) el.addEventListener('click', onClick);
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', t('kecy.dots'));
     el.innerHTML = drawing(++count * 7919 + (s.no ?? 0));
@@ -80,6 +85,11 @@ export class KecDots {
       return;
     }
     this.el.style.visibility = '';
-    this.el.style.transform = `translate(${(at[0] - W / 2).toFixed(1)}px, ${(at[1] - H - LIFT).toFixed(1)}px)`;
+    let x = at[0] - W / 2, y = at[1] - H - LIFT;
+    if (this.pinned) {
+      x = Math.min(Math.max(x, EDGE), innerWidth - W - EDGE);
+      y = Math.min(Math.max(y, EDGE), innerHeight - H - EDGE);
+    }
+    this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
 }

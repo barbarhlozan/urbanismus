@@ -102,6 +102,8 @@ export class Kecy {
   update(dt) {
     const s = this.waiting?.s;
     if (s && (this.world.structures.get(s.id) !== s || s.ruin)) this.hideDots(); // (the house went)
+    const told = this.story?.s;
+    if (told && (this.world.structures.get(told.id) !== told || told.ruin)) this.story.done(); // (…the story goes on without it)
     if (!this.list.length || this.waiting || this.playing) return;
     if (this.busy() || this.dialogue.open) return;
     this.timer -= dt;
@@ -152,9 +154,30 @@ export class Kecy {
     this.dots.hide();
   }
 
+  // The story's `dots` (storyteller.js): the three dots over that house,
+  // the kec waiting meanwhile given up; resolves when they or the house
+  // are clicked.
+  waitAt(s) {
+    this.hideDots();
+    return new Promise((resolve) => {
+      const done = () => {
+        this.story = null;
+        this.dots.hide();
+        resolve();
+      };
+      this.story = { s, done };
+      this.dots.show(s, done);
+    });
+  }
+
   // A building clicked on the map: true if it was the kec's (the dots'
-  // house starts it, the house being told goes on a line).
+  // house starts it, the house being told goes on a line), or the one the
+  // story's dots wait over.
   click(s) {
+    if (this.story?.s === s) {
+      this.story.done();
+      return true;
+    }
     if (this.playing?.s === s) {
       this.dialogue.next();
       return true;

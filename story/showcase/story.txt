@@ -1,7 +1,7 @@
 # The showcase's story (docs/showcase-plan.md). How to write it:
-# story/README.md. Nobody tells it: the villagers talk in bubbles over
-# their cottages, and when a talk has been clicked through, it opens what
-# may be built next. The Build menu shows what's new (a dot) and how many
+# story/README.md. Nobody tells it: three dots come up over a cottage
+# (`dots`), and clicked, the villagers talk there in bubbles; when a talk
+# has been clicked through, it opens what may be built next. The Build menu shows what's new (a dot) and how many
 # are left (tally strokes), so nothing here tells the player what to do.
 #
 # The lines are a draft.
@@ -16,6 +16,7 @@ if seen(Cesta) and footpaths >= 6 trigger Konec
 pick chalupa = newest house
 pick soused = nearest house to chalupa
 at chalupa
+dots
 Marie: Letos to na stráni roste, že by člověk nevěřil.
 Hudák @soused: Tak co to necháte ladem? Zasejte.
 Marie: Kdo by to sklízel? Nás je tu pár.
@@ -26,6 +27,7 @@ unlock grain
 ::Zne::
 pick chalupa = oldest house
 at chalupa
+dots
 Marie: To bude žní. Sami to nesklidíme.
 Hudák @soused: Ptal se po chalupě jeden z Vrchů. I s rodinou.
 Marie: Tak ať přijdou. Místa je dost.
@@ -36,6 +38,7 @@ allow house 5
 ::Cesta::
 pick nova = newest house
 at nova
+dots
 Jarka: Mami, kudy se chodí ke kostelu?
 Marie @chalupa: Přes louku. Však si to vyšlapete.
 unlock footpath
@@ -44,6 +47,7 @@ unlock footpath
 # the path trodden: the end of the showcase
 ::Konec::
 at chalupa
+dots
 Marie: Tak. A je z toho ves.
 Hudák @soused: Ves jo. Jen ať to tak vydrží.
 end: Tady to teprve začíná.

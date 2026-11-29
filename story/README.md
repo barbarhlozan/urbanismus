@@ -76,6 +76,7 @@ The wind blows over the meadow.
 | `Speaker: text` | a line of dialogue, in a bubble over the scene's building (see below) |
 | `Speaker @place: text` | …over that building instead, for this line |
 | `at place` | where the lines after it are said: a name picked or a house number (`at nowhere`: none) |
+| `dots` / `dots place` | three dots over that building (or where the lines are said); the story waits till the player clicks them or the building |
 | `text` | narration, nobody speaking: at the bottom of the screen |
 | `~crowd` / `~calm` | lines come by themselves, one over the other, without waiting / they wait again |
 | `> text -> Branch` | a choice; choices one after another are offered together (`*` works too) |

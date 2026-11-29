@@ -890,6 +890,8 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 .story-bubbles .kec-dots .blots { opacity: 0; animation: kec-blots .2s .45s ease-out forwards; }
 @keyframes kec-blots { to { opacity: 1; } }
 .story-bubbles .kec-dots.going { opacity: 0; pointer-events: none; }
+/* the story's (`dots`): clicked itself, whatever tool is in hand */
+.story-bubbles .kec-dots.story-dots { pointer-events: auto; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .story-bubbles .kec-dots .fresh, .story-bubbles .kec-dots .blots { animation: none; stroke-dasharray: none; opacity: 1; } }
 
 /* the narrator (Děda, today, in the car) and the choices: a caption at the
