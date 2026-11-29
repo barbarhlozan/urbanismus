@@ -102,6 +102,7 @@ export class BuildMenu {
   constructor(root, tools, actions = {}, history = null, { world = null, newAtStart = false } = {}) {
     this.tools = tools;
     this.history = history;
+    this.root = root;
     this.world = world;
     this.newAtStart = newAtStart;
     const shown = tools.list().filter((t) => t.toolbar !== false);
@@ -223,7 +224,7 @@ export class BuildMenu {
       }
       // picked once: no longer new
       const offered = this.world?.story.offered;
-      if (offered && tabOf(tool) && !offered.includes(tool.id)) {
+      if (offered && (tabOf(tool) || tool.id === 'photo') && !offered.includes(tool.id)) {
         offered.push(tool.id);
         this.refreshMarks();
         this.world.events.emit('story:changed'); // (saved)
@@ -280,7 +281,11 @@ export class BuildMenu {
     const tiles = [...this.el.querySelectorAll('.bm-tool[data-group]:not([data-group=""])')];
     const shown = tiles.filter((b) => !b.classList.contains('locked')).map((b) => b.dataset.tool);
     const story = this.world.story;
-    story.offered ??= this.newAtStart ? [] : [...shown];
+    // (the camera by the town's name is marked too, as `photo`, once the
+    // story opens it: hud.js)
+    const photo = UNLOCKS.allowsControl('photo');
+    story.offered ??= this.newAtStart ? [] : [...shown, ...(photo ? ['photo'] : [])];
+    this.root.querySelector('.hud-photo')?.classList.toggle('is-new', photo && !story.offered.includes('photo'));
     for (const b of tiles) {
       const tool = this.tools.registry.get(b.dataset.tool);
       const left = tool?.defs ? Math.max(0, ...tool.defs.filter((d) => UNLOCKS.allows(d.id)).map((d) => UNLOCKS.left(d.id))) : Infinity;

@@ -24,7 +24,7 @@
 //                    to take back, a building the story allows no more of)
 //   new              a dot of ink in its corner, beating slowly (.is-new:
 //                    a Build menu tile just unlocked, its tab, the Build
-//                    button while the panel is folded)
+//                    button while the panel is folded, the camera)
 //   keyboard focus   crop marks at the four corners, as a printer marks
 //                    where a sheet is cut (only on :focus-visible, so a
 //                    click doesn't leave them)
@@ -50,7 +50,7 @@ const TICKED = '.scheme, .choice';
 const SETTING = '.bm-opts button[aria-pressed], .bm-act[aria-pressed], .toggle[aria-pressed]';
 const STRUCK = '.popup button, .bm-act, .bm-tool';
 // what can be new, and so dotted
-const DOTTED = '.bm-tool, .bm-tab, .bm-toggle';
+const DOTTED = '.bm-tool, .bm-tab, .bm-toggle, .hud-photo';
 // not part of the word that's underlined (a key, a value, a number, a Menu
 // item's name written beside its drawing)
 const ASIDE = '.pm, .key, .note, .cap-n, .controls .label';

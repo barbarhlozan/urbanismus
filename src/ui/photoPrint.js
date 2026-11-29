@@ -2,7 +2,8 @@
 // a softly wavy edge, as if torn from a sketchbook (sketchSheet), and its
 // pen line repeated a little below and to the right as the sheet's shadow
 // on the map. Under it two drawn buttons: save it as a PNG (the Menu's
-// save drawing) and put it away (×). No name on it: the drawing is the
+// save drawing; not while `export` is locked, as at the showcase's stand)
+// and put it away (×). No name on it: the drawing is the
 // thing, and the town's name goes with it into the chronicle and the
 // file's name. While it's out,
 // photo mode rests: the map, its keys and the camera's controls wait until
@@ -13,6 +14,7 @@
 import { sketchSheet } from '../render/sketch.js';
 import { menuIcon } from './icons.js';
 import { t } from '../core/text.js';
+import { UNLOCKS } from '../story/unlocks.js';
 import { printImage } from './prints.js';
 import { brushPhoto } from './photoBrush.js';
 import { drawPhoto } from './photoDraw.js';
@@ -46,7 +48,7 @@ export class PhotoPrint {
         <div class="photo-frame">${svg}</div>
       </div>
       <div class="photo-buttons">
-        <button data-act="save" title="${t('photo.save')}" aria-label="${t('photo.save')}">${menuIcon('export')}</button>
+        ${UNLOCKS.allowsControl('export') ? `<button data-act="save" title="${t('photo.save')}" aria-label="${t('photo.save')}">${menuIcon('export')}</button>` : ''}
         <button class="close" data-act="close" title="${t('close')}" aria-label="${t('close')}">×</button>
       </div>`;
     this.el.classList.remove('hidden');

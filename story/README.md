@@ -6,8 +6,10 @@ game after editing it. Any mistakes are listed at the bottom of the screen
 when it loads, with their line numbers.
 
 A branch is told once per town. To hear it again, run `cmd.story.reset()`
-in the browser console, or `cmd.story.play('IntroDialogue')` to tell one
-straight away.
+in the browser console (it forgets what the story unlocked too),
+`cmd.story.play('IntroDialogue')` to tell one straight away, or
+`cmd.story.goto('IntroDialogue')` to start over at it, the branches of the
+rules before it taken as told. `cmd.story.times()` shows how long each took.
 
 ## Rules
 

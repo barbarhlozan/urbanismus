@@ -15,10 +15,14 @@
 // Touch has no hover to aim with: a tap places the photographer, a second
 // tap sets where they look (the cone stays there, tap again to turn), and
 // the Take photo button shoots.
+//
+// The Take button with nobody placed yet (a visitor who went straight for
+// it) doesn't wait: someone stands at the bottom of the view and takes what
+// is in the middle of it.
 
 import { t } from '../core/text.js';
 
-export function createPhotoTool({ world }, { shoot }) {
+export function createPhotoTool({ world, camera }, { shoot }) {
   let point = null;  // pointer, world
   let spot = null;   // the photographer, world [x, y]
   let aim = null;    // touch: where they look, world [x, y] (null: at the pointer)
@@ -34,7 +38,12 @@ export function createPhotoTool({ world }, { shoot }) {
     const a = yaw();
     return a == null ? null : { x: spot[0], y: spot[1], yaw: a, at: aim ?? point };
   };
+  const onScreen = (fx, fy) => camera.unprojectFlat(...camera.clientToScene(innerWidth * fx, innerHeight * fy));
   const take = () => {
+    if (!spot && camera) {
+      place(onScreen(0.5, 0.8));
+      aim = onScreen(0.5, 0.45);
+    }
     const s = shot();
     if (s) shoot(s);
   };

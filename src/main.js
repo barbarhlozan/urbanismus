@@ -12,7 +12,7 @@ import { Chronicle } from './sim/chronicle.js';
 import { Storyteller } from './story/storyteller.js';
 import { Kecy } from './story/kecy.js';
 import { UNLOCKS, applyScheme } from './story/unlocks.js';
-import { SHOWCASE, showcaseMode, showcaseMap, startShowcase, whenLeftAlone } from './story/showcase.js';
+import { SHOWCASE, showcaseMode, showcaseMap, startShowcase, leaveShowcase, whenLeftAlone } from './story/showcase.js';
 import { EndSheet } from './ui/endSheet.js';
 import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
@@ -413,7 +413,9 @@ paper.follow(dialogue.layer); // (the bubbles' paper as the map's)
 const story = new Storyteller({ world, agents, fires, trains, dialogue, chronicle, config: CONFIG });
 // now and then three dots over a house: clicked, two talk there (story/kecy.md)
 const kecy = new Kecy({ world, dialogue, config: CONFIG });
-kecy.busy = () => story.telling;
+// (in the showcase none of the village's own talk till its story has
+// ended: their dots would be taken for the story's)
+kecy.busy = () => story.telling || (showcase.on && world.story.ended == null);
 story.waitAt = (s) => kecy.waitAt(s); // (the story's `dots`)
 story.busy = () => !!kecy.playing;
 // (read with the opening, below: openIntro)
@@ -708,6 +710,17 @@ story.onEnd = (line) => {
   tools.use(tools.defaultId);
   endSheet.show(world.name, line, { after: SHOWCASE.endFor });
 };
+// The showcase ended before a reload: its sheet again.
+if (showcase.on && world.story.ended != null) setTimeout(() => endSheet.show(world.name, world.story.ended, { after: SHOWCASE.endFor }), 2500);
+// Out of the showcase, for the free game: the main menu, the player's own
+// town (Ctrl+Alt+S, below).
+function leaveForSandbox() {
+  stopAutosave();
+  leaveShowcase();
+  const url = new URL(location.href);
+  url.searchParams.delete('showcase');
+  location.replace(url);
+}
 if (showcase.on) {
   whenLeftAlone(SHOWCASE.idle, () => {
     if (world.story.seen.length || endSheet.shown) playShowcase();
@@ -890,6 +903,15 @@ attachInput(document.getElementById('input'), {
 });
 
 window.addEventListener('keydown', (e) => {
+  // the stand's own keys, which a visitor won't hit by chance (by place:
+  // the same on any layout): Ctrl+Alt+R the showcase from its start,
+  // Ctrl+Alt+S out of it to the main menu, for the free game
+  if (e.ctrlKey && e.altKey && !e.metaKey && (e.code === 'KeyR' || (e.code === 'KeyS' && showcase.on))) {
+    e.preventDefault();
+    if (e.code === 'KeyR') playShowcase();
+    else leaveForSandbox();
+    return;
+  }
   // the main menu up: its keys only (the New map dialog keeps its own)
   if (atMenu) {
     if (opening) return;

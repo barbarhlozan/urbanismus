@@ -58,6 +58,7 @@ export class Storyteller {
       // no story
     }
     this.script = parseStory(text);
+    this.state.started ??= Date.now();
     const problems = [...this.script.errors.map((e) => `${this.config.file} line ${e.line}: ${e.msg}`), ...unlockErrors];
     for (const b of this.script.branches.values()) {
       for (const s of b.steps) if (s.kind === 'scheme' && !resolveScheme(s.value)) problems.push(`${this.config.file} line ${s.line}: "${s.value}" is no colour scheme`);
@@ -97,12 +98,52 @@ export class Storyteller {
     return this.load();
   }
 
+  // Forget the story, and what it opened (its unlocks, what the Build menu
+  // marked new, the times kept): as it stood when the town began.
   reset() {
-    this.state.seen = [];
-    this.state.vars = {};
-    this.state.places = {};
+    Object.assign(this.state, { seen: [], vars: {}, places: {}, unlocks: [], times: [], started: Date.now() });
+    delete this.state.offered;
+    delete this.state.ended;
+    UNLOCKS.changed();
     this.world.events.emit('story:changed');
   }
+
+  // Straight to a branch, for a playtest: the story forgotten, then the
+  // branches of the rules written before its own taken as told – what they
+  // unlock, allow, pick and set done, nothing said – and that one told now.
+  goto(name) {
+    const key = normalName(name);
+    if (!this.script?.branches.has(key) || this.telling) return false;
+    this.reset();
+    for (const r of this.script.rules) {
+      if (r.branch === key) break;
+      this.skim(r.branch);
+    }
+    this.play(key);
+    return true;
+  }
+
+  skim(key) {
+    const branch = this.script.branches.get(key);
+    if (!branch || this.seen(key)) return;
+    this.state.seen.push(key);
+    const lookup = (k) => this.variables().get(k);
+    for (const step of branch.steps) {
+      if (step.kind === 'unlock') UNLOCKS.apply(step.unlock, step.name, step.cap);
+      else if (step.kind === 'pick') this.state.places[step.name] = this.pick(step.name, step.which);
+      else if (step.kind === 'set') this.state.vars[step.name] = evaluate(step.expr, lookup, (k) => this.seen(k), (ref) => !!this.standing(ref));
+    }
+  }
+
+  // When each branch began, its dots were clicked and it ended, in seconds
+  // from the story's start (world.story.times, cmd.story.times()): how long
+  // a playtest took, and where it stood.
+  mark(what, branch) {
+    const s = this.state;
+    s.started ??= Date.now();
+    (s.times ??= []).push({ what, branch, at: Math.round((Date.now() - s.started) / 100) / 10 });
+  }
+
 
   // The town's numbers, then what the story set (the town's win: a story
   // can't change how many houses there are), then the places it picked.
@@ -177,6 +218,7 @@ export class Storyteller {
     const key = normalName(name);
     if (!this.script?.branches.has(key) || this.telling) return;
     this.telling = true;
+    this.mark('begins', key);
     this.scene = null; // (where the lines are said: `at`)
     this.crowd = false;
     try {
@@ -185,6 +227,7 @@ export class Storyteller {
       console.error('Story failed:', err);
     } finally {
       this.telling = false;
+      this.mark('ends', key);
       this.dialogue.close();
     }
   }
@@ -225,7 +268,10 @@ export class Storyteller {
         case 'dots': {
           // (main.js: kecy.waitAt; with nothing standing there, on at once)
           const s = this.standing(step.place ?? this.scene ?? {});
-          if (s && this.waitAt) await this.waitAt(s);
+          if (s && this.waitAt) {
+            await this.waitAt(s);
+            this.mark('clicked', branch.name ? normalName(branch.name) : key);
+          }
           quiet = 0;
           break;
         }
@@ -279,7 +325,8 @@ export class Storyteller {
           UNLOCKS.apply(step.unlock, step.name, step.cap);
           break;
         case 'end':
-          this.onEnd?.(fill(step.text)); // (main.js: the closing sheet)
+          this.state.ended = fill(step.text); // (kept: the sheet again after a reload)
+          this.onEnd?.(this.state.ended); // (main.js: the closing sheet)
           break;
         case 'chronicle':
           this.chronicle?.write(fill(step.text), 'story');

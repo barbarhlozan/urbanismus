@@ -10,9 +10,10 @@
 // the game (Export) or the autosave copied out; without one, a map rolled
 // from SHOWCASE.seed.
 //
-// Started by ?showcase in the address, or by Ukázka in the main menu. This
-// tab then stays in it: a reload (the GL loss in main.js, the browser
-// letting the tab go) comes back where the game was, and only starting it
+// Started by ?showcase in the address, or by Ukázka in the main menu (or
+// the stand's Ctrl+Alt+R, main.js; Ctrl+Alt+S leaves it for the main menu
+// and the free game). This tab then stays in it: a reload (the GL loss in
+// main.js, the browser letting the tab go) comes back where the game was, and only starting it
 // again (startShowcase) goes back to the beginning.
 
 import { CONFIG } from '../config.js';
@@ -66,6 +67,12 @@ export async function showcaseMap() {
 // of the showcase, a stand left alone).
 export function startShowcase() {
   write('new');
+}
+
+// Out of it: the next load is the player's own game (the stand's
+// Ctrl+Alt+S, main.js).
+export function leaveShowcase() {
+  write(null);
 }
 
 // A stand left alone: `fn` once nobody has touched the game (pointer, key,

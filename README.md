@@ -154,7 +154,15 @@ is struck through. `cmd.story.counts()` (with `?dev`) shows what the rules see.
 The story's `end` brings up a closing sheet (`src/ui/endSheet.js`): the town's name, the story's
 last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, starts the showcase
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
-`src/story/showcase.js`). Its tab stays in it across reloads; a visitor can't leave for the main menu
+`src/story/showcase.js`).
+
+At the stand: **Ctrl+Alt+R** starts the showcase again from the beginning (from anywhere, the
+main menu too), **Ctrl+Alt+S** leaves it for the main menu and the free game. With `?dev`,
+`cmd.story.goto('Branch')` jumps to a scene, the ones before it taken as told (what they open
+opened), and `cmd.story.times()` lists when each scene began, had its dots clicked and ended, to
+time a playtest. While the showcase's story is still going, the village's own kecy keep quiet,
+and the print of a photo has no download button (`export` is locked); the camera's Take button
+works without placing the photographer first. Its tab stays in it across reloads; a visitor can't leave for the main menu
 (`lock main_menu`).
 Each branch is told once per town. What has been told is kept with the town. Click the window,
 or press **Enter**, to go on.

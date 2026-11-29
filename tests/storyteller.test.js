@@ -130,3 +130,25 @@ test('dots wait for a click', async () => {
   await told;
   assert.deepEqual(said, ['hi']);
 });
+
+// cmd.story.goto: the branches before it taken as told, their unlocks
+// done, and it told; reset forgets them again.
+test('goto skims what comes before', async () => {
+  const { UNLOCKS } = await import('../src/story/unlocks.js');
+  const w = flatWorld(30, 30);
+  UNLOCKS.setWorld(w);
+  UNLOCKS.setBase([]);
+  const said = [];
+  const dialogue = { say: async (who, text) => { said.push(text); }, choose: async () => 0, close() {} };
+  const teller = new Storyteller({ world: w, dialogue, config: CONFIG });
+  teller.script = parseStory('if house >= 1 trigger A\nif house >= 2 trigger B\n::A::\nX: a\nallow house 4\n::\n::B::\nX: b\n::');
+  assert.equal(teller.goto('B'), true);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(said, ['b']);
+  assert.deepEqual(w.story.seen, ['a', 'b']);
+  assert.equal(UNLOCKS.left('house'), 4);
+  assert.deepEqual(w.story.times.map((t) => t.what + ' ' + t.branch), ['begins b', 'ends b']);
+  teller.reset();
+  assert.equal(UNLOCKS.left('house'), Infinity);
+  UNLOCKS.setWorld(flatWorld());
+});
