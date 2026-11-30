@@ -69,7 +69,7 @@ export function courtSide(court) {
 
 // A wall WALL_H high along x from xa to xb on the line y, its thickness
 // towards +y.
-function wallX(g, xa, xb, y) {
+export function wallX(g, xa, xb, y) {
   if (Math.abs(xb - xa) < 0.005) return;
   const [a, b] = xa < xb ? [xa, xb] : [xb, xa];
   for (const p of steps(g, a, b, (u0, u1) => [[u0, y], [u1, y + WALL_D]])) {
@@ -79,7 +79,7 @@ function wallX(g, xa, xb, y) {
 }
 
 // The same along y, at x, its thickness inwards (towards -dir).
-function wallY(g, x, ya, yb, dir) {
+export function wallY(g, x, ya, yb, dir) {
   if (yb - ya < 0.005) return;
   const [a, b] = dir > 0 ? [x - WALL_D, x] : [x, x + WALL_D];
   for (const p of steps(g, ya, yb, (u0, u1) => [[a, u0], [b, u1]])) {
@@ -89,7 +89,7 @@ function wallY(g, x, ya, yb, dir) {
 }
 
 // A plank gate (or a branka, narrower) between xa and xb in the wall on y.
-function gate(g, xa, xb, y, h = GATE_H) {
+export function gate(g, xa, xb, y, h = GATE_H) {
   const [a, b] = xa < xb ? [xa, xb] : [xb, xa];
   g.stand([[a, y], [b, y + 0.02]]);
   g.box(a, y + 0.005, 0, b - a, 0.015, h);

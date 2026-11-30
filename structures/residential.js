@@ -58,12 +58,14 @@ function frontWindow(g, cx, y, z, w, h) {
 // gable to the street and its door on the side; a trim along the gable's
 // edge, windows in the gable and quoins on the corners. The street front
 // one wall up to the roof (no cornice across it at the eaves), its windows
-// kept off the corners as on every wall (LOOK.clear).
-function farmstead(g) {
-  const picked = g.pick([-1, 1]), side = courtSide(g.court) ?? picked; // the side the door is on: local -x or +x, the court's
+// kept off the corners as on every wall (LOOK.clear). The statek
+// (structures/farm.js) has the same house at its street corner: (cx, front)
+// its front's middle, `toward` the side its door is on, into the yard.
+export function farmstead(g, cx = 0, front = null, toward = null) {
+  const picked = g.pick([-1, 1]), side = toward ?? courtSide(g.court) ?? picked; // the side the door is on: local -x or +x, the court's
   const w = g.range(0.26, 0.3), d = g.range(0.42, 0.48), h = g.range(0.15, 0.17), r = g.range(0.26, 0.31);
-  const cx = 0, x0 = cx - w / 2, x1 = cx + w / 2, y = -d / 2;
-  g.body = { x0, y0: y, x1, y1: d / 2 };
+  const x0 = cx - w / 2, x1 = cx + w / 2, y = front ?? -d / 2;
+  g.body = { x0, y0: y, x1, y1: y + d };
   const line = (pts) => g.line(pts, { facing: FRONT });
 
   // the house: windows to the street (two or three, as they fit), a plinth
@@ -80,7 +82,7 @@ function farmstead(g) {
   line([[x0 + 0.02, y, h + 0.012], [cx, y, h + r - 0.035], [x1 - 0.02, y, h + 0.012]]);
   for (const k of [-1, 1]) frontWindow(g, cx + k * w * 0.2, y, h + 0.035, 0.03, 0.045);
   frontWindow(g, cx, y, h + r * 0.5, 0.026, 0.04);
-  chimney(g, cx + g.range(-0.02, 0.02), g.range(0.02, 0.12), h + r * 0.4, r * 0.75);
+  chimney(g, cx + g.range(-0.02, 0.02), y + d / 2 + g.range(0.02, 0.12), h + r * 0.4, r * 0.75);
 
   // the door on the side, near the front
   const xd = side > 0 ? x1 : x0, yd = y + d * 0.3;
@@ -464,6 +466,27 @@ function balconies(g, xs, y, z0, z1, fh) {
   });
 }
 
+// A barn (stodola): boarded, a tall roof along x, from x0 to x1 with its
+// front on y, d deep; double doors (vrata) to the yard at each of `doors`
+// (their middles). The farmstead's on the next plot, the statek's across
+// its yard and the stodola standing on its own (structures/farm.js);
+// `roof` as g.roofed's (a half-hip: { hip }); `through`: doors at the back too.
+export function barn(g, x0, x1, y, d, h, r, doors, roof = {}, through = false) {
+  const line = (pts) => g.line(pts, { facing: FRONT }), dw = 0.18, dh = Math.min(0.15, h - 0.02);
+  g.roofed(x0, y, 0, x1 - x0, d, h, { h: r, ...roof });
+  for (const dx of doors) {
+    line([[dx - dw / 2, y, 0], [dx - dw / 2, y, dh], [dx + dw / 2, y, dh], [dx + dw / 2, y, 0]]);
+    line([[dx, y, 0], [dx, y, dh]]);
+    // (through the barn: the same doors at the back)
+    if (through) g.line([[dx - dw / 2, y + d, 0], [dx - dw / 2, y + d, dh], [dx + dw / 2, y + d, dh], [dx + dw / 2, y + d, 0]], { facing: [0, 1, 0] });
+  }
+  g.detailed(1, () => {
+    for (let x = x0 + 0.04; x < x1 - 0.02; x += 0.04) {
+      if (doors.every((dx) => Math.abs(x - dx) > dw / 2 + 0.01)) line([[x, y, 0.01], [x, y, h - 0.01]]);
+    }
+  });
+}
+
 // Semi-detached houses (dvojdomek) under one roof, a village house with
 // its eaves to the street and the barn under the same ridge, a farmstead
 // with its barn (stodola) beside it on the second plot, and a chalupa with
@@ -489,16 +512,7 @@ export const houseWide = {
       // the farmstead, and its barn across the back of the next plot:
       // boarded, a tall roof along the street, double doors to the yard
       farmstead(g);
-      const x0 = 0.6, x1 = 1.4, y = -0.02, d = 0.4, h = 0.17;
-      g.gable(x0, y, 0, x1 - x0, d, h, 0.2);
-      const dx = (x0 + x1) / 2 + g.range(-0.08, 0.08), dw = 0.18, dh = 0.15;
-      line([[dx - dw / 2, y, 0], [dx - dw / 2, y, dh], [dx + dw / 2, y, dh], [dx + dw / 2, y, 0]]);
-      line([[dx, y, 0], [dx, y, dh]]);
-      g.detailed(1, () => {
-        for (let x = x0 + 0.04; x < x1 - 0.02; x += 0.04) {
-          if (Math.abs(x - dx) > dw / 2 + 0.01) line([[x, y, 0.01], [x, y, h - 0.01]]);
-        }
-      });
+      barn(g, 0.6, 1.4, -0.02, 0.4, 0.17, 0.2, [0.5 + g.range(0.42, 0.58)]);
       tree(g, g.range(0.75, 1.25), -0.3, 0.9, 'spreading');
     } else if (kind === 'field') {
       // the chalupa, and behind it on the next plot a small patch dug in

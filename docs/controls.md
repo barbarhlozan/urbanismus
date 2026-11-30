@@ -32,7 +32,9 @@ README says how to draw one and lists them all, and `icons/ui/index.html` shows 
 
 The Build menu offers what the story of Dědina needs and nothing more: the houses and family
 houses, the výměnek (a farmer's little cottage to retire to, as Wenzlová's above the
-church: a room and a kitchen, gable or eaves to the street, a fenced yard), the pub, the penzion, the chapel and the church, the bus stop, the roads and footpaths, the fields,
+church: a room and a kitchen, gable or eaves to the street, a fenced yard), the pub, the penzion, the statek
+(a farmer's courtyard on four dots: the farmhouse at the street, the stables behind it, the barn
+across the back, a wall with the vrata) and the stodola standing on its own on two, the chapel and the church, the bus stop, the roads and footpaths, the fields,
 meadow, fence and churchyard wall, trees, benches, the pitch, the village pond, the well and the saint or kašna on the náves. No train comes
 to Dědina, and the summer cinema, playground, flower beds and forest park belong to a town:
 `story/unlocks.txt` locks them, and a sandbox can unlock them again.
@@ -88,7 +90,7 @@ a Czech or German layout.
 - **Občanská vybavenost** (**3**): Jednota, hospoda, penzion, obchodní dům, Tuzex, národní výbor, pošta,
   hotel, the services, school, house of culture, swimming pool, cemetery
 - **Výroba** (**4**): workshops, works, factory and plants in their sizes, the three mines,
-  farmstead / JZD / státní statek
+  statek, stodola, JZD, státní statek
 - **Prostranství** (**5**): every park and square
 - **Fields** (a tab of their own, **Pole a pastviny**, apart from the roads and paths; the
   **Ohrada** is there too, a fence that closed all round makes a pasture, and beside it the

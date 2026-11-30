@@ -6,9 +6,10 @@
 // Local area covers x from about -0.4 to 2.4 and y from -0.4 to 1.4 (three
 // dots wide, two deep), front on -y.
 
-import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf } from './kit.js';
+import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile } from './kit.js';
 import { LOOK } from '../src/render/painter.js';
-import { steps } from './courts.js';
+import { steps, wallX, wallY, gate } from './courts.js';
+import { farmstead as farmhouseOfHouse, barn } from './residential.js';
 
 const FRONT = [0, -1, 0];
 
@@ -139,6 +140,103 @@ function barnDoor(g, x, y, w, h) {
   g.detailed(2, () => g.line([[x, y, 0], [x + w, y, h]], { facing: FRONT }));
 }
 
+// ----- The statek and the stodola (drawn as the reviewed houses are) -----
+
+// A statek (2×2): a three-sided courtyard farm as in the South Bohemian
+// villages. At the street corner the farmhouse with its gable to the street
+// (the same house as the village house's farmstead, residential.js), the
+// stables behind it in one line, lower; the barn across the back of the
+// yard with its doors to it; down the other side a stone wall with a kůlna
+// against it, and the front wall with the plank gate (vrata) and the small
+// door (branka) – the walls as the village houses' courts have (courts.js).
+// A big tree in the yard. One farm, its copies a little different: the
+// roofs' paint, a half-hip on the barn or not, the stables a step lower,
+// the gate further along. Local x and y from about -0.4 to 1.4, front -y.
+function statekYard(g) {
+  const paint = g.paint, F = -0.32; // the street front
+  // the farmhouse, its door to the yard (+x)
+  on(g, -0.28, F, 0.04, F + 0.48);
+  farmhouseOfHouse(g, -0.12, F, 1);
+  const house = g.body;
+  // the stables behind it, a step lower, small windows to the yard
+  g.paint = g.chance(0.6) ? paint : g.int(0, 11);
+  const sx0 = house.x0 + 0.01, sx1 = house.x1 - 0.01, sy0 = house.y1, sy1 = 0.86;
+  const sh = g.range(0.11, 0.13);
+  on(g, sx0, sy0, sx1, sy1);
+  g.roofed(sx0, sy0, 0, sx1 - sx0, sy1 - sy0, sh, { h: g.range(0.14, 0.17), ridge: 'y' });
+  g.windows(sx0, sy0, sx1 - sx0, sy1 - sy0, 0, sh, sh, 0.11, { skip: ['front', 'back', 'left'], w: 0.3, h: 0.32 });
+  const yd = sy0 + (sy1 - sy0) * g.range(0.3, 0.45);
+  g.line([[sx1, yd - 0.022, 0], [sx1, yd - 0.022, 0.085], [sx1, yd + 0.022, 0.085], [sx1, yd + 0.022, 0]], { facing: [1, 0, 0], round: LOOK.round.windows });
+  // the barn across the back, its doors to the yard
+  g.paint = g.int(0, 11);
+  const bx0 = house.x0 - 0.02, bx1 = 1.3, by = 0.9, bd = 0.38;
+  on(g, bx0, by, bx1, by + bd);
+  barn(g, bx0, bx1, by, bd, g.range(0.15, 0.17), g.range(0.19, 0.22), [g.range(0.45, 0.65)], g.chance(0.4) ? { hip: 0.07 } : {});
+  g.paint = paint;
+  // the side wall, the kůlna against it, the front wall with the gate
+  const xr = 1.3;
+  wallY(g, xr, F, by, 1);
+  on(g, xr - 0.14, 0.3, xr - 0.03, 0.72);
+  wooden(g, () => g.roofed(xr - 0.14, 0.3, 0, 0.11, 0.42, 0.08, { h: 0.04, ridge: 'y' }));
+  const ga = g.range(0.3, 0.55), gw = 0.22, ba = ga + gw + g.range(0.12, 0.25);
+  wallX(g, house.x1, ga, F);
+  gate(g, ga, ga + gw, F, 0.11);
+  wallX(g, ga + gw, ba, F);
+  gate(g, ba, ba + 0.06, F, 0.1);
+  wallX(g, ba + 0.06, xr, F);
+  // the yard's tree, the woodpile by the stables
+  on(g, 0.75, 0.4);
+  tree(g, g.range(0.6, 0.85), g.range(0.3, 0.5), 1.1, 'spreading');
+  on(g, sx1 + 0.05, 0.7);
+  woodpile(g, sx1 + 0.05, 0.7, false);
+}
+
+export const statek = {
+  id: 'statek',
+  name: 'Statek',
+  blurb: 'A courtyard farm',
+  category: 'farming',
+  tags: ['farm'],
+  code: 'F',
+  access: 'any', // a footpath will do
+  footprint: [[0, 0], [1, 0], [0, 1], [1, 1]],
+  plot: { props: 'house', boundary: 0, density: 0.3 }, // fences are the player's
+  sim: { destinations: ['residential'] },
+  stats: { jobs: 4 },
+  agents: 1,
+  yards: [],
+  draw(g) {
+    statekYard(g);
+  },
+};
+
+// A stodola (2×1) standing on its own at the edge of the village, as the
+// barns stood behind the farms along the field track: boarded, a tall
+// roof along it, the doors through it (průjezdná, a wagon in at one side
+// and out at the other). Its copies differ a little: longer or shorter,
+// a half-hip or not, the doors off the middle.
+export const stodola = {
+  id: 'stodola',
+  name: 'Stodola',
+  blurb: 'A barn',
+  category: 'farming',
+  tags: ['farm'],
+  code: 'F',
+  access: 'any',
+  footprint: [[0, 0], [1, 0]],
+  plot: { props: 'house', boundary: 0, density: 0.3 },
+  sim: { destinations: ['residential'] },
+  stats: { jobs: 1 },
+  agents: 0,
+  yards: [],
+  draw(g) {
+    const len = g.range(1.1, 1.3), x0 = 0.5 - len / 2, x1 = 0.5 + len / 2, d = g.range(0.4, 0.44), y = -d / 2;
+    const dx = 0.5 + g.pick([-1, 1]) * g.range(0, 0.16);
+    on(g, x0, y, x1, y + d);
+    barn(g, x0, x1, y, d, g.range(0.18, 0.2), g.range(0.24, 0.28), [dx], g.chance(0.5) ? { hip: 0.08 } : {}, true);
+  },
+};
+
 // ----- 1×1 -----
 
 // A smallholding (hospodářství): a cottage with its gable to the street, a
@@ -255,7 +353,7 @@ function openFarm(g, kind, x0, x1, y1) {
 //                range, an open hay barn in the one big yard
 //   four-sided   the farmhouse long, its eaves to the street, the gateway
 //                beside it
-function statek(g, kind, x0, x1, y1) {
+function courtyardFarm(g, kind, x0, x1, y1) {
   if (['one-sided', 'two-sided', 'scattered'].includes(kind)) return openFarm(g, kind, x0, x1, y1);
   const y0 = -0.3, paint = g.paint, ranges = g.int(0, 11), barnPaint = g.int(0, 11);
   const sw = g.range(0.3, 0.36);                      // the stables' depth
@@ -332,7 +430,7 @@ export const farmstead = {
   kinds: ['one-sided', 'two-sided', 'scattered', 'three-sided', 'walled', 'four-sided'],
   draw(g, s) {
     // the courtyard, a field and an orchard beside it
-    statek(g, kindOf(g, s, this.kinds), -0.32, 1.59, 1.36);
+    courtyardFarm(g, kindOf(g, s, this.kinds), -0.32, 1.59, 1.36);
     field(g, ...FARM_FIELD);
     for (const [x, y] of [[1.85, 1.0], [2.1, 0.95], [2.3, 1.2], [1.95, 1.28]]) {
       on(g, x, y);
@@ -352,7 +450,7 @@ export const farmsteadDeep = {
   size: 'Deep',
   footprint: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]],
   draw(g, s) {
-    statek(g, kindOf(g, s, this.kinds), -0.32, 1.32, 2.0);
+    courtyardFarm(g, kindOf(g, s, this.kinds), -0.32, 1.32, 2.0);
     for (const [x, y] of [[-0.1, 2.25], [0.35, 2.2], [0.8, 2.3], [1.15, 2.22]]) {
       on(g, x, y);
       tree(g, x, y, 0.8, 'spreading');

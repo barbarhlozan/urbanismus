@@ -60,7 +60,8 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
   removes them, and ⌘Z brings back what was removed.
 - Not everything needs a road. Homes, shops and offices, services, landmarks and the
   cemetery do fine with just a footpath within a dot and a half: their people walk or
-  cycle, and they face the footpath. Industry, mines, farms and stations still need a road.
+  cycle, and they face the footpath; so do a statek and a stodola. Industry, mines, the big
+  farms and stations still need a road.
   Buildings without a road keep their surroundings (gardens, trees, a plaza) but never get a
   car park or garages.
 - A building nothing reaches (no road, or for those above no footpath either) gets a planner's

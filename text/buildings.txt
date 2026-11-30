@@ -353,6 +353,22 @@ deep_mine.blurb
 
 # ---------- Zemědělství ----------
 
+statek
+  cs: Statek
+  en: Farmstead
+
+statek.blurb
+  cs: Selský dvůr se stájemi a stodolou
+  en: A farmer's courtyard with stables and a barn
+
+stodola
+  cs: Stodola
+  en: Barn
+
+stodola.blurb
+  cs: Bedněná stodola s vraty skrz
+  en: A boarded barn, its doors right through
+
 hospodarstvi
   cs: Farma
   en: Farm
