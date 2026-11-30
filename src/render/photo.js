@@ -1039,7 +1039,7 @@ function vehicles(renderer, cam, seen) {
       add((fx + bx) / 2, (fy + by) / 2, angle, a.bus ? 'bus' : a.engine ?? truckFor(a.id), modelFor(a.id).hand, '', 0.2); // (a fire engine: its own)
       continue;
     }
-    if (a.trip?.mode !== 'drive') continue;
+    if (a.trip?.mode !== 'drive' || a.afoot) continue;
     const [wx, wy] = wobble(a.x, a.y); // on the swaying road, as on the map
     const id = elKeyOf(a);
     const heading = renderer.agentEls.get(id)?.heading ?? 0;
@@ -1181,7 +1181,7 @@ function people(renderer, cam, seen) {
   const out = [];
   for (const a of agents.visible()) {
     const mode = a.trip?.mode;
-    if (a.bus || a.truck || mode === 'drive') continue;
+    if (a.bus || a.truck || (mode === 'drive' && !a.afoot)) continue;
     const [wx, wy] = wobble(a.x, a.y); // on the swaying road, as on the map
     const x = a.x + wx, y = a.y + wy;
     if (!seen(x, y, 0.1) || cam.ahead(x, y) < 0.35) continue;

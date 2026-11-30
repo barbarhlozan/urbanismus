@@ -202,7 +202,7 @@ test('a busy crossroads: everyone gets through, nobody drives through anyone', (
   only(agents, ...cars);
   let worst = Infinity;
   run(agents, 120, () => {
-    const out = cars.filter((a) => a.state === 'out');
+    const out = cars.filter((a) => a.state === 'out' && !a.afoot); // (not those on foot from their car to the door)
     for (let i = 0; i < out.length; i++) {
       for (let j = i + 1; j < out.length; j++) {
         const a = out[i], b = out[j];

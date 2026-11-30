@@ -69,7 +69,7 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
 
   for (const a of agents?.visible?.() ?? []) {
     if (a.bus) add('buses');
-    else if (!a.truck) add(a.trip?.mode === 'drive' ? 'driving' : a.trip?.mode === 'cycle' ? 'cycling' : 'walking');
+    else if (!a.truck) add(a.trip?.mode === 'drive' && !a.afoot ? 'driving' : a.trip?.mode === 'cycle' ? 'cycling' : 'walking');
   }
   v.set('trains', trains?.trains?.size ?? 0);
   v.set('minutes', Math.floor((world.time ?? 0) / 60));

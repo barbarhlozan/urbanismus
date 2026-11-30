@@ -29,7 +29,7 @@ let CAR_MARK = null;
 // What an agent's drawing is kept by: a car by the car (sim/cars.js), so
 // the one that drives into a stall is the one standing there after, and
 // the one driven off again; everyone else by themselves.
-export const elKeyOf = (a) => (a.car != null && a.trip?.mode === 'drive' && !a.truck && !a.bus ? `c${a.car}` : a.id);
+export const elKeyOf = (a) => (a.car != null && a.trip?.mode === 'drive' && !a.afoot && !a.truck && !a.bus ? `c${a.car}` : a.id);
 
 // What renderAgents keeps about one agent, with every field it may get set
 // up front in one order (all undefined until then): read for thousands of
@@ -187,7 +187,7 @@ export class MoverDrawing {
     const close = this.camera.zoom >= VEHICLES.minZoom;
     this.renderParked(now, pop);
     for (const a of this.agents.visible()) {
-      const kind = a.bus ? 'bus' : a.truck ? 'truck' : a.trip.mode === 'drive' ? 'car' : a.trip.mode === 'cycle' ? 'cyclist' : 'walker';
+      const kind = a.bus ? 'bus' : a.truck ? 'truck' : a.afoot ? 'walker' : a.trip.mode === 'drive' ? 'car' : a.trip.mode === 'cycle' ? 'cyclist' : 'walker';
       const id = elKeyOf(a);
       let el = this.agentEls.get(id);
       if (el && el.kind !== kind) {

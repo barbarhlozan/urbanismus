@@ -4,18 +4,18 @@
 # accents don't matter (MIREK is Mirek). Anyone not here speaks a regular voice,
 # a little higher or lower by their name.
 
-Mirek: kid
-Jarka: kid
+Mirek: regular
+Jarka: woman
 Marie: old
 Babička: old
 Wenzlová: old
 Farář: regular -1
-Kubíček: regular -1
+Kubíček: regular
 Hospodský: deep
-Bartoš: deep
-Hudák: deep -1
+Bartoš: regular
+Hudák: deep
 Lukáč: regular
-Pavel: regular
+Pavel: regular -1
 František: regular +1
 Lukáčová: woman
 Jiřina: woman

@@ -62,12 +62,14 @@ test('the car that drives in parks in a stall and is driven home again', () => {
   assert.equal(car.driver, null);
   assert.equal(a.car, null);
 
-  // out again: the same car from home
+  // out again: the same car from home (walked to first, where it stands by the road)
   agents.begin(a, agents.driveRoute(home, shop), shop.id);
+  a.state = 'out';
+  assert.ok(run(agents, () => !a.afoot));
   assert.equal(a.car, car.id);
 });
 
-test('a second car takes the next stall; a full lot sends it into the yard', () => {
+test('a second car takes the next stall; with the lot full, the roadside', () => {
   const { home, shop, agents } = town();
   const cars = [];
   for (let k = 0; k < 3; k++) {
@@ -76,7 +78,42 @@ test('a second car takes the next stall; a full lot sends it into the yard', () 
     cars.push(agents.cars.get(b.car));
   }
   assert.deepEqual(cars.map((c) => c.stall), [0, 1, -1]);
+  assert.deepEqual(cars.map((c) => c.curb), [false, false, true]);
   assert.equal(new Set(cars.map((c) => c.id)).size, 3);
+});
+
+test('with no stall, a car stands at the roadside, a length apart, and drives off from there', () => {
+  const { w, home, shop, agents, a } = town();
+  agents.cars.setSpots(shop, []);
+  agents.begin(a, agents.driveRoute(home, shop), shop.id);
+  a.state = 'out';
+  const car = agents.cars.get(a.car);
+  assert.ok(run(agents, () => a.afoot), 'pulled in');
+  assert.equal(car.state, 'parked');
+  assert.ok(Math.hypot(a.x - car.x, a.y - car.y) < 0.1, 'got out beside it');
+  assert.ok(run(agents, () => a.state === 'away'), 'walked to the shop');
+  assert.equal(car.state, 'parked');
+  assert.equal(car.curb, true);
+  assert.equal(car.at, shop.id);
+  assert.ok(Math.abs(car.y - 5) > 0.08 && Math.abs(car.y - 5) < 0.15, `beside the road, not on its middle (${car.y})`);
+  assert.deepEqual([...agents.cars.parked()].map((c) => c.id), [car.id], 'drawn standing there');
+  // the next one stands behind it, not on it
+  const b = agents.spawn({ id: `${home.id}:1`, home: home.id });
+  agents.begin(b, agents.driveRoute(home, shop), shop.id);
+  const other = agents.cars.get(b.car);
+  assert.ok(other.curb && Math.hypot(other.x - car.x, other.y - car.y) >= CONFIG.sim.curbGap * 0.9);
+  // home again: it sets off from where it stands, and stands by the house
+  const [x, y] = [car.x, car.y];
+  a.timer = 0;
+  assert.ok(run(agents, () => a.state === 'back'));
+  assert.ok(a.afoot && car.state === 'parked', 'walks to it, standing there');
+  assert.ok(run(agents, () => !a.afoot));
+  assert.equal(car.state, 'driving');
+  assert.ok(Math.hypot(a.trip.back.points[0][0] - x, a.trip.back.points[0][1] - y) < 1e-9, 'pulled out from the roadside');
+  assert.ok(run(agents, () => a.state === 'home'), 'drove home');
+  assert.equal(car.at, home.id);
+  assert.equal(car.curb, true);
+  assert.equal(w.cars.size, 2);
 });
 
 test('cars are saved with the town, parked where they stand', () => {

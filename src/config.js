@@ -372,6 +372,11 @@ export const CONFIG = {
     doorPad: 0.45,      // trips start / end at the building's edge, this far from its dot
     doorSlowdown: 0.9,  // cars and bikes ease in / out over this distance from a door…
     doorMinSpeed: 0.2,  // …down to this share of their speed right at the door
+    // A car with no stall where it goes stands at the roadside by it (sim/cars.js):
+    curb: { road: 0.125, street: 0.095, lane: 0.08 }, // its middle this far from the centre…
+    curbGap: 0.22,      // …a car's length and a bit from the next…
+    curbSlots: 4,       // …in one of this many places along the road (none free: into the yard)
+    curbEase: 0.4,      // easing over to the edge and out again along this much of the road
     retryDelay: 9,
     outsideMin: 55,       // seconds spent outside the map…
     outsideMax: 145,      // …at most
@@ -398,7 +403,7 @@ export const CONFIG = {
   //            among the trees a while (village.forest), then home
   activities: {
     resident: { stay: 20, porch: 15, stroll: 25, park: 15, errand: 15, work: 10, leave: 3, garden: 12, forest: 5, sit: 10 },
-    worker: { stay: 60, lunch: 25, delivery: 6, garden: 15 }, // (garden: on a farm only)
+    worker: { stay: 60, lunch: 25, delivery: 3, garden: 15 }, // (garden: on a farm only)
     errands: ['business', 'services'],
     leisure: ['park', 'square', 'heritage', 'cemetery'], // when def.sim.leisure isn't given
   },
@@ -484,36 +489,36 @@ export const CONFIG = {
     transit: 0.75,        // commuters who come by bus / train when a stop is in walking range of work
     outShare: 0.8,        // how strongly a job shortage sends residents out
     interval: 115,        // seconds between commuter arrivals, divided by the missing workers
-    max: 15,              // commuters in the city at once
+    max: 10,              // commuters in the city at once
     shiftMin: 70,         // seconds a commuter stays at work…
     shiftMax: 170,        // …at most
   },
 
   visitors: {
-    interval: 60,         // seconds between arrivals through one exit, in a full-size city
+    interval: 100,        // seconds between arrivals through one exit, in a full-size city
     fullCity: 40,         // buildings for the full arrival rate (fewer = rarer visitors)
-    max: 12,              // visitors in the city at once
+    max: 6,               // visitors in the city at once
     destinations: ['business', 'industrial', 'park', 'square', 'services', 'heritage'],
     dwellMin: 11,
     dwellMax: 43,
   },
 
-  // Trucks: one long body. Industrial buildings keep some (def.trucks, default 1)
-  // that mostly carry goods off the map through a road exit and come back,
-  // otherwise make service runs to businesses or other industry. Delivery
-  // trucks also come in from outside to businesses and industry.
+  // Trucks: one long body. Industry and the big farms keep some (def.trucks,
+  // default 1) that mostly carry goods off the map through a road exit and
+  // come back, otherwise run to other industry or a big farm. Delivery trucks
+  // also come in from outside to those – never to a shop or a pub.
   trucks: {
-    homes: ['industrial', 'farm'],  // structure ids / tags that keep trucks
-    exportShare: 0.6,               // trips that leave the map (needs a road exit)
-    destinations: ['business', 'business', 'industrial'], // service runs, picked at random
+    homes: ['industrial', 'jzd', 'state-farm'],         // structure ids / tags that keep trucks
+    exportShare: 0.6,                                    // trips that leave the map (needs a road exit)
+    destinations: ['industrial', 'jzd', 'state-farm'],   // where runs and deliveries go
     speed: 0.75,                    // share of a car's speed
     dwellMin: 14,                   // seconds loading / unloading
     dwellMax: 34,
     firstTrip: 70,                  // new trucks set off within this many seconds
     outsideMin: 70,                 // seconds away on an export run…
     outsideMax: 170,                // …at most
-    deliveryInterval: 85,           // seconds between delivery trucks from outside, full-size city
-    deliveryMax: 4,                 // delivery trucks in the city at once
+    deliveryInterval: 160,          // seconds between delivery trucks from outside, full-size city
+    deliveryMax: 2,                 // delivery trucks in the city at once
     trailer: 0.34,                  // grid steps from the truck's front to its back (a Škoda 706 RT, 8.2 m)
   },
 

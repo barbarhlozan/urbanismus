@@ -325,24 +325,45 @@ export class AgentSystem {
         // falls through
         case 'back': {
           const leg = a.state === 'out' ? a.trip.out : a.trip.back;
+          if (a.stride) { // on foot to the car standing at the roadside, or from it
+            if (!this.strideOn(a, dt)) break;
+            if (!a.stride.atEnd) {
+              this.beginLeg(a, leg, true);
+              break;
+            }
+            a.stride = null;
+            a.afoot = false;
+            this.legDone(a, id);
+            break;
+          }
           if (a.chat && !this.chatting(a, leg, dt)) break; // stopped for a word (meet)
           const step = this.speedOf(a.trip.mode) * paceAt(leg, a.s) * a.followK * this.doorEase(a, leg) * (a.engine ? this.config.fire.engineSpeed : a.truck ? this.config.trucks.speed : 1) * dt;
           a.s = Math.min(a.s + Math.min(step, a.room), Math.max(a.s, this.crossingStop(a, leg)));
           [a.x, a.y] = pointAt(leg, a.s);
           if (a.truck) [a.tx, a.ty] = backPoint(leg, a.s, this.config.trucks.trailer);
           if (a.s < leg.total) break;
-          if (a.car != null) this.carArrives(a, leg);
-          const arrived = a.trip.mode === 'stroll' && !a.trip.dest || a.trip.outside || this.world.structures.has(a.trip.dest);
-          if (a.state === 'out' && arrived) this.arrive(a);
-          else if (a.trip.transit?.inbound && this.world.structures.has(a.trip.transit.work)) { // off the bus, at work
-            a.state = 'away';
-            a.timer = this.dwell(a.trip);
-          } else if (a.visitor) this.agents.delete(id); // left the map (or lost its destination)
-          else this.arriveHome(a);
+          const car = this.cars.get(a.car);
+          if (car) this.carArrives(a, leg);
+          if (leg.walk && car?.curb && car.state === 'parked') {
+            this.startStride(a, this.besideCar(car, leg.walk), leg.walk, true);
+            break;
+          }
+          this.legDone(a, id);
           break;
         }
       }
     }
+  }
+
+  // At the end of a leg (and of the walk from the car after it): there.
+  legDone(a, id) {
+    const arrived = a.trip.mode === 'stroll' && !a.trip.dest || a.trip.outside || this.world.structures.has(a.trip.dest);
+    if (a.state === 'out' && arrived) this.arrive(a);
+    else if (a.trip.transit?.inbound && this.world.structures.has(a.trip.transit.work)) { // off the bus, at work
+      a.state = 'away';
+      a.timer = this.dwell(a.trip);
+    } else if (a.visitor) this.agents.delete(id); // left the map (or lost its destination)
+    else this.arriveHome(a);
   }
 
   // The hour now (the sun's clock; where the Debug panel holds it) and

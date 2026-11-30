@@ -253,7 +253,7 @@ export class LightDrawing {
       if (pts.some(([sx, sy]) => this.pen.onScreen(sx, sy))) out.push(pts);
     };
     for (const a of this.agents.visible()) {
-      if (!(a.bus || a.truck || a.trip?.mode === 'drive')) continue;
+      if (!(a.bus || a.truck || a.trip?.mode === 'drive') || a.afoot) continue;
       let dx, dy;
       if (a.bus || a.truck) {
         const l = Math.hypot(a.x - a.tx, a.y - a.ty);

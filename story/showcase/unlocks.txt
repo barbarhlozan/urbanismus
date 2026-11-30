@@ -14,5 +14,5 @@ lock controls
 lock vehicles
 
 # before dawn, with the morning mist; the first talk turns it to seven
-hour 5:30 hold
-weather mist hold
+hour 7:30 hold
+weather fair hold

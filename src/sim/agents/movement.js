@@ -87,7 +87,7 @@ export class AgentMovement {
     for (const a of this.agents.values()) {
       if (a.state !== 'out' && a.state !== 'back') continue;
       const mode = a.trip.mode;
-      if (mode !== 'drive' && mode !== 'cycle') continue;
+      if ((mode !== 'drive' && mode !== 'cycle') || a.afoot) continue;
       const leg = a.state === 'out' ? a.trip.out : a.trip.back;
       const [x0, y0] = pointAt(leg, a.s - 0.03), [x1, y1] = pointAt(leg, a.s + 0.03);
       const l = Math.hypot(x1 - x0, y1 - y0);
@@ -452,13 +452,19 @@ export class AgentMovement {
     return l > pad ? [x + (dx / l) * pad, y + (dy / l) * pad] : to;
   }
 
-  beginLeg(a, leg) {
+  // `walked`: already at the car (see stride).
+  beginLeg(a, leg, walked = false) {
     if (a.chat) { // (a fire took them from a chat: meet)
       a.chat.group.people.splice(a.chat.group.people.indexOf(a), 1);
       a.chat = null;
     }
-    if (a.trip?.mode === 'drive' && !a.truck && !a.bus && !a.engine) leg = this.carLeg(a, leg);
-    else if (a.car != null) this.cars.release(a); // (on foot now: the car stays where it is)
+    a.stride = null;
+    a.afoot = false;
+    if (a.trip?.mode === 'drive' && !a.truck && !a.bus && !a.engine) {
+      const c = !walked && leg.doorStart && this.cars.atCurb(a, this.carFrom(a, leg));
+      if (c) return this.startStride(a, leg.points[0], this.besideCar(c, leg.points[0]), false);
+      leg = this.carLeg(a, leg);
+    } else if (a.car != null) this.cars.release(a); // (on foot now: the car stays where it is)
     a.s = 0;
     a.followK = 1;
     a.room = Infinity;
@@ -467,22 +473,144 @@ export class AgentMovement {
   }
 
   // A drive's leg setting off: the car taken where it starts (sim/cars.js)
-  // and bound for where it ends, the leg made to start in the stall it
-  // stands in and end in a free one there, if either has one. Returns the
-  // leg to follow (put in the trip in place of `leg`).
+  // and bound for where it ends. The leg is made to start where the car
+  // stands (a stall, or the roadside) and to end in a free stall there, or
+  // else pulled in to the roadside by the building. Returns the leg to
+  // follow (put in the trip in place of `leg`).
   carLeg(a, leg) {
     const { trip } = a;
     const slot = trip.out === leg ? 'out' : trip.back === leg ? 'back' : null;
     if (!slot) return leg;
-    const [startId, endId] = slot === 'out' ? [a.home, trip.dest] : [trip.dest, a.home];
-    const from = leg.doorStart ? this.world.structures.get(startId) ?? null : null;
-    const { stall } = this.cars.take(a, from);
+    const endId = slot === 'out' ? trip.dest : a.home;
+    const from = this.carFrom(a, leg);
+    const door = leg.points[leg.points.length - 1];
+    const { stall, curb } = this.cars.take(a, from);
     const end = this.cars.bound(a, leg.doorEnd ? endId : null);
-    if (!(stall && leg.doorStart) && !(end && leg.doorEnd)) return leg;
-    const pts = leg.points.slice();
-    if (stall && leg.doorStart) pts[0] = [stall[0], stall[1]];
-    if (end && leg.doorEnd) pts[pts.length - 1] = [end[0], end[1]];
-    return (trip[slot] = this.leg(pts, leg.doorStart, leg.doorEnd, true));
+    let pts = leg.points;
+    if (leg.doorStart && stall) pts = [[stall[0], stall[1]], ...pts.slice(1)];
+    else if (leg.doorStart && curb) pts = this.pullOut(pts, curb);
+    if (leg.doorEnd && end) pts = [...pts.slice(0, -1), [end[0], end[1]]];
+    else if (leg.doorEnd && this.world.structures.has(endId)) {
+      const park = this.pullOver(pts, a.car);
+      if (park) {
+        pts = park.pts;
+        this.cars.toCurb(a, park.spot);
+      }
+    }
+    if (pts === leg.points) return leg;
+    const made = this.leg(pts, leg.doorStart, leg.doorEnd, true);
+    if (pts[pts.length - 1] !== door && !(end && leg.doorEnd)) made.walk = door; // (at the roadside: on foot to the door)
+    return (trip[slot] = made);
+  }
+
+  // The building a drive's leg sets off from at its door, or null.
+  carFrom(a, leg) {
+    const { trip } = a;
+    if (!leg.doorStart || (trip.out !== leg && trip.back !== leg)) return null;
+    return this.world.structures.get(trip.out === leg ? a.home : trip.dest) ?? null;
+  }
+
+  // ----- on foot between the door and a car at the roadside -----
+
+  // Where one gets in or out of car c: beside it, on the side nearer `to`.
+  besideCar(c, [tx, ty]) {
+    const nx = -Math.sin(c.angle) * 0.075, ny = Math.cos(c.angle) * 0.075;
+    const near = (tx - c.x - nx) ** 2 + (ty - c.y - ny) ** 2 < (tx - c.x + nx) ** 2 + (ty - c.y + ny) ** 2;
+    return near ? [c.x + nx, c.y + ny] : [c.x - nx, c.y - ny];
+  }
+
+  // A walk from `from` to `to` (a.afoot, drawn as one on foot), in the middle
+  // of a drive's leg: to the car before it (atEnd false) or from the car to
+  // the door after it (atEnd true).
+  startStride(a, from, to, atEnd) {
+    a.stride = { line: measurePolyline([from, to]), s: 0, atEnd };
+    a.afoot = true;
+    [a.x, a.y] = from;
+    [a.tx, a.ty] = from;
+    return true;
+  }
+
+  // On with the walk; true once there.
+  strideOn(a, dt) {
+    const w = a.stride;
+    w.s = Math.min(w.line.total, w.s + this.config.sim.walkSpeed * dt);
+    [a.x, a.y] = pointAt(w.line, w.s);
+    return w.s >= w.line.total;
+  }
+
+  // How far right of a way's centre a car stands at the roadside at p.
+  curbOffset(p) {
+    const where = this.roadway()(p);
+    return this.config.sim.curb[where === 'lane' ? 'lane' : where === 'street' ? 'street' : 'road'];
+  }
+
+  // A drive's leg ending at a door, made to end at the roadside instead:
+  // the turn into the door left out, the car easing over to the edge where
+  // the road passes the building – or a car's length back, and back again,
+  // where another stands there. { pts, spot: [x, y, angle] }, or null with
+  // no room (or no road to speak of).
+  pullOver(pts, self) {
+    const road = measurePolyline(pts.slice(0, -1));
+    const { curbGap, curbSlots, curbEase } = this.config.sim;
+    for (let k = 0; k < curbSlots; k++) {
+      const at = road.total - k * curbGap;
+      const ease = Math.min(curbEase, at - 0.05);
+      if (ease < curbEase / 2) return null;
+      const [x0, y0] = pointAt(road, at - 0.04), [x1, y1] = pointAt(road, at);
+      const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const [ux, uy] = [(x1 - x0) / l, (y1 - y0) / l];
+      // (the leg already keeps right of the centre: out by the rest)
+      const out = this.curbOffset([x1, y1]) - this.config.sim.laneOffset;
+      const spot = [x1 - uy * out, y1 + ux * out, Math.atan2(uy, ux)];
+      if (!this.cars.curbFree(spot[0], spot[1], curbGap * 0.9, self)) continue;
+      const kept = [];
+      for (let i = 0; i < road.points.length && road.cum[i] < at - ease; i++) kept.push(road.points[i]);
+      for (let j = 0; j <= 6; j++) {
+        const t = j / 6, s = at - ease * (1 - t), e = t * t * (3 - 2 * t);
+        const [px, py] = pointAt(road, s);
+        kept.push([px - uy * out * e, py + ux * out * e]);
+      }
+      return { pts: kept, spot };
+    }
+    return null;
+  }
+
+  // A drive's leg starting at a door, made to start from the roadside where
+  // the car stands ([x, y, angle]): it eases back out onto the road, or, if
+  // the way goes back the way it faces, pulls forward and turns round.
+  pullOut(pts, [cx, cy, angle]) {
+    const road = measurePolyline(pts.slice(1));
+    if (road.total < 0.3) return pts;
+    const { curbEase } = this.config.sim;
+    // where on the road it stands beside (looked for near the start)
+    let s0 = 0, best = Infinity;
+    for (let s = 0; s <= Math.min(road.total, 2); s += 0.02) {
+      const [x, y] = pointAt(road, s);
+      const d = (x - cx) ** 2 + (y - cy) ** 2;
+      if (d < best) [best, s0] = [d, s];
+    }
+    const [hx, hy] = [Math.cos(angle), Math.sin(angle)];
+    const [x0, y0] = pointAt(road, s0), [x1, y1] = pointAt(road, Math.min(road.total, s0 + 0.04));
+    const out = [[cx, cy]];
+    if ((x1 - x0) * hx + (y1 - y0) * hy >= 0) { // the way it faces
+      const [dx, dy] = [cx - x0, cy - y0];
+      for (let j = 1; j <= 6; j++) {
+        const t = j / 6, e = 1 - t * t * (3 - 2 * t);
+        const [px, py] = pointAt(road, s0 + curbEase * t);
+        out.push([px + dx * e, py + dy * e]);
+      }
+      for (let i = 0; i < road.points.length; i++) if (road.cum[i] > s0 + curbEase) out.push(road.points[i]);
+      return out;
+    }
+    // the other way: forward, across, and back along the road past where it stood
+    const [rx, ry] = road.points[0], [qx, qy] = pointAt(road, Math.min(road.total, 0.05));
+    const ql = Math.hypot(qx - rx, qy - ry) || 1;
+    const back = (s) => (s >= 0 ? pointAt(road, s) : [rx + ((qx - rx) / ql) * s, ry + ((qy - ry) / ql) * s]);
+    const turn = back(s0 - 0.3);
+    const ahead = [cx + hx * 0.16 + (turn[0] - cx) * 0.3, cy + hy * 0.16 + (turn[1] - cy) * 0.3];
+    out.push(ahead, [(ahead[0] + turn[0]) / 2 + hx * 0.1, (ahead[1] + turn[1]) / 2 + hy * 0.1], turn, back(s0 - 0.15));
+    for (let i = 0; i < road.points.length; i++) if (road.cum[i] > s0 - 0.15 + 0.02) out.push(road.points[i]);
+    return out;
   }
 
   // At the end of a drive's leg: the car parked there (kept by its driver
