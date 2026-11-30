@@ -142,53 +142,129 @@ function barnDoor(g, x, y, w, h) {
 
 // ----- The statek and the stodola (drawn as the reviewed houses are) -----
 
-// A statek (2×2): a three-sided courtyard farm as in the South Bohemian
-// villages. At the street corner the farmhouse with its gable to the street
-// (the same house as the village house's farmstead, residential.js), the
-// stables behind it in one line, lower; the barn across the back of the
-// yard with its doors to it; down the other side a stone wall with a kůlna
-// against it, and the front wall with the plank gate (vrata) and the small
-// door (branka) – the walls as the village houses' courts have (courts.js).
-// A big tree in the yard. One farm, its copies a little different: the
-// roofs' paint, a half-hip on the barn or not, the stables a step lower,
-// the gate further along. Local x and y from about -0.4 to 1.4, front -y.
+// A boundary of the statek's yard along x (on the line y, from xa to xb) or
+// along y (at x, from ya to yb): a stone wall as the courts' (courts.js), or
+// a plank fence (plaňkový plot), boards close side by side on two rails.
+function boundaryX(g, planks, xa, xb, y) {
+  if (xb - xa < 0.005) return;
+  if (!planks) return wallX(g, xa, xb, y);
+  for (const p of steps(g, xa, xb, (u0, u1) => [[u0, y], [u1, y + 0.012]])) {
+    g.level = p.level;
+    g.box(p[0], y, 0, p[1] - p[0], 0.012, 0.075);
+    g.detailed(1, () => {
+      for (let x = p[0] + 0.02; x < p[1] - 0.005; x += 0.02) g.line([[x, y, 0.006], [x, y, 0.07]], { facing: FRONT });
+    });
+  }
+}
+
+function boundaryY(g, planks, x, ya, yb) {
+  if (yb - ya < 0.005) return;
+  if (!planks) return wallY(g, x, ya, yb, 1);
+  for (const p of steps(g, ya, yb, (u0, u1) => [[x - 0.012, u0], [x, u1]])) {
+    g.level = p.level;
+    g.box(x - 0.012, p[0], 0, 0.012, p[1] - p[0], 0.075);
+    g.detailed(1, () => {
+      for (let y = p[0] + 0.02; y < p[1] - 0.005; y += 0.02) g.line([[x, y, 0.006], [x, y, 0.07]], { facing: [1, 0, 0] });
+    });
+  }
+}
+
+// A statek (2×2): a courtyard farm as in the South Bohemian villages. At
+// the street corner the farmhouse with its gable to the street (the same
+// house as the village house's farmstead, residential.js), the stables
+// behind it in one line, lower; the barn, its doors to the yard; the front
+// closed by a wall or a plank fence with the vrata and the branka in it.
+// One farm, its copies a little different (seeded):
+//   the barn  across the whole back, meeting the stables; across the back
+//             but apart from them, a way through to the garden behind; or
+//             down the far side, the back closed by a wall
+//   the yard  a stone wall round it or a plank fence; a kůlna against the
+//             side, or against the back; a big tree, two fruit trees, or a
+//             tree and a bed dug in rows
+//   the roofs their paint, a half-hip on the barn or not, the stables a
+//             step lower, and the gate further along
+// Local x and y from about -0.4 to 1.4, front -y.
 function statekYard(g) {
-  const paint = g.paint, F = -0.32; // the street front
+  const paint = g.paint, F = -0.32, B = 1.28, xr = 1.3; // the street front, the back, the far side
+  const layout = g.pick(['back', 'back', 'apart', 'side']), planks = g.chance(0.35);
   // the farmhouse, its door to the yard (+x)
   on(g, -0.28, F, 0.04, F + 0.48);
   farmhouseOfHouse(g, -0.12, F, 1);
   const house = g.body;
   // the stables behind it, a step lower, small windows to the yard
   g.paint = g.chance(0.6) ? paint : g.int(0, 11);
-  const sx0 = house.x0 + 0.01, sx1 = house.x1 - 0.01, sy0 = house.y1, sy1 = 0.86;
+  const sx0 = house.x0 + 0.01, sx1 = house.x1 - 0.01, sy0 = house.y1;
+  const sy1 = layout === 'back' ? 0.86 : layout === 'apart' ? g.range(0.8, 1.0) : B;
   const sh = g.range(0.11, 0.13);
   on(g, sx0, sy0, sx1, sy1);
   g.roofed(sx0, sy0, 0, sx1 - sx0, sy1 - sy0, sh, { h: g.range(0.14, 0.17), ridge: 'y' });
   g.windows(sx0, sy0, sx1 - sx0, sy1 - sy0, 0, sh, sh, 0.11, { skip: ['front', 'back', 'left'], w: 0.3, h: 0.32 });
-  const yd = sy0 + (sy1 - sy0) * g.range(0.3, 0.45);
+  const yd = sy0 + Math.min(0.4, (sy1 - sy0) * g.range(0.3, 0.45));
   g.line([[sx1, yd - 0.022, 0], [sx1, yd - 0.022, 0.085], [sx1, yd + 0.022, 0.085], [sx1, yd + 0.022, 0]], { facing: [1, 0, 0], round: LOOK.round.windows });
-  // the barn across the back, its doors to the yard
+  // the barn, its doors to the yard
   g.paint = g.int(0, 11);
-  const bx0 = house.x0 - 0.02, bx1 = 1.3, by = 0.9, bd = 0.38;
-  on(g, bx0, by, bx1, by + bd);
-  barn(g, bx0, bx1, by, bd, g.range(0.15, 0.17), g.range(0.19, 0.22), [g.range(0.45, 0.65)], g.chance(0.4) ? { hip: 0.07 } : {});
-  g.paint = paint;
-  // the side wall, the kůlna against it, the front wall with the gate
-  const xr = 1.3;
-  wallY(g, xr, F, by, 1);
-  on(g, xr - 0.14, 0.3, xr - 0.03, 0.72);
-  wooden(g, () => g.roofed(xr - 0.14, 0.3, 0, 0.11, 0.42, 0.08, { h: 0.04, ridge: 'y' }));
-  const ga = g.range(0.3, 0.55), gw = 0.22, ba = ga + gw + g.range(0.12, 0.25);
-  wallX(g, house.x1, ga, F);
+  const bh = g.range(0.15, 0.17), br = g.range(0.19, 0.22), hip = g.chance(0.4) ? { hip: 0.07 } : {};
+  let side = F; // where the side wall ends at the back
+  if (layout === 'side') {
+    // down the far side, its ridge along y, the doors on its yard side
+    const bw = 0.38, x0 = xr - bw, y0 = g.range(0.0, 0.2), dy = g.range(y0 + 0.3, B - 0.3), dw = 0.18, dh = 0.14;
+    on(g, x0, y0, xr, B);
+    g.roofed(x0, y0, 0, bw, B - y0, bh, { h: br, ridge: 'y', ...hip });
+    const line = (pts) => g.line(pts, { facing: [-1, 0, 0] });
+    line([[x0, dy - dw / 2, 0], [x0, dy - dw / 2, dh], [x0, dy + dw / 2, dh], [x0, dy + dw / 2, 0]]);
+    line([[x0, dy, 0], [x0, dy, dh]]);
+    g.detailed(1, () => {
+      for (let y = y0 + 0.04; y < B - 0.02; y += 0.04) if (Math.abs(y - dy) > dw / 2 + 0.01) line([[x0, y, 0.01], [x0, y, bh - 0.01]]);
+    });
+    g.paint = paint;
+    boundaryY(g, planks, xr, F, y0);
+    boundaryX(g, planks, sx1, x0, B - 0.012); // the back, between the stables and the barn
+    on(g, 0.35, B - 0.12, 0.75, B - 0.01);
+    wooden(g, () => g.roofed(0.35, B - 0.13, 0, 0.4, 0.11, 0.08, { h: 0.04 }));
+  } else {
+    // across the back: from the stables' corner, or apart from them
+    const bx0 = layout === 'back' ? house.x0 - 0.02 : sx1 + g.range(0.12, 0.2), by = 0.9, bd = B - 0.9;
+    on(g, bx0, by, xr, B);
+    barn(g, bx0, xr, by, bd, bh, br, [(bx0 + xr) / 2 + g.range(-0.12, 0.12)], hip);
+    g.paint = paint;
+    side = by;
+    boundaryY(g, planks, xr, F, by);
+    if (g.chance(0.6)) {
+      on(g, xr - 0.14, 0.25, xr - 0.03, 0.67);
+      wooden(g, () => g.roofed(xr - 0.14, 0.25, 0, 0.11, 0.42, 0.08, { h: 0.04, ridge: 'y' }));
+    }
+  }
+  // the front with the vrata and the branka
+  const reach = layout === 'side' ? xr - 0.38 : xr;
+  const ga = g.range(0.3, Math.min(0.55, reach - 0.6)), gw = 0.22, ba = ga + gw + g.range(0.12, 0.25);
+  const front = (xa, xb) => (planks ? boundaryX(g, true, xa, xb, F) : wallX(g, xa, xb, F));
+  front(house.x1, ga);
   gate(g, ga, ga + gw, F, 0.11);
-  wallX(g, ga + gw, ba, F);
+  front(ga + gw, ba);
   gate(g, ba, ba + 0.06, F, 0.1);
-  wallX(g, ba + 0.06, xr, F);
-  // the yard's tree, the woodpile by the stables
-  on(g, 0.75, 0.4);
-  tree(g, g.range(0.6, 0.85), g.range(0.3, 0.5), 1.1, 'spreading');
-  on(g, sx1 + 0.05, 0.7);
-  woodpile(g, sx1 + 0.05, 0.7, false);
+  front(ba + 0.06, xr);
+  // the yard: a big tree, two fruit trees, or a tree and a bed in rows
+  const yx = (sx1 + reach) / 2, yy = (F + (layout === 'side' ? B : side)) / 2;
+  const yard = g.pick(['tree', 'fruit', 'bed']);
+  if (yard === 'fruit') {
+    for (const [x, y] of [[yx - 0.18, yy - 0.05], [yx + 0.12, yy + 0.12]]) {
+      on(g, x, y);
+      tree(g, x, y, 0.8, 'spreading');
+    }
+  } else {
+    const tx = yx + g.range(-0.1, 0.1), ty = yy + g.range(-0.1, 0.05);
+    on(g, tx, ty);
+    tree(g, tx, ty, yard === 'tree' ? 1.1 : 0.9, 'spreading');
+    if (yard === 'bed') {
+      const x0 = sx1 + 0.08, x1 = x0 + 0.26, y1 = (layout === 'side' ? B : side) - 0.08, y0 = y1 - 0.3;
+      g.groundPoly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { lod: 1 });
+      for (let x = x0 + 0.05; x < x1 - 0.025; x += 0.05) g.groundLine([[x, y0 + 0.025], [x, y1 - 0.025]], { dash: '3 2', lod: 2 });
+    }
+  }
+  if (yard !== 'bed') {
+    on(g, sx1 + 0.05, sy0 + 0.45);
+    woodpile(g, sx1 + 0.05, sy0 + 0.45, false);
+  }
 }
 
 export const statek = {
