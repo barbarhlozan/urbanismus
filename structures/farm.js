@@ -6,7 +6,7 @@
 // Local area covers x from about -0.4 to 2.4 and y from -0.4 to 1.4 (three
 // dots wide, two deep), front on -y.
 
-import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile, trailer, fence, chimney, lorry } from './kit.js';
+import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile, fence, chimney } from './kit.js';
 import { LOOK } from '../src/render/painter.js';
 import { steps, wallX, wallY, gate } from './courts.js';
 import { farmstead as farmhouseOfHouse, barn } from './residential.js';
@@ -537,8 +537,7 @@ export const farmsteadDeep = {
 // The JZD (3×2) as it stood at the edge of a village in the 60s and 70s:
 // one long kravín across the back, low and plastered, a row of small
 // windows down its sides and a ventilation lantern along its ridge; the
-// concrete silage towers beside it; an open machine shed (kolna); the
-// lorry parked in the yard, a trailer;
+// concrete silage towers beside it; an open machine shed (kolna);
 // at the front by the way in the little office (kancelář), and a wire
 // fence on concrete posts along the road. Its copies differ a little: the
 // kravín half-hipped or not, its lantern, two silos or three, where the
@@ -597,16 +596,11 @@ export const jzd = {
       on(g, x, 1.1);
       silageTower(g, x, 1.1, 0.085, g.range(0.46, 0.54));
     }
-    // the machine shed, the lorry in the yard before it, a trailer
+    // the machine shed
     g.paint = g.int(0, 11);
     const mx0 = g.range(1.25, 1.4), mx1 = 2.3, my = g.range(0.05, 0.15), md = 0.34;
     machineShed(g, mx0, mx1, my, md, 0.11);
     g.paint = paint;
-    const lx = g.range(0.7, 0.95), ly = g.range(0.1, 0.3);
-    on(g, lx - 0.17, ly - 0.06, lx + 0.17, ly + 0.06);
-    lorry(g, lx, ly, true);
-    on(g, 0.35, 0.5);
-    trailer(g, g.range(0.25, 0.45), 0.5, true);
     // the office by the way in, hipped, a door to the road
     g.paint = g.int(0, 11);
     const ox0 = g.pick([-0.3, 0.0]), ow = 0.42, od = 0.28, oh = 0.14;
