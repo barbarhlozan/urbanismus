@@ -46,3 +46,35 @@ test('no birds come when there are none (night), more often the more there are',
   }
   assert.ok(many.seq > few.seq);
 });
+
+test('birds live in the trees, as many as there are trees for, and hop between them', () => {
+  const world = flatWorld(24, 16);
+  for (let i = 0; i < 20; i++) world.addFeature('tree', world.grid.index(2 + (i % 10) * 2, 4 + Math.floor(i / 10) * 3));
+  const trees = [...world.features.values()].filter((f) => f.type === 'tree').length;
+  assert.ok(trees >= 10);
+  const birds = new BirdSystem(world, quiet);
+  birds.update(0.1);
+  const living = birds.parties.reduce((n, p) => n + p.size, 0);
+  assert.equal(living, Math.round(Math.min(CONFIG.birds.trees.most, trees * CONFIG.birds.trees.per)));
+  assert.equal(birds.visible().length, 0, 'unseen while they sit');
+  assert.ok(birds.rouse() > 0);
+  let seen = 0, landed = false;
+  for (let t = 0; t < 20; t += 0.1) {
+    birds.update(0.1);
+    seen = Math.max(seen, birds.visible().length);
+    for (const b of birds.visible()) assert.ok(b.z > 0 && b.z < 1.5);
+    if (t > 1 && birds.parties.every((p) => !p.hop)) landed = true;
+  }
+  assert.ok(seen > 0, 'seen flying');
+  assert.ok(landed, 'all sat again');
+});
+
+test('with no birds about (night, rain) those in the trees go quiet', () => {
+  const world = flatWorld(24, 16);
+  for (let i = 0; i < 10; i++) world.addFeature('tree', world.grid.index(2 + i * 2, 5));
+  const birds = new BirdSystem(world, quiet);
+  birds.update(0.1, 1);
+  assert.ok(birds.parties.length > 0);
+  birds.update(0.1, 0);
+  assert.equal(birds.parties.length, 0);
+});

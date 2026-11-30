@@ -17,6 +17,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
   const SPAWN = {
     deer: () => deer.launch(),
     birds: () => birds?.launch().length,
+    treeBirds: () => birds?.rouse(),
     boats: () => boats.launch(),
     train: () => trains.spawn(),
     visitor: () => agents.spawnVisitor(),

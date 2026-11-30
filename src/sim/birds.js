@@ -11,9 +11,20 @@
 // neighbours (keeping apart, flying the way they fly, keeping together),
 // so a flock can be added there without the drawing knowing.
 //
+// And birds living in the trees (the town's and the forests'): a few
+// together in a crown, unseen while they sit, then off together to another
+// tree near by – up out of the crown, a short bounding hop a little over
+// the tops, and down into the next one. The more trees, the more of them;
+// as many as the weather and the hour have birds (none fly at night: they
+// sit). They are birds as the others are – a position and a velocity each,
+// flown by fly() – so a flock's rules would reach them too.
+//
 // The renderer reads birds.visible() -> { id, x, y, z, vx, vy, flap, k }:
 // `z` how high above the ground, `flap` the wings' beat (radians: its sine
 // how far up the wings are, 0 held level in a glide), `k` how far in over the map (0 out beyond its edge, 1 in).
+
+// (cells of the map the trees are kept in, grid steps)
+const TREE_CELL = 4;
 
 export class BirdSystem {
   constructor(world, config) {
@@ -22,6 +33,9 @@ export class BirdSystem {
     this.birds = new Map();
     this.seq = 0;
     this.timer = this.config.first;
+    this.parties = [];   // living in the trees: { tree, birds, wait, hop }
+    this.trees = null;   // the trees, and in cells of the map (treeIndex)
+    for (const e of ['feature:added', 'feature:removed']) world.events?.on?.(e, () => (this.trees = null));
   }
 
   get count() {
@@ -30,6 +44,7 @@ export class BirdSystem {
 
   update(dt, amount = 1) {
     if (!dt) return;
+    this.updateTrees(dt, amount);
     for (const [id, b] of this.birds) {
       this.steer(b, dt);
       this.fly(b, dt);
@@ -125,10 +140,149 @@ export class BirdSystem {
     return made;
   }
 
+  // The trees as points, and by cells of the map for finding those near.
+  treeIndex() {
+    if (this.trees) return this.trees;
+    const all = [], cells = new Map(), C = TREE_CELL;
+    for (const f of this.world.features?.values() ?? []) {
+      if (f.type !== 'tree' || f.x == null) continue;
+      const t = { x: f.x, y: f.y };
+      all.push(t);
+      const key = `${Math.floor(t.x / C)},${Math.floor(t.y / C)}`;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(t);
+    }
+    return (this.trees = { all, cells });
+  }
+
+  // A tree from `r0` to `r1` away from `t`, at random (null: none).
+  treeNear(t, r0, r1) {
+    const { cells } = this.treeIndex(), C = TREE_CELL;
+    const near = [];
+    for (let cx = Math.floor((t.x - r1) / C); cx <= Math.floor((t.x + r1) / C); cx++) {
+      for (let cy = Math.floor((t.y - r1) / C); cy <= Math.floor((t.y + r1) / C); cy++) {
+        for (const u of cells.get(`${cx},${cy}`) ?? []) {
+          const d = Math.hypot(u.x - t.x, u.y - t.y);
+          if (d >= r0 && d <= r1) near.push(u);
+        }
+      }
+    }
+    return near.length ? near[Math.floor(Math.random() * near.length)] : null;
+  }
+
+  // As many living in the trees as there are trees for (and birds now):
+  // new ones settle in a tree unseen, and with fewer birds those sitting go
+  // quiet (gone, never mid-flight). Those sitting wait their time, then hop.
+  updateTrees(dt, amount) {
+    const c = this.config.trees;
+    if (!c) return;
+    const want = Math.round(Math.min(c.most, this.treeIndex().all.length * c.per) * Math.max(0, amount));
+    let have = this.parties.reduce((n, p) => n + p.size, 0);
+    while (have < want && this.treeIndex().all.length) {
+      const p = this.settle(want - have);
+      have += p.size;
+    }
+    for (let i = this.parties.length - 1; i >= 0 && have > want; i--) {
+      const p = this.parties[i];
+      if (p.hop) continue;
+      this.parties.splice(i, 1);
+      have -= p.size;
+    }
+    for (const p of this.parties) {
+      if (p.hop) this.hopOn(p, dt);
+      else if ((p.wait -= dt * (amount > 0 ? 1 : 0)) <= 0) this.takeOff(p);
+    }
+  }
+
+  // A few birds settled in a tree at random, sitting for a while.
+  settle(most = Infinity) {
+    const c = this.config.trees;
+    const { all } = this.treeIndex();
+    const tree = all[Math.floor(Math.random() * all.length)];
+    const size = Math.min(most, c.party[0] + Math.floor(Math.random() ** 1.5 * (c.party[1] - c.party[0] + 1)));
+    const p = { tree, size, wait: c.perch[0] + Math.random() * (c.perch[1] - c.perch[0]), hop: null };
+    this.parties.push(p);
+    return p;
+  }
+
+  // Off to a tree near by, all of them, each a little apart and behind;
+  // none near enough: they sit on.
+  takeOff(p) {
+    const c = this.config.trees;
+    const to = this.treeNear(p.tree, c.hop[0], c.hop[1]);
+    if (!to) {
+      p.wait = c.perch[0] + Math.random() * (c.perch[1] - c.perch[0]);
+      return;
+    }
+    const dx = to.x - p.tree.x, dy = to.y - p.tree.y, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    const speed = c.speed[0] + Math.random() * (c.speed[1] - c.speed[0]);
+    const birds = [];
+    for (let i = 0; i < p.size; i++) {
+      const side = (Math.random() * 2 - 1) * 0.25, back = i * 0.25 * (0.6 + Math.random() * 0.8);
+      const v = speed * (0.92 + Math.random() * 0.16);
+      const b = {
+        id: `b${++this.seq}`,
+        x: p.tree.x - uy * side, y: p.tree.y + ux * side, z: c.crown,
+        height: c.crown + c.rise * (0.7 + Math.random() * 0.6),
+        turn: 0, vx: ux * v, vy: uy * v,
+        flap: Math.random() * Math.PI * 2, rate: this.config.rate * (0.9 + Math.random() * 0.2),
+        gliding: false, spell: Math.random() * this.config.beat[1],
+        // (how far it has to go, and how far it has come; later ones wait)
+        len: len + side * 0.5, gone: -back, k: 0,
+      };
+      birds.push(b);
+    }
+    p.hop = { to, birds };
+  }
+
+  // A hop under way: each bird on along its line, up out of the crown and
+  // down into the next; in, the party sits there.
+  hopOn(p, dt) {
+    const c = this.config.trees;
+    let flying = 0;
+    for (const b of p.hop.birds) {
+      if (b.gone >= b.len) continue;
+      flying++;
+      const v = Math.hypot(b.vx, b.vy);
+      if (b.gone < 0) {
+        b.gone += v * dt; // (waiting its turn, in the crown)
+        continue;
+      }
+      this.fly(b, dt);
+      b.gone += v * dt;
+      // the arc over the tops, the bounding on it
+      const f = Math.min(1, b.gone / b.len);
+      const arc = c.crown + (b.height - c.crown) * Math.sin(Math.PI * f);
+      b.z += (arc - b.z) * Math.min(1, dt * 6);
+      b.k = Math.min(1, f / c.fade, (1 - f) / c.fade);
+      if (b.gone >= b.len) b.k = 0;
+    }
+    if (!flying) {
+      p.tree = p.hop.to;
+      p.hop = null;
+      p.wait = c.perch[0] + Math.random() * (c.perch[1] - c.perch[0]);
+    }
+  }
+
+  // Every bird in the trees off now (cmd.spawn('treeBirds')).
+  rouse() {
+    let n = 0;
+    for (const p of this.parties) {
+      if (p.hop) continue;
+      p.wait = 0;
+      n += p.size;
+    }
+    return n;
+  }
+
   visible() {
     const { width, height } = this.world.grid;
     const fade = this.config.fade;
     const out = [];
+    for (const p of this.parties) {
+      for (const b of p.hop?.birds ?? []) if (b.k > 0) out.push({ id: b.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, flap: b.flap, k: b.k });
+    }
     for (const b of this.birds.values()) {
       // (how far outside the map, in grid steps: none inside it)
       const ox = Math.max(0, -b.x, b.x - (width - 1)), oy = Math.max(0, -b.y, b.y - (height - 1));
