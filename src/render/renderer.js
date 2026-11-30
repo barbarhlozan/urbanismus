@@ -88,7 +88,7 @@ const LAYERS = ['terrain', 'meadow', 'lots', 'hillshade', 'shadows', 'trains', '
 const TOP = ['mist', 'objects', 'overlay']; // in the #objects <svg>, see the constructor
 
 export class Renderer {
-  constructor(svg, ground, { world, camera, agents, trains, boats, deer, livestock, config }) {
+  constructor(svg, ground, { world, camera, agents, trains, boats, deer, livestock, birds = null, config }) {
     this.svg = svg;
     this.ground = ground;
     // Buildings, trees and the overlay sit in their own <svg> on top, in
@@ -128,6 +128,7 @@ export class Renderer {
     this.boats = boats;
     this.boatBorn = new Map(); // canoe id -> when it appeared (ms; -Infinity: was there already)
     this.deer = deer;
+    this.birds = birds; // (flying over, renderBirds)
     this.livestock = livestock;
     this.deerEls = new Map();  // deer, cow, sheep id -> { born, shapes, sx, sy, mirror } as last drawn
     this.deerGone = new Set(); // …and those shrinking away, with when they went
@@ -484,6 +485,7 @@ export class Renderer {
       this.renderAnimals();
       this.renderTrains(); // under the people and cars (or over everything)
       this.renderAgents();
+      this.renderBirds(); // (over everything)
       this.pen.end(); // (drawn at the frame's end, gl/movers.js)
       this.penTop.end();
     } else {

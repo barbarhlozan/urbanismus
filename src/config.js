@@ -157,6 +157,23 @@ export const CONFIG = {
     homeGroup: 2,        // …and at most this many canoes from there
   },
 
+  // birds flying over (sim/birds.js); distances in grid steps, times in
+  // seconds – the fewer birds there are now, the longer between them
+  birds: {
+    first: 8,            // before the first
+    interval: [12, 40],  // between one crossing and the next, at random
+    group: [1, 5],       // birds crossing together (fewer more likely)
+    max: 24,             // over the map at once
+    gap: 0.9,            // between birds crossing together
+    speed: [1.6, 2.4],   // grid steps per second
+    height: [1.6, 2.4],  // above the ground (a walker is about 0.08)
+    rate: 3.2,           // wing beats per second
+    beat: [0.8, 2.2],    // beating for this long…
+    glide: [0.6, 2.5],   // …then gliding for this long
+    margin: 3,           // crossings start and end this far out past the map
+    fade: 2.5,           // …fading in and out over this much past its edge
+  },
+
   // deer out of the forests to graze (sim/deer.js)
   deer: {
     first: 15,           // seconds before the first herd

@@ -120,6 +120,9 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
 - Trucks (a cab and a trailer) belong to industrial buildings: most runs export goods off the
   map through a road exit and come back later, the rest are service runs to businesses and
   other industry. Delivery trucks also drive in from outside. See `trucks` in `src/config.js`.
+- Birds fly over now and then, a few at a time, beating their wings and gliding by turns, with
+  faint shadows on the ground below: as many as the bird song has, fewer in rain and none at
+  night (`birds` in `src/config.js`, `src/sim/birds.js`).
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
   dead end and leave the map. See `buses` in `src/config.js`.
 - Cars slow down on crowded roads (`traffic` in `src/config.js`). Pedestrians and cyclists
@@ -247,6 +250,8 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `src/sim/` – people, the chronicle, the church that builds itself
   - `agents.js` – the people and vehicles; its methods by topic in `agents/`
     (leisure, transit, trips, movement)
+  - `birds.js` – birds flying over, each with its position and velocity (`steer()` is where a
+    flock's rules would go)
 - `src/core/world.js` – the town itself; its methods by topic in `world/` (networks,
   placement, access, structures)
 - `src/story/`, `story/` – the storyteller, and the story it tells
