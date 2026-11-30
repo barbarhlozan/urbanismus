@@ -11,7 +11,8 @@
 // and pressed, not a fineliner. And the drawing fades out towards the
 // edges (EDGES): its lines thin away before the frame, over an uneven
 // margin, as a sketch left unfinished there, not a picture cut out of a
-// bigger one.
+// bigger one. Chimney smoke thins away the same way towards its top
+// (SMOKE_FADE), as smoke goes thin in the air, not cut off where it ends.
 //
 // In the pencil as the map is (GRAPHITE): each pen GRAPHITE.width times as
 // wide, its ink a tile of the paper's tooth – specks of bare paper, fixed to
@@ -28,6 +29,8 @@ export const PHOTO_BRUSH = { ...BRUSH, taper: 0.6, fade: 4, swell: 0.45, wave: 6
 // width at the sides, of its height at the top and bottom), each margin
 // `uneven` wider or narrower here and there along its edge
 export const EDGES = { side: 0.12, top: 0.06, bottom: 0.2, uneven: 0.45 };
+// the top share of a smoke's height over which its line thins away
+export const SMOKE_FADE = 0.5;
 
 // smooth noise in 0…1 along an edge
 function wave(t, seed) {
@@ -41,6 +44,13 @@ function edgeFade(w, h) {
   const m = (base, t, seed) => base * (1 - uneven + 2 * uneven * wave(t, seed));
   return (x, y) => ease(x, m(w * side, y, 1.3)) * ease(w - x, m(w * side, y, 4.1))
     * ease(y, m(h * top, x, 2.2)) * ease(h - y, m(h * bottom, x, 5.9));
+}
+
+// The share of a smoke's line left at height y: none at its top, all of it
+// from SMOKE_FADE of its height down. `box`: its bounds on the picture.
+function smokeFade({ y, height }) {
+  const m = Math.max(1, height * SMOKE_FADE);
+  return (_, py) => { const t = Math.min(1, Math.max(0, (py - y) / m)); return t * t * (3 - 2 * t); };
 }
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -101,7 +111,9 @@ export function brushPhoto(svg) {
     if (!ink || ink === 'none' || !(width > 0) || ink === cs.fill) continue;
     if (cs.strokeDasharray && cs.strokeDasharray !== 'none') continue;
     const measure = { length: 0 };
-    const d = brushPathData(dataOf(el), width, { brush: PHOTO_BRUSH, fade, box: clip, measure });
+    const own = el.classList.contains('smoke') ? smokeFade(el.getBBox()) : null;
+    const thin = own ? (x, y) => own(x, y) * (fade ? fade(x, y) : 1) : fade;
+    const d = brushPathData(dataOf(el), width, { brush: PHOTO_BRUSH, fade: thin, box: clip, measure });
     if (!d) continue;
     const ribbon = document.createElementNS(NS, 'path');
     ribbon.setAttribute('d', d);

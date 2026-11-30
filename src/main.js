@@ -467,14 +467,22 @@ story.begins = () => { if (tools.active && tools.active.id !== tools.defaultId &
 // again (CONFIG.camera.talk)
 let talkAt = CONFIG.camera.talk.screenAt; // (where the house was put: stepped back from there)
 const lookAtTalk = async (s) => {
-  const { zoom, closer, lean, clear } = CONFIG.camera.talk;
+  const { zoom, closer, lean, clear, near } = CONFIG.camera.talk;
   let { screenAt } = CONFIG.camera.talk;
+  const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s), z = world.terrain.heightAt(ax, ay);
+  // a house already near the spot (within `near` of it, an oval) stays where
+  // it is, one further away comes only as far as the oval's edge: the talk
+  // is read in about the same place every time, without the view jumping
+  // to the very same point
+  const [hx, hy] = camera.project(cx, cy, z);
+  const d = [(hx * camera.zoom + camera.panX) / innerWidth - screenAt[0], (hy * camera.zoom + camera.panY) / innerHeight - screenAt[1]];
+  const r = Math.hypot(d[0] / near[0], d[1] / near[1]), k = r > 1 ? 1 / r : 1;
+  screenAt = [screenAt[0] + d[0] * k, screenAt[1] + d[1] * k];
   // the Build menu open at the bottom: the house above it, not under it
   const menu = uiRoot.querySelector('.build-menu')?.getBoundingClientRect();
   if (menu?.height && menu.top < innerHeight * screenAt[1] + clear) screenAt = [screenAt[0], Math.max(0.35, (menu.top - clear) / innerHeight)];
   talkAt = screenAt;
-  const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
-  await camera.flyTo([cx, cy, world.terrain.heightAt(ax, ay)], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
+  await camera.flyTo([cx, cy, z], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
 };
 const talkOver = () => camera.zoomBy(1 / CONFIG.camera.talk.closer, { screenAt: talkAt });
 kecy.look = lookAtTalk;

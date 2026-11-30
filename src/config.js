@@ -18,8 +18,10 @@ export const CONFIG = {
     // a talk starting at a house (main.js lookAtTalk): the house glides to
     // `screenAt` (fractions of the window) and steps `closer` than at
     // least `zoom` (back by as much when it's over); the zoom sets off
-    // `lean` of the way in; with the Build menu open, `clear` px above it
-    talk: { screenAt: [0.5, 0.72], zoom: 2, closer: 1.12, lean: 0.5, clear: 40 },
+    // `lean` of the way in; with the Build menu open, `clear` px above it.
+    // Within `near` of `screenAt` (half the oval's width, height: fractions
+    // of the window) it's near enough, and only zooms.
+    talk: { screenAt: [0.5, 0.72], near: [0.14, 0.08], zoom: 2, closer: 1.12, lean: 0.5, clear: 40 },
     // a building taken in hand: the view steps this much closer (and back
     // when it's put down)
     build: 1.07,

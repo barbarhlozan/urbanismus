@@ -83,8 +83,10 @@ function weathered(K, env) {
 // Calls fn(x, y, size, u, h, i) for each particle of emitter `e` alive at
 // `time`: scene px (y down), size across in px, u its age as a share of its
 // life, h its own random number, i its number (older ones first). `tile`,
-// `zScale`: the camera's. `keep`: share of them to draw (the cap).
-export function eachParticle(e, K, time, env, fn, { tile = 32, zScale = 0.9, keep = 1 } = {}) {
+// `zScale`: the camera's. `keep`: share of them to draw (the cap). `even`:
+// all risen as high for their age, still rising a little at the end (one
+// line through them climbs smoothly, its top not bent over flat).
+export function eachParticle(e, K, time, env, fn, { tile = 32, zScale = 0.9, keep = 1, even = false } = {}) {
   const W = weathered(K, env);
   const rate = K.rate, life = W.life;
   const k = e.k ?? 1, T = tile * k;
@@ -101,7 +103,7 @@ export function eachParticle(e, K, time, env, fn, { tile = 32, zScale = 0.9, kee
     if (hash(i, e.seed ^ 0x2c1b) > keepShare) continue;
     if (!lit(e, K, born)) continue;
     const u = a / life;
-    const up = rise * (1 - (1 - u) ** 1.8) * (0.85 + 0.3 * h);
+    const up = even ? rise * (0.75 * (1 - (1 - u) ** 1.8) + 0.25 * u) : rise * (1 - (1 - u) ** 1.8) * (0.85 + 0.3 * h);
     // the wind bends it over (leaning to the left, as the trees: swayTrees)
     const aside = -drift * u ** 1.5 + wander * u * Math.sin(h * 6.283 + a * (0.7 + h * 0.6));
     const size = (s0 + (s1 - s0) * u ** 0.7) * T * W.size * (0.8 + 0.4 * hash(i, 77));
@@ -230,13 +232,14 @@ export const STYLES = {
   wisp(e, d) {
     const { ctx } = d;
     const pts = [];
-    eachParticle(e, d.K, d.time, d.env, (x, y, s, u) => pts.push([x, y, s, u]), d.opts);
+    // (each puff as high as its age puts it: with their own heights the
+    // line would zigzag, and held to only climbing it would lie flat
+    // where an older puff is lower than a younger)
+    eachParticle(e, d.K, d.time, d.env, (x, y, s, u) => pts.push([x, y, s, u]), { ...d.opts, even: true });
     if (lit(e, d.K, d.time)) pts.push([e.x, e.y, 0, 0]);
     if (pts.length < 2) return;
     // (it meanders as it goes up, more the higher, a wave rising slowly
     // along it: each stretch cut in four, set aside by the wave)
-    // (each puff's own height let go: the line only climbs, no zigzags)
-    for (let j = pts.length - 2; j >= 0; j--) pts[j][1] = Math.min(pts[j][1], pts[j + 1][1] - 0.5);
     const wave = [pts[0]];
     for (let j = 1; j < pts.length; j++) {
       const [ax, ay, as, au] = pts[j - 1], [bx, by, bs, bu] = pts[j];

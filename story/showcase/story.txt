@@ -1,54 +1,98 @@
 # The showcase's story (docs/showcase-plan.md). How to write it:
 # story/README.md. Nobody tells it: three dots come up over a cottage
 # (`dots`), and clicked, the villagers talk there in bubbles; when a talk
-# has been clicked through, it opens what may be built next. The Build menu shows what's new (a dot) and how many
-# are left (tally strokes), so nothing here tells the player what to do.
+# has been clicked through, it opens what may be built next. The Build menu
+# shows what's new (a dot) and how many are left (tally strokes), so nothing
+# here tells the player what to do.
 #
-# The lines are a draft.
+# One day in 1966: Lukáč's dog is gone, and the search goes from house to
+# house as the village is built. The lines are placeholders, only the shape
+# is meant: what's built, where each talk happens, who speaks. Each talk
+# turns the day on to its hour as its dots come up, and holds it there, so
+# the day goes on only with the story.
 
-if house >= 3 trigger Obili
-if seen(Obili) and largest_field >= 6 trigger Zne
-if house >= 5 trigger Cesta
-if seen(Cesta) and footpaths >= 6 trigger Konec
+if house >= 3 trigger Rano
+if seen(Rano) and grain_area >= 3 trigger Poledne
+if seen(Poledne) and house >= 5 trigger Odpoledne
+if seen(Odpoledne) and church >= 1 trigger Kostel
+if seen(Kostel) and photos >= 1 trigger Obrazek
+if seen(Obrazek) and vymenek >= 1 and footpaths >= 2 and photos >= 2 trigger Vecer
 
-# three cottages built, no more for now: over the newest, talk of the grain
-::Obili::
-pick chalupa = newest house
-pick soused = nearest house to chalupa
+# three cottages: in the morning Lukáč comes to Marie, asking after his dog
+::Rano::
+pick chalupa = oldest house
+pick lukac = nearest house to chalupa
 at chalupa
+hour 7 hold
+weather mist
 dots
-Marie: Letos to na stráni roste, že by člověk nevěřil.
-Hudák @soused: Tak co to necháte ladem? Zasejte.
-Marie: Kdo by to sklízel? Nás je tu pár.
+Lukáč: [ptá se Marie, jestli neviděla psa]
+Marie: [neviděla, v noci vyl]
+Lukáč: [řetěz i obojek jsou na místě]
+Lukáč @lukac: [jde domů]
 unlock grain
 ::
 
-# the first field sown: there's work for more hands
-::Zne::
-pick chalupa = oldest house
-at chalupa
+# a bit of grain sown: at noon Marie asks Mirek, at another cottage
+::Poledne::
+pick mirek = newest house
+at mirek
+hour 12 hold
+weather fair
 dots
-Marie: To bude žní. Sami to nesklidíme.
-Hudák @soused: Ptal se po chalupě jeden z Vrchů. I s rodinou.
-Marie: Tak ať přijdou. Místa je dost.
+Marie: [ptá se Mirka na psa]
+Mirek: [Jarka říká, že ho Lukáč bil]
+Marie: [to se neříká]
+Mirek: [ráno hrabal v obilí]
 allow house 5
 ::
 
-# five cottages: a way between them
-::Cesta::
+# five cottages: in the afternoon Jarka and Lukáčová at the newest
+::Odpoledne::
 pick nova = newest house
 at nova
+hour 15:30 hold
 dots
-Jarka: Mami, kudy se chodí ke kostelu?
-Marie @chalupa: Přes louku. Však si to vyšlapete.
+Jarka: [v poli je díra, v ní lžíce]
+Lukáčová: [dej ji Marii]
+Jarka: [je na ní cizí jméno]
+allow church 1
+::
+
+# the church built: by it the illustrations open (the drawing button at
+# the top); the story counts how many the player draws
+::Kostel::
+pick kostel = newest church
+at kostel
+hour 17 hold
+weather cloudy hold
+dots
+Farář: [ptá se po psovi, Lukáč u kostela]
+Marie: [odpověď]
+unlock photo
+::
+
+# the first illustration drawn: on with the search, up to the výměnek
+::Obrazek::
+at chalupa
+hour 18:30 hold
+dots
+Marie: [reakce na kresbu / další stopa]
+Mirek: [psa viděli nahoru k výměnku]
+allow vymenek 1
 unlock footpath
 ::
 
-# the path trodden: the end of the showcase
-::Konec::
-at chalupa
+# the výměnek, a path up to it, and a second illustration: in the evening
+# the dog is there
+::Vecer::
+pick nahore = newest vymenek
+at nahore
+hour 20:30 hold
+weather mist hold
 dots
-Marie: Tak. A je z toho ves.
-Hudák @soused: Ves jo. Jen ať to tak vydrží.
-end: Tady to teprve začíná.
+Wenzlová: [pes přišel sám]
+Marie: [Lukáč ho hledá celý den]
+Wenzlová: [ví to; ať ho tu nechají, v poli se nekope]
+end: [závěrečná věta]
 ::

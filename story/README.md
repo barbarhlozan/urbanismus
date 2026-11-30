@@ -55,6 +55,7 @@ one name.
 | `bridges` | crossings over water |
 | `trees` | trees and other nature on the map |
 | `fields`, `field_area`, `largest_field` | crop fields (grain, potatoes, meadow): how many, grid squares sown in all, and in the biggest |
+| `grain_area`, `potatoes_area`, `meadow_area` | grid squares of each crop (a new map may have a wild meadow already; a dab of the brush is about one square) |
 | `walking`, `cycling`, `driving`, `trains`, `buses` | out and about right now |
 | `minutes` | how long the town has been running (game time) |
 | `photos` | photographs taken |

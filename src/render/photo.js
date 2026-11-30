@@ -35,6 +35,7 @@ import { DEER, deerSVG } from './deer.js';
 import { LIVESTOCK, livestockSVG } from './livestock.js';
 import { PEOPLE, SKETCH, bodyFor, buildFor, lumpyRound, sketchFigure } from './people.js';
 import { smokeSVG } from './particles.js';
+import { MIST, heapSVG, hump } from './mist.js';
 
 export const PHOTO = {
   width: 480,
@@ -70,8 +71,12 @@ export const PHOTO = {
   bands: { near: 0.1, far: 20, step: 1.09, margin: 0.35 },
   // mist (photoMist): sampled in `cols` columns across the picture; a
   // photographer standing in it sees only `sight` steps; its far shore in
-  // lobes about `lobe` px long, `rise` times as long as high
-  mist: { cols: 120, sight: 1.6, lobe: 22, rise: 5 },
+  // lobes about `lobe` px long, `rise` times as long as high; heaps lying
+  // on it from `heaps[0]` to `heaps[1]` steps away (nearer, they would
+  // stand up as hills), none wider than `heapWide` of the picture; along a
+  // house half in it, heaps about `size` tiles across (as the map's), `pad`
+  // out from its ground, but none round a house sunk more than `sunk` in it
+  mist: { cols: 120, sight: 1.6, lobe: 22, rise: 5, heaps: [3, 14], heapWide: 0.12, houses: { pad: 0.5, size: 0.9, sunk: 0.3 } },
   meadow: 12,    // how far the meadow tufts reach
   // line weight by distance, as in a sketch: a little heavier in front,
   // lighter far off – but not by much, as one pen draws the whole picture
@@ -527,12 +532,14 @@ export function takePhoto(renderer, shot) {
     + '</svg>';
 }
 
-// The mist (render/mist.js, Renderer.mistLevel): over each ground band, a
-// strip of paper at the mist's top for each column where the ground there
-// is under it, drawn after what stands on this band, which it cuts – and
-// only above what nearer ground already covers (horizon).
-// Its far shore, where the band behind is out of it, in lobes. Standing in
-// it, the photographer sees only what is right by them.
+// The mist (render/mist.js, Renderer.mistLevel), as on the map: plain
+// paper, hiding all that is under it. Over each ground band, a strip of
+// paper at the mist's top for each column where the ground there is under
+// it, drawn after what stands on this band, which it cuts – and only above
+// what nearer ground already covers (horizon). Its far shore, where the band
+// behind is out of it, in the map's lobes; its near edge left to the paper.
+// On it lie the map's heaps, only their tops drawn. Standing in it, the
+// photographer sees only what is right by them.
 function photoMist(renderer, cam, d) {
   const level = renderer.mistLevel;
   if (level == null) return [];
@@ -540,30 +547,22 @@ function photoMist(renderer, cam, d) {
   const lift = cam.lift;
   const { width, height } = cam;
   const { cols: COLS, sight, lobe, rise } = PHOTO.mist;
+  const rnd = mulberry32(Math.imul(Math.round(cam.ex * 100), 2654435761) ^ Math.round(cam.ey * 100) ^ renderer.world.seed);
   if (cam.ez < level) {
-    // paper over all but the nearest, and two drawn bands of it drifting
-    // across (as kasumi: lobes along the top, a flat underside, a line inside)
-    const rnd = mulberry32(Math.imul(Math.round(cam.ex * 100), 2654435761) ^ Math.round(cam.ey * 100));
-    let bands = '';
-    for (const [y, x0, x1] of [[height * (0.3 + rnd() * 0.1), -20, width * (0.5 + rnd() * 0.2)], [height * (0.5 + rnd() * 0.12), width * (0.3 + rnd() * 0.2), width + 20]]) {
-      const h = 16 + rnd() * 8;
-      let d = `M${pt([x0, y])}`;
-      for (let x = x0; x < x1 - 1;) {
-        const nx = Math.min(x1, x + 40 + rnd() * 50);
-        d += `A${r2((nx - x) / 2)} ${r2((nx - x) / (6 + rnd() * 4))} 0 0 1 ${pt([nx, y + (rnd() - 0.5) * 2])}`;
-        x = nx;
-      }
-      d += `A${r2(h / 2)} ${r2(h / 2)} 0 0 1 ${pt([x1, y + h])}L${pt([x0, y + h])}A${r2(h / 2)} ${r2(h / 2)} 0 0 1 ${pt([x0, y])}Z`;
-      const ia = x0 + (x1 - x0) * (0.15 + rnd() * 0.1), ib = x1 - (x1 - x0) * (0.15 + rnd() * 0.15);
-      bands += `<path class="mist" d="${d}"/><path class="mist-line" d="${d}"/><path class="mist-inner" d="M${pt([ia, y + 5])}L${pt([ib, y + 5])}"/>`;
+    // paper over all but the nearest, and the tops of two big heaps drifting by
+    let tops = '';
+    for (const [x, y] of [[width * (0.25 + rnd() * 0.15), height * (0.35 + rnd() * 0.1)], [width * (0.6 + rnd() * 0.15), height * (0.55 + rnd() * 0.1)]]) {
+      const rx = width * (0.22 + rnd() * 0.08);
+      tops += heapSVG(rnd, x, y, rx, rx * 0.2, rx / 4);
     }
-    return [{ depth: -sight, dist: sight, svg: `<g class="mist-veil"><rect class="mist" x="-4" y="-4" width="${width + 8}" height="${height + 8}"/>${bands}</g>` }];
+    return [{ depth: -sight, dist: sight, svg: `<rect class="mist" x="-4" y="-4" width="${width + 8}" height="${height + 8}"/>${tops}` }];
   }
   const ground = (x, y) => terrain.heightAt(x, y) + (lift ? lift(x, y) : 0);
   const spread = (width / 2 / cam.focal) * 1.15;
   const us = Array.from({ length: COLS + 1 }, (_, i) => -spread + (2 * spread * i) / COLS);
   const mid = us.slice(0, COLS).map((u, i) => (u + us[i + 1]) / 2);
   const at = (u, t) => [cam.ex + cam.fx * t + cam.rx * u * t, cam.ey + cam.fy * t + cam.ry * u * t];
+  const onTop = (x, y) => cam.project(x, y, level - (lift ? lift(x, y) : 0));
   const up = (u, t, h) => { const [x, y] = at(u, t); return cam.project(x, y, h - (lift ? lift(x, y) : 0)); };
   const n = d.length - 1;
   // per band and column: the ground there, and whether it is under the mist
@@ -600,8 +599,7 @@ function photoMist(renderer, cam, d) {
       let lobes = `M${pt(p[0])}`;
       for (let q = 1; q <= m; q++) {
         const e = p[Math.round((q * (p.length - 1)) / m)], s0 = p[Math.round(((q - 1) * (p.length - 1)) / m)];
-        const l = Math.hypot(e[0] - s0[0], e[1] - s0[1]);
-        lobes += `A${r2(l / 2)} ${r2(l / rise)} 0 0 1 ${pt(e)}`;
+        lobes += hump(rnd, s0, e, Math.hypot(e[0] - s0[0], e[1] - s0[1]) / rise);
       }
       fill += `${lobes}${[...p].reverse().map((q) => `L${pt(q)}`).join('')}Z`;
       shore += lobes;
@@ -609,7 +607,109 @@ function photoMist(renderer, cam, d) {
     }
     for (let i = 0; i < COLS; i++) horizon[i] = Math.min(horizon[i], farY[i]);
     // after everything standing on this band, before what stands nearer
-    if (fill) out.push({ depth: -d[k] + 1e-4, dist: (d[k] + d[k + 1]) / 2, svg: `<g class="mist-veil"><path class="mist" d="${fill}"/>${shore ? `<path class="mist-line" d="${shore}"/>` : ''}</g>` });
+    if (fill) out.push({ depth: -d[k] + 1e-4, dist: (d[k] + d[k + 1]) / 2, svg: `<path class="mist" d="${fill}"/>${shore ? `<path class="mist-line" d="${shore}"/>` : ''}` });
+  }
+  if (out.length) out.push(...photoHeaps(renderer, cam, level, ground, onTop), ...houseHeaps(renderer, cam, level, ground, onTop));
+  return out;
+}
+
+// The heaps lying on the mist, as on the map (mist.js heaps, as big and as
+// far apart, drawn by heapSVG): on a lattice over the land, each at the
+// spot its own seed puts it, so every photo of a place finds them where
+// the last one did. Only where all of a heap is in the mist and nothing
+// stands in it (its paper would cover it); each just in front of its near
+// edge, so what stands nearer is drawn over it.
+function photoHeaps(renderer, cam, level, ground, onTop) {
+  const { world } = renderer;
+  const { width } = cam;
+  const [near, far] = PHOTO.mist.heaps;
+  // the map's sizes are in px across its picture at tile 32: in steps
+  const across = 1 / (Math.SQRT2 * Math.cos(Math.PI / 6)), down = Math.SQRT2;
+  const gx = MIST.heapGap[0] * across, gy = MIST.heapGap[1] * down;
+  const e1 = [Math.SQRT1_2, -Math.SQRT1_2], e2 = [Math.SQRT1_2, Math.SQRT1_2];
+  // what stands near: trees and the buildings' ground
+  const standing = [];
+  for (const f of world.features.values()) if (cam.ahead(f.x, f.y) < far + 3) standing.push([f.x, f.y]);
+  for (const s of world.structures.values()) {
+    for (const nd of world.nodesOf(s)) {
+      const [x, y] = world.grid.xy(nd);
+      if (cam.ahead(x, y) < far + 3) standing.push([x, y]);
+    }
+  }
+  // the lattice cells over the view, out to `far`
+  const spread = (width / 2 / cam.focal) * 1.15;
+  const corners = [[cam.ex, cam.ey], ...[-1, 1].map((s) => [cam.ex + (cam.fx + cam.rx * s * spread) * far, cam.ey + (cam.fy + cam.ry * s * spread) * far])];
+  const ij = corners.map(([x, y]) => [(x * e1[0] + y * e1[1]) / gx, (x * e2[0] + y * e2[1]) / gy]);
+  const [i0, i1] = [Math.floor(Math.min(...ij.map((c) => c[0]))) - 1, Math.ceil(Math.max(...ij.map((c) => c[0]))) + 1];
+  const [j0, j1] = [Math.floor(Math.min(...ij.map((c) => c[1]))) - 1, Math.ceil(Math.max(...ij.map((c) => c[1]))) + 1];
+  const found = [];
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const rnd = mulberry32(Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ world.seed);
+      const a1 = (i + (j % 2 ? 0.5 : 0) + (rnd() - 0.5) * 0.5) * gx, a2 = (j + (rnd() - 0.5) * 0.5) * gy;
+      const x = a1 * e1[0] + a2 * e2[0], y = a1 * e1[1] + a2 * e2[1];
+      const ahead = cam.ahead(x, y);
+      const size = MIST.heap[0] + rnd() * (MIST.heap[1] - MIST.heap[0]);
+      for (const s of [1, 0.7, 0.45]) {
+        const r = size * s * across;
+        if (ahead - r < near || ahead + r > far) continue;
+        let all = ground(x, y) < level;
+        for (let q = 0; all && q < 16; q++) {
+          const an = (q / 16) * Math.PI * 2;
+          all = ground(x + Math.cos(an) * r * 1.12, y + Math.sin(an) * r * 1.12) < level;
+        }
+        if (!all || standing.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < r * 1.25)) continue;
+        // its edge on the picture: across at its middle, from its far edge to its near
+        const [lx] = onTop(x - cam.rx * r, y - cam.ry * r), [rx] = onTop(x + cam.rx * r, y + cam.ry * r);
+        const [, fy] = onTop(x + cam.fx * r, y + cam.fy * r), [, ny] = onTop(x - cam.fx * r, y - cam.fy * r);
+        const [cx] = onTop(x, y), w = (rx - lx) / 2, h = (ny - fy) / 2;
+        if (cx - w < 0 || cx + w > width || w > width * PHOTO.mist.heapWide / 2 || h < 1) continue;
+        found.push({ ahead, r, cx, cy: (fy + ny) / 2, w, h, T: w / (size * s), rnd });
+        break;
+      }
+    }
+  }
+  return found.map((f) => ({ depth: -(f.ahead - f.r) + 1e-4, dist: f.ahead, svg: heapSVG(f.rnd, f.cx, f.cy, f.w, f.h, f.T) }));
+}
+
+// Where a house stands up out of the mist, a row of heaps along its front,
+// as the map bulges the mist up round it (mist.js coverSVG): so the house
+// sinks into the mist and isn't cut off along a ruler. Just in front of the
+// house, drawn after it, their tops a little up its wall.
+function houseHeaps(renderer, cam, level, ground, onTop) {
+  const { world } = renderer;
+  const { width } = cam;
+  const { range } = PHOTO;
+  const { pad, size, sunk } = PHOTO.mist.houses;
+  const across = 1 / (Math.SQRT2 * Math.cos(Math.PI / 6));
+  const out = [];
+  for (const s of world.structures.values()) {
+    const pts = world.nodesOf(s).map((nd) => world.grid.xy(nd));
+    if (!pts.length) continue;
+    const front = Math.min(...pts.map(([x, y]) => cam.ahead(x, y))) - pad;
+    if (front < 1 || front > range) continue;
+    // in the mist at its front, and not sunk in it altogether
+    const [mx, my] = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+    const near = pts.filter(([x, y]) => cam.ahead(x, y) - pad <= front + 0.3);
+    if (!near.some(([x, y]) => ground(x, y) < level) || ground(mx, my) < level - sunk) continue;
+    // across its width (as the picture sees it), along a line at its front
+    const side = pts.map(([x, y]) => (x - cam.ex) * cam.rx + (y - cam.ey) * cam.ry);
+    const [s0, s1] = [Math.min(...side) - pad, Math.max(...side) + pad];
+    const r0 = size * across, m = Math.max(2, Math.round((s1 - s0) / (r0 * 1.5)));
+    const r = ((s1 - s0) / m) * 0.62;
+    const rnd = mulberry32(Math.imul(s.id ?? 1, 2654435761) ^ world.seed);
+    let svg = '';
+    for (let q = 0; q < m; q++) {
+      const sd = s0 + ((q + 0.5) / m) * (s1 - s0) + (rnd() - 0.5) * r * 0.3;
+      const a = front - r * 0.35;
+      const x = cam.ex + cam.fx * a + cam.rx * sd, y = cam.ey + cam.fy * a + cam.ry * sd;
+      const [lx] = onTop(x - cam.rx * r, y - cam.ry * r), [rx] = onTop(x + cam.rx * r, y + cam.ry * r);
+      const [, fy] = onTop(x + cam.fx * r, y + cam.fy * r), [, ny] = onTop(x - cam.fx * r, y - cam.fy * r);
+      const [cx] = onTop(x, y), w = (rx - lx) / 2;
+      if (cx + w < 0 || cx - w > width || w < 1) continue;
+      svg += heapSVG(rnd, cx, (fy + ny) / 2, w, Math.max((ny - fy) / 2, w * 0.18), (w * across) / r);
+    }
+    if (svg) out.push({ depth: -(front - r * 1.35) + 2e-4, dist: front, svg });
   }
   return out;
 }

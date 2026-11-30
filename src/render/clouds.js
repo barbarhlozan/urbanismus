@@ -1,5 +1,5 @@
 // The sky of a photograph: clouds drawn with the same pen as the map – bumpy
-// outlines filled with paper, a few strokes under them. cloudsSVG() returns
+// outlines filled with paper, a few strokes under the layers. cloudsSVG() returns
 // SVG for the part of the picture above the horizon; the terrain's skyline is
 // drawn after it, so a hill hides the low clouds behind it.
 //
@@ -17,8 +17,7 @@ const CLOUDS = {
   // strata (cloudy's long layer near the horizon, rain, storm)
   layers: { cloudy: 1, rain: 4, storm: 5 },
   scallop: [30, 90],      // width of one bulge on a layer's lower edge, far to near
-  // under-strokes: per unit of a heap's width / per scallop
-  underHeap: 0.05,
+  // under-strokes per scallop of a layer (a heap has none: its paper is plain)
   underScallop: { rain: 0.7, storm: 1.3 },
   rain: {
     whole: 70,            // strokes across the whole sky
@@ -56,18 +55,6 @@ function heap(rnd, x0, x1, by, h) {
   }
   // the base, a little uneven
   d += `Q${P(x0 + w * 0.6, by + 1 + rnd() * 2)} ${P(x0 + w * 0.3, by - rnd())}T${P(x0, by)}Z`;
-  return d;
-}
-
-// Short strokes along the underside of a heap, leaning one way.
-function underHeap(rnd, x0, x1, by, h) {
-  const n = Math.round((x1 - x0) * CLOUDS.underHeap * (0.6 + rnd()));
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const x = lerp(x0 + (x1 - x0) * 0.1, x1 - (x1 - x0) * 0.1, rnd());
-    const l = h * (0.12 + rnd() * 0.15);
-    d += `M${P(x, by - 1.5 - rnd() * h * 0.08)}l${r2(l * 0.7)} ${r2(-l)}`;
-  }
   return d;
 }
 
@@ -175,7 +162,7 @@ export function cloudsSVG(rnd, width, height, kind, { rain = 'showers', horizon 
       const h = w * lerp(CLOUDS.flat[0], CLOUDS.flat[1], t) * (1.4 - 0.7 * rnd()) * 1.4;
       const by = horizon - 3 - t * (horizon - 24 - h);
       const x0 = -w * 0.4 + rnd() * (width - w * 0.2);
-      out += pen('photo-cloud', heap(rnd, x0, x0 + w, by, h)) + pen('photo-cloud-under', underHeap(rnd, x0, x0 + w, by, h));
+      out += pen('photo-cloud', heap(rnd, x0, x0 + w, by, h));
     }
   }
 

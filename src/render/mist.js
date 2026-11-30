@@ -55,8 +55,7 @@ const COS30 = Math.cos(Math.PI / 6);
 //   squash     …lying flat (height per width)…
 //   scallop    …its edge in bulges this long (tiles)…
 //   crest      …drawn over this share of the way round it, from the top
-//              (a third: ten o'clock to two), so it lies flat…
-//   strokes    …and a few short strokes in its lower half
+//              (a third: ten o'clock to two), so it lies flat
 
 export const MIST = {
   du: 0.08,
@@ -75,7 +74,6 @@ export const MIST = {
   squash: 0.58,
   scallop: [0.7, 1.15],
   crest: 1 / 3,
-  strokes: [1, 3],
 };
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -183,7 +181,7 @@ export function mistSVG({ runs, far, level, du }, camera, seed = 1) {
 
 // Heaps lying on the mist, so it reads as cloud come down into the valley
 // and not as a piece of the map gone missing: drawn as the rain clouds seen
-// from above (cloudPen.js bulges, a few strokes underneath), the far ones
+// from above (cloudPen.js bulges, only their tops), the far ones
 // first, each in plain paper over those behind. Only where all of a heap is
 // in the mist, so none spills over the ground in front of it.
 function heaps({ runs, du }, T, top, rnd) {
@@ -217,37 +215,37 @@ function heaps({ runs, du }, T, top, rnd) {
     }
   }
   found.sort((a, b) => a[1] - b[1]);
+  return found.map(([cx, cy, rx, ry]) => heapSVG(rnd, cx, cy, rx, ry, T)).join('');
+}
+
+// One heap lying on the mist, centred at cx, cy, rx across and ry down (on
+// the picture), `T` px to a tile there: in paper, only its crest drawn, the
+// rest left to the paper. The photos (photo.js photoMist) draw theirs with
+// it too.
+export function heapSVG(rnd, cx, cy, rx, ry, T) {
   const P = (x, y) => `${r2(x)} ${r2(y)}`;
-  let out = '';
-  for (const [cx, cy, rx, ry] of found) {
-    // knots round it from the start of its crest, over the top and back
-    // under: the crest drawn, the rest left to the paper
-    const mean = ((MIST.scallop[0] + MIST.scallop[1]) / 2) * T, part = Math.round(1 / MIST.crest);
-    const n = part * Math.max(2, Math.round((Math.PI * (rx + ry)) / mean / part));
-    const from = Math.PI * (1.5 - MIST.crest);
-    const knots = [];
-    for (let i = 0; i < n; i++) {
-      const a = from + ((i + (i % (n / part) ? (rnd() - 0.5) * 0.4 : 0)) / n) * Math.PI * 2;
-      knots.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
-    }
-    const segs = knots.map((a, i) => {
-      const b = knots[(i + 1) % n];
-      const dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy) || 1;
-      const up = (dy / c) * ((a[0] + b[0]) / 2 - cx) + (-dx / c) * ((a[1] + b[1]) / 2 - cy) > 0;
-      return bulge(rnd, a, b, (c / 2) * (1.05 + rnd() * 0.4), up);
-    });
-    out += `<path class="mist" d="M${P(...knots[0])}${segs.join('')}Z"/><path class="mist-inner" d="M${P(...knots[0])}${segs.slice(0, n / part).join('')}"/>`;
-    for (let i = Math.round(range(MIST.strokes)); i > 0; i--) {
-      const sx = cx + (rnd() - 0.5) * rx * 1.1, sy = cy + ry * (0.15 + rnd() * 0.45), l = T * (0.25 + rnd() * 0.3);
-      out += `<path class="mist-inner" d="M${P(sx, sy)}L${P(sx + l * 0.7, sy - l * 0.35)}"/>`;
-    }
+  // knots round it from the start of its crest, over the top and back
+  // under: the crest drawn, the rest left to the paper
+  const mean = ((MIST.scallop[0] + MIST.scallop[1]) / 2) * T, part = Math.round(1 / MIST.crest);
+  const n = part * Math.max(2, Math.round((Math.PI * (rx + ry)) / mean / part));
+  const from = Math.PI * (1.5 - MIST.crest);
+  const knots = [];
+  for (let i = 0; i < n; i++) {
+    const a = from + ((i + (i % (n / part) ? (rnd() - 0.5) * 0.4 : 0)) / n) * Math.PI * 2;
+    knots.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
   }
-  return out;
+  const segs = knots.map((a, i) => {
+    const b = knots[(i + 1) % n];
+    const dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy) || 1;
+    const up = (dy / c) * ((a[0] + b[0]) / 2 - cx) + (-dx / c) * ((a[1] + b[1]) / 2 - cy) > 0;
+    return bulge(rnd, a, b, (c / 2) * (1.05 + rnd() * 0.4), up);
+  });
+  return `<path class="mist" d="M${P(...knots[0])}${segs.join('')}Z"/><path class="mist-inner" d="M${P(...knots[0])}${segs.slice(0, n / part).join('')}"/>`;
 }
 
 // A bulge `h` high up off the line from a to b (left to right on the
 // screen), in the pen the clouds are drawn in (cloudPen.js).
-function hump(rnd, a, b, h) {
+export function hump(rnd, a, b, h) {
   const c = Math.hypot(b[0] - a[0], b[1] - a[1]);
   return bulge(rnd, a, b, (c * c / 4 + h * h) / (2 * h || 1), true);
 }
