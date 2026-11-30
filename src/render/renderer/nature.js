@@ -12,8 +12,8 @@ export class NatureDrawing {
   // shape's line width is kept constant on screen, so every shown one has
   // to be laid out and painted again at each new zoom) and when the detail
   // level changes. All of them, or just `entries`.
-  // The trees lean in the wind: each forest clump (feature) as a whole, and
-  // each garden tree in a building's drawing (Painter.swayFrom) – sheared
+  // The trees lean in the wind: each tree in a forest clump (feature) or
+  // a building's garden on its own (Painter.swayFrom) – sheared
   // about its foot, so the foot stays put and the top swings – by a few
   // sines over each other, their phase running across the map so gusts
   // roll through. `time` simulated seconds, `strength` how far a top leans
@@ -27,8 +27,8 @@ export class NatureDrawing {
   // they lean: the drawing is moved on the GPU then (placeView), and a
   // lean would paint it all again.
   //
-  // They boil, too (TREE_BOIL), as the movers do: the same ones, in the
-  // same budget, each step all at once (a repaint for them all, not one
+  // Some of them boil, too (TREE_BOIL), as the movers do – their crowns:
+  // the same ones, in the same budget, each step all at once (a repaint for them all, not one
   // each), each tree in its own hand of the step; barely in still air,
   // more as the wind gets up.
   swayTrees(time, strength) {
@@ -52,7 +52,7 @@ export class NatureDrawing {
     }
     const share = Math.min(1, S.most / Math.max(1, units.length));
     for (const u of units) {
-      if (boilDue) this.boilUnit(u, amp, boil && amp > 0 && u.h < share ? (step + Math.floor(u.h * 997)) % B.hands : -1);
+      if (boilDue) this.boilUnit(u, amp, boil && amp > 0 && u.h < Math.min(share, B.share) ? (step + Math.floor(u.h * 997)) % B.hands : -1);
       if (!leanDue) continue;
       let k = 0;
       if (on && u.h < share) {
@@ -75,14 +75,16 @@ export class NatureDrawing {
     const B = TREE_BOIL, key = `${amp}|${B.wave}`;
     if (hand === u.hand && (hand < 0 || key === u.handsKey)) return;
     u.hand = hand;
-    u.paths ??= [...u.el.querySelectorAll('path')].map((el) => ({ el, d: el.getAttribute('d') }));
+    // (its crown: the trunk stands still)
+    u.paths ??= [...u.el.querySelectorAll('path:not(.trunk)')].map((el) => ({ el, d: el.getAttribute('d') }));
     if (u.handsKey !== key) [u.hands, u.handsKey] = [[], key];
     const ds = hand < 0 ? null : (u.hands[hand] ??= u.paths.map((p) => wobbled(p.d, hand, amp, B.wave)));
     u.paths.forEach((p, i) => p.el.setAttribute('d', ds ? ds[i] : p.d));
   }
 
-  // What leans in an object's drawing: a forest clump whole, or the garden
-  // trees in a building's ({ el, foot, h: hash in [0, 1), ph: phase }).
+  // What leans and boils in an object's drawing: each of its trees, a
+  // forest clump's or a building's garden's ({ el, foot, h: hash in
+  // [0, 1), ph: phase }).
   swayUnits(e) {
     e.swayAt = e.at;
     e.sway = [];
@@ -90,12 +92,13 @@ export class NatureDrawing {
       const h = Math.abs(Math.sin(foot[0] * 12.9898 + foot[1] * 78.233) * 43758.5453) % 1;
       e.sway.push({ el, foot, h, ph: foot[0] * 0.03 + foot[1] * 0.05, lean: 0, t: '', e: whole, hand: -1 });
     };
-    if (e.key[0] === 'f') {
+    // (a clump with no tree of its own – drawn for another camera – whole)
+    const trees = e.g.querySelectorAll('g.sway');
+    if (trees.length) {
+      for (const el of trees) unit(el, el.dataset.foot.split(' ').map(Number));
+    } else if (e.key[0] === 'f') {
       const f = this.world.features.get(Number(e.key.slice(1)));
-      if (!f) return;
-      unit(e.g, this.project(f.x, f.y), e);
-    } else if (e.key[0] === 's') {
-      for (const el of e.g.querySelectorAll('g.sway')) unit(el, el.dataset.foot.split(' ').map(Number));
+      if (f) unit(e.g, this.project(f.x, f.y), e);
     }
   }
 
