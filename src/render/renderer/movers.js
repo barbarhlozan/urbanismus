@@ -18,9 +18,10 @@ import { r2 } from './shared.js';
 // A closed outline, its points (gl/movers.js drawScene).
 const outline = (pts) => ({ pts });
 
-// A bird's look (renderBirds): wingtip to wingtip in grid steps, its pen
-// in --strokes, how dark its shadow (0 … 1).
-const BIRD = { span: 0.05, pen: 0.9, shadow: 0.14 };
+// A bird's look (renderBirds): wingtip to wingtip in grid steps – and never
+// less than `least` css px on screen, so they still show zoomed out – its
+// pen in --strokes, how dark its shadow (0 … 1).
+const BIRD = { span: 0.05, least: 3, pen: 0.9, shadow: 0.14 };
 
 // The plain mark for a car far out: a square dot.
 let CAR_MARK = null;
@@ -142,7 +143,7 @@ export class MoverDrawing {
   // map's edge.
   renderBirds() {
     if (!this.birds) return;
-    const half = (BIRD.span * this.camera.tile) / 2;
+    const half = Math.max(BIRD.span * this.camera.tile, BIRD.least / this.camera.zoom) / 2;
     const shade = BIRD.shadow * (1 - (this.inkShown ?? 0));
     const width = this.strokeK * BIRD.pen;
     const marks = [], shadows = [];
