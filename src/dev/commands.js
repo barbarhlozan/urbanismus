@@ -8,7 +8,6 @@ import { STRUCTURE_TYPES } from '../../structures/index.js';
 import { planRoute } from '../roads/routing.js';
 import { easeBends } from '../roads/curves.js';
 import { eraseTarget } from '../tools/erase.js';
-import { TREE_SWAY, TREE_BOIL } from '../render/renderer/shared.js';
 import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/shadows.js';
 
 const STEP = 0.5; // simulated seconds per step while jumping
@@ -232,14 +231,13 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
   }
 
   // The view centred on house `no`, `zoom` close (to watch it, say, burn).
-  // (or on a point [x, y] of the map)
   function look(no, zoom = 3) {
-    const s = Array.isArray(no) ? null : world.structureByNo(no);
-    if (!s && !Array.isArray(no)) return house(no); // (says why)
+    const s = world.structureByNo(no);
+    if (!s) return house(no); // (says why)
     const cam = renderer?.camera;
     if (!cam) return fail('No view', 'no renderer');
     cam.zoom = Math.min(cam.maxZoom, Math.max(cam.minZoom, zoom));
-    cam.centerOn(...(s ? world.centerOf(s) : no), innerWidth, innerHeight);
+    cam.centerOn(...world.centerOf(s), innerWidth, innerHeight);
     renderer.invalidate();
     return true;
   }
@@ -338,23 +336,6 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       return { on: DAY.on, ...DAY.steps[renderer?.dayStep ?? stepAt(hour ?? 12)], day: DAY.day };
     },
     place,
-    // the trees' boil and sway (TREE_BOIL, TREE_SWAY's budget) changed live;
-    // what they are now
-    trees(knobs = {}) {
-      for (const [k, v] of Object.entries(knobs)) {
-        if (k in TREE_BOIL) TREE_BOIL[k] = v;
-        else if (k in TREE_SWAY) TREE_SWAY[k] = v;
-        else throw new Error(`cmd.trees: no '${k}' (${[...Object.keys(TREE_BOIL), ...Object.keys(TREE_SWAY)].join(', ')})`);
-      }
-      return { ...TREE_BOIL, ...TREE_SWAY };
-    },
-    // the wind of this kind of weather (config.weather.wind), as a share of
-    // a tree's height its top leans; eases there over a few seconds
-    wind(x) {
-      const kind = world.weather.kind;
-      if (x !== undefined) config.weather.wind[kind] = x;
-      return { [kind]: config.weather.wind[kind] };
-    },
     save: () => save(world), // downloads the town as a file: a backup outside the page
     // the main menu, as Esc with nothing left to put away (also in the
     // showcase, where Esc doesn't reach it)
@@ -391,9 +372,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.house(4)              the building č. p. 4; cmd.house() every one',
       'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
       'cmd.fire()                what burns, and who is there doing what',
-      'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3× (or on a point: cmd.look([x, y], 3))',
-      'cmd.trees({ on, sway, share, rate, hands, calm, amp, gust, snap, wave, bend, levels, stretch, speed, most, minZoom, fps })   the trees boiling and swaying, tried live',
-      'cmd.wind(0.05)            the wind of the weather now (0: still); cmd.wind() how much it is',
+      'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
       'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',
       'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
       'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',

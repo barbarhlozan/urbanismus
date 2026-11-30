@@ -3,8 +3,7 @@
 
 import { MIST, mistLevel, mistSurface, mistSVG, coverSVG, mistIn, mistOut } from '../mist.js';
 import { drawEnabled } from '../draw.js';
-import { SVGNS, VIEW_SETTLE, r2, detailRank, TREE_SWAY, TREE_BOIL } from './shared.js';
-import { wobbled, eachPoint as movePoints } from '../agentCanvas.js';
+import { SVGNS, VIEW_SETTLE, r2, detailRank, TREE_SWAY } from './shared.js';
 
 export class NatureDrawing {
   // Hide the objects (and their ground drawing) that lie outside the drawn
@@ -12,8 +11,8 @@ export class NatureDrawing {
   // shape's line width is kept constant on screen, so every shown one has
   // to be laid out and painted again at each new zoom) and when the detail
   // level changes. All of them, or just `entries`.
-  // The trees lean in the wind: each tree in a forest clump (feature) or
-  // a building's garden on its own (Painter.swayFrom) – sheared
+  // The trees lean in the wind: each forest clump (feature) as a whole, and
+  // each garden tree in a building's drawing (Painter.swayFrom) – sheared
   // about its foot, so the foot stays put and the top swings – by a few
   // sines over each other, their phase running across the map so gusts
   // roll through. `time` simulated seconds, `strength` how far a top leans
@@ -26,43 +25,23 @@ export class NatureDrawing {
   // and `fps` times a second. While the view moves they hold still where
   // they lean: the drawing is moved on the GPU then (placeView), and a
   // lean would paint it all again.
-  //
-  // Some of them boil, too (TREE_BOIL), as the movers do – their crowns:
-  // the same ones, in the same budget, each step all at once (a repaint for them all, not one
-  // each), each tree in its own hand of the step; barely in still air,
-  // more as the wind gets up.
   swayTrees(time, strength) {
-    const S = TREE_SWAY, B = TREE_BOIL;
+    const S = TREE_SWAY;
     if (this.turning || performance.now() - this.movedAt < VIEW_SETTLE) return;
-    const close = this.drawn.zoom >= S.minZoom;
-    const on = B.sway && strength > 0 && close, boil = B.on && close;
-    const leanDue = on ? !(time >= this.swayTime && time - this.swayTime < 1 / S.fps) : !this.swayIdle;
-    const step = boil ? Math.floor((performance.now() / 1000) * B.rate) : -1;
-    const wind = Math.min(1.5, strength / B.gust);
-    const amp = Math.round((B.calm + (B.amp - B.calm) * Math.min(1, wind)) / B.snap) * B.snap;
-    // (bent in steps too, each its own hands drawn)
-    const bend = Math.round((B.bend * wind) / B.snap) * B.snap;
-    const boilDue = step !== this.boilStep || amp !== this.boilAmp || bend !== this.boilBend;
-    this.boilAmp = amp;
-    this.boilBend = bend;
-    if (!leanDue && !boilDue) return;
-    if (leanDue) this.swayTime = time;
-    this.boilStep = step;
+    const on = strength > 0 && this.drawn.zoom >= S.minZoom;
+    if (!on && this.swayIdle) return;
+    if (on && time >= this.swayTime && time - this.swayTime < 1 / S.fps) return;
+    this.swayTime = time;
     const units = [];
     for (const e of this.objs.values()) {
       if (!e.shown) continue;
       if (e.swayAt !== e.at) this.swayUnits(e);
       for (const u of e.sway) units.push(u);
     }
-    const share = Math.min(1, S.most / Math.max(1, units.length));
+    const share = on ? Math.min(1, S.most / Math.max(1, units.length)) : 0;
     for (const u of units) {
-      if (boilDue) {
-        const on = boil && amp > 0 && u.h < Math.min(share, B.share);
-        this.boilUnit(u, amp, bend, on ? (step + Math.floor(u.h * 997)) % B.hands : -1, on && bend ? this.gustAt(u.foot, step / B.rate) : 0);
-      }
-      if (!leanDue) continue;
       let k = 0;
-      if (on && u.h < share) {
+      if (u.h < share) {
         const lean = strength * (0.6 * Math.sin(time * 1.3 - u.ph) + 0.3 * Math.sin(time * 2.9 - u.ph * 1.7 + 1.1) + 0.25);
         k = Math.round(lean * 400) / 400;
       }
@@ -73,62 +52,24 @@ export class NatureDrawing {
       else if (u.t) u.el.setAttribute('transform', u.t);
       else u.el.removeAttribute('transform');
     }
-    if (leanDue) this.swayIdle = !on;
+    this.swayIdle = !on;
   }
 
-  // How much of a gust is over a tree at `foot` at `t` seconds, in steps
-  // 0…TREE_BOIL.levels: waves running across the screen the way the wind
-  // blows (to the left, as the smoke), uneven so they come in bursts.
-  gustAt(foot, t) {
-    const B = TREE_BOIL;
-    const a = ((foot[0] + foot[1] * 0.4 + B.speed * t) / B.stretch) * Math.PI * 2;
-    const g = (Math.sin(a) + 0.6 * Math.sin(a * 0.43 + 1.9) + 0.4) / 2;
-    return Math.round(Math.min(1, Math.max(0, g)) * B.levels);
-  }
-
-  // A tree's lines in hand `hand` (-1: as drawn), moved by up to `amp` and
-  // bent over by `gust` levels of `bend`; each made once for each amp,
-  // bend and wave.
-  boilUnit(u, amp, bend, hand, gust) {
-    const B = TREE_BOIL, key = `${amp}|${bend}|${B.wave}|${B.levels}`;
-    const which = hand < 0 ? -1 : hand * (B.levels + 1) + gust;
-    if (which === u.hand && (which < 0 || key === u.handsKey)) return;
-    u.hand = which;
-    // (its crown: the trunk stands still)
-    if (!u.paths) {
-      u.paths = [...u.el.querySelectorAll('path:not(.trunk)')].map((el) => ({ el, d: el.getAttribute('d') }));
-      // (how tall: the top bends furthest, the foot not at all)
-      let top = u.foot[1];
-      for (const p of u.paths) movePoints(p.d, (x, y) => [x, (top = Math.min(top, y))]);
-      u.tall = Math.max(1, u.foot[1] - top);
-    }
-    if (u.handsKey !== key) [u.hands, u.handsKey] = [[], key];
-    const lean = (bend * gust) / B.levels;
-    const bent = (d) => (lean ? movePoints(d, (x, y) => {
-      const k = Math.max(0, (u.foot[1] - y) / u.tall);
-      return [x - lean * k * k, y + lean * 0.15 * k * k];
-    }) : d);
-    const ds = which < 0 ? null : (u.hands[which] ??= u.paths.map((p) => bent(wobbled(p.d, hand, amp, B.wave))));
-    u.paths.forEach((p, i) => p.el.setAttribute('d', ds ? ds[i] : p.d));
-  }
-
-  // What leans and boils in an object's drawing: each of its trees, a
-  // forest clump's or a building's garden's ({ el, foot, h: hash in
-  // [0, 1), ph: phase }).
+  // What leans in an object's drawing: a forest clump whole, or the garden
+  // trees in a building's ({ el, foot, h: hash in [0, 1), ph: phase }).
   swayUnits(e) {
     e.swayAt = e.at;
     e.sway = [];
     const unit = (el, foot, whole) => {
       const h = Math.abs(Math.sin(foot[0] * 12.9898 + foot[1] * 78.233) * 43758.5453) % 1;
-      e.sway.push({ el, foot, h, ph: foot[0] * 0.03 + foot[1] * 0.05, lean: 0, t: '', e: whole, hand: -1 });
+      e.sway.push({ el, foot, h, ph: foot[0] * 0.03 + foot[1] * 0.05, lean: 0, t: '', e: whole });
     };
-    // (a clump with no tree of its own – drawn for another camera – whole)
-    const trees = e.g.querySelectorAll('g.sway');
-    if (trees.length) {
-      for (const el of trees) unit(el, el.dataset.foot.split(' ').map(Number));
-    } else if (e.key[0] === 'f') {
+    if (e.key[0] === 'f') {
       const f = this.world.features.get(Number(e.key.slice(1)));
-      if (f) unit(e.g, this.project(f.x, f.y), e);
+      if (!f) return;
+      unit(e.g, this.project(f.x, f.y), e);
+    } else if (e.key[0] === 's') {
+      for (const el of e.g.querySelectorAll('g.sway')) unit(el, el.dataset.foot.split(' ').map(Number));
     }
   }
 
