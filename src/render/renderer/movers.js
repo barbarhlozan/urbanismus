@@ -20,7 +20,7 @@ const outline = (pts) => ({ pts });
 
 // A bird's look (renderBirds): wingtip to wingtip in grid steps, its pen
 // in --strokes, how dark its shadow (0 … 1).
-const BIRD = { span: 0.42, pen: 1.4, shadow: 0.22 };
+const BIRD = { span: 0.13, pen: 1.1, shadow: 0.14 };
 
 // The plain mark for a car far out: a square dot.
 let CAR_MARK = null;

@@ -1,5 +1,7 @@
-// Birds flying over. Now and then a few cross the map high up, in a loose
-// line or alone, beating their wings and gliding by turns, and fly off the
+// Birds flying over: small ones, tits and swallows, specks more than birds.
+// Now and then a few cross the map, each wandering a little off its line,
+// in the bounding flight of small birds – a quick burst of wingbeats that
+// lifts it, a moment with the wings shut that drops it – and fly off the
 // far side. How often depends on how many birds there are now (`amount`,
 // 0 … 1: the weather's sky.birds by the hour, as the bird song has it) –
 // fewer in rain, none at night.
@@ -42,12 +44,19 @@ export class BirdSystem {
     if (this.count < this.config.max) this.launch();
   }
 
-  // Where a bird turns. On its own it keeps straight on; a flock's rules
-  // would change b.vx, b.vy here from the birds around it.
-  steer(b, dt) {}
+  // Where a bird turns. On its own it wanders a little either way, its
+  // turning drifting at random; a flock's rules would change b.vx, b.vy
+  // here from the birds around it.
+  steer(b, dt) {
+    const w = this.config.wander;
+    b.turn += (Math.random() * 2 - 1) * w * 4 * dt;
+    b.turn = Math.max(-w, Math.min(w, b.turn * (1 - dt)));
+    const a = b.turn * dt, c = Math.cos(a), s = Math.sin(a);
+    [b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c];
+  }
 
-  // On along its velocity; the wings beat for a while, then hold still for
-  // a glide, then beat again.
+  // On along its velocity; the wings beat for a while, rising, then close
+  // for a dip, then beat again – and it keeps near its own height.
   fly(b, dt) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -57,6 +66,7 @@ export class BirdSystem {
       const [lo, hi] = b.gliding ? this.config.glide : this.config.beat;
       b.spell = lo + Math.random() * (hi - lo);
     }
+    b.z += ((b.gliding ? -1 : 1) * this.config.bound + (b.height - b.z) * 0.5) * dt;
     if (!b.gliding) b.flap += dt * b.rate * Math.PI * 2;
     // a glide holds the wings out level: the beat eases to where they are
     else b.flap -= Math.sin(b.flap) * Math.min(1, dt * 4);
@@ -98,7 +108,9 @@ export class BirdSystem {
         id: `b${++this.seq}`,
         x: x0 - dx * back - dy * side,
         y: y0 - dy * back + dx * side,
-        z: z + (Math.random() * 2 - 1) * 0.15,
+        z: 0,
+        height: z + (Math.random() * 2 - 1) * 0.15,
+        turn: 0,
         vx: Math.cos(a + turn) * v,
         vy: Math.sin(a + turn) * v,
         flap: Math.random() * Math.PI * 2,
@@ -106,6 +118,7 @@ export class BirdSystem {
         gliding: Math.random() < 0.5,
         spell: Math.random() * c.beat[1],
       };
+      b.z = b.height;
       this.birds.set(b.id, b);
       made.push(b);
     }

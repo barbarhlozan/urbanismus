@@ -27,10 +27,12 @@ test('birds set off from beyond the map, cross it and are gone', () => {
 test('each bird keeps its own position and velocity, and flies by them', () => {
   const birds = new BirdSystem(flatWorld(24, 16), quiet);
   const [b] = birds.launch();
-  const { x, y, vx, vy } = b;
-  assert.ok(Math.hypot(vx, vy) > 0);
+  const { x, y } = b, speed = Math.hypot(b.vx, b.vy);
+  assert.ok(speed > 0);
   birds.update(0.5);
-  assert.ok(Math.abs(b.x - (x + vx * 0.5)) < 1e-9 && Math.abs(b.y - (y + vy * 0.5)) < 1e-9);
+  // (steered first – a wander, which turns it but keeps its pace – then moved by it)
+  assert.ok(Math.abs(Math.hypot(b.vx, b.vy) - speed) < 1e-9);
+  assert.ok(Math.abs(b.x - (x + b.vx * 0.5)) < 1e-9 && Math.abs(b.y - (y + b.vy * 0.5)) < 1e-9);
 });
 
 test('no birds come when there are none (night), more often the more there are', () => {

@@ -120,7 +120,7 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
 - Trucks (a cab and a trailer) belong to industrial buildings: most runs export goods off the
   map through a road exit and come back later, the rest are service runs to businesses and
   other industry. Delivery trucks also drive in from outside. See `trucks` in `src/config.js`.
-- Birds fly over now and then, a few at a time, beating their wings and gliding by turns, with
+- Small birds (tits, swallows: specks) fly over now and then, a few at a time, in bounding flight, with
   faint shadows on the ground below: as many as the bird song has, fewer in rain and none at
   night (`birds` in `src/config.js`, `src/sim/birds.js`).
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
