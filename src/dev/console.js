@@ -54,7 +54,7 @@ export class DevConsole {
     this.el.innerHTML = `
       <div class="dc-out" aria-live="polite"></div>
       <div class="dc-offer"></div>
-      <label class="dc-line"><span aria-hidden="true">›</span><input spellcheck="false" autocomplete="off" placeholder="${esc(t('console.hint'))}"></label>`;
+      <label class="dc-line"><span aria-hidden="true">›</span><input spellcheck="false" autocomplete="off"></label>`;
     root.appendChild(this.el);
     sketchFrame(this.el);
     this.out = this.el.querySelector('.dc-out');

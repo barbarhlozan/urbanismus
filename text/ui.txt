@@ -1251,10 +1251,6 @@ console
   en: Commands
 
 # in the empty line
-console.hint
-  cs: help – co umím · Tab doplní · ↑↓ dřív napsané
-  en: help – what I can do · Tab completes · ↑↓ earlier lines
-
 # help with a word that matches nothing
 console.none
   cs: Nic takového v nápovědě není.
