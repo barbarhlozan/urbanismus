@@ -34,7 +34,8 @@ The Build menu offers what the story of Dědina needs and nothing more: the hous
 houses, the výměnek (a farmer's little cottage to retire to, as Wenzlová's above the
 church: a room and a kitchen, gable or eaves to the street, a fenced yard), the pub, the penzion, the statek
 (a farmer's courtyard on four dots: the farmhouse at the street, the stables behind it, the barn
-across the back, apart from them or down the far side, a wall or a plank fence with the vrata) and the stodola standing on its own on two, the chapel and the church, the bus stop, the roads and footpaths, the fields,
+across the back, apart from them or down the far side, a wall or a plank fence with the vrata) and the stodola standing on its own on two, the JZD (the long kravín, silage towers, a machine
+shed, the office by the road), the chapel and the church, the bus stop, the roads and footpaths, the fields,
 meadow, fence and churchyard wall, trees, benches, the pitch, the village pond, the well and the saint or kašna on the náves. No train comes
 to Dědina, and the summer cinema, playground, flower beds and forest park belong to a town:
 `story/unlocks.txt` locks them, and a sandbox can unlock them again.

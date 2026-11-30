@@ -6,7 +6,7 @@
 // Local area covers x from about -0.4 to 2.4 and y from -0.4 to 1.4 (three
 // dots wide, two deep), front on -y.
 
-import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile } from './kit.js';
+import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile, trailer, mound, fence, chimney } from './kit.js';
 import { LOOK } from '../src/render/painter.js';
 import { steps, wallX, wallY, gate } from './courts.js';
 import { farmstead as farmhouseOfHouse, barn } from './residential.js';
@@ -534,6 +534,42 @@ export const farmsteadDeep = {
   },
 };
 
+// The JZD (3×2) as it stood at the edge of a village in the 60s and 70s:
+// one long kravín across the back, low and plastered, a row of small
+// windows down its sides and a ventilation lantern along its ridge; the
+// concrete silage towers beside it; an open machine shed (kolna) with a
+// tractor under it; the dung heap (hnojiště) in the yard and a trailer;
+// at the front by the way in the little office (kancelář), and a wire
+// fence on concrete posts along the road. Its copies differ a little: the
+// kravín half-hipped or not, its lantern, two silos or three, where the
+// office stands. Local x from about -0.4 to 2.4, y -0.4 to 1.4, front -y.
+function kravin(g, x0, x1, y0, d, h, r, hip) {
+  on(g, x0, y0, x1, y0 + d);
+  g.roofed(x0, y0, 0, x1 - x0, d, h, { h: r, ...(hip ? { hip: 0.08 } : {}) });
+  g.windows(x0, y0, x1 - x0, d, 0, h, h, 0.09, { skip: ['left', 'right'], w: 0.35, h: 0.3 });
+  // the doors in the gable ends, for the cows and the muck cart
+  const yc = y0 + d / 2;
+  for (const [x, n] of [[x0, -1], [x1, 1]]) {
+    g.line([[x, yc - 0.035, 0], [x, yc - 0.035, 0.1], [x, yc + 0.035, 0.1], [x, yc + 0.035, 0]], { facing: [n, 0, 0] });
+  }
+}
+
+function lantern(g, x0, x1, yc, z) {
+  g.roofed(x0, yc - 0.035, z, x1 - x0, 0.07, 0.03, { h: 0.025 });
+  g.onTop();
+}
+
+function machineShed(g, x0, x1, y0, d, h) {
+  on(g, x0, y0, x1, y0 + d);
+  // the back wall boarded, the front open on posts
+  wooden(g, () => g.box(x0, y0 + d - 0.012, 0, x1 - x0, 0.012, h));
+  g.detailed(1, () => {
+    g.solid((x0 + x1) / 2, y0 + 0.01, h / 2);
+    for (let x = x0; x <= x1 + 1e-6; x += (x1 - x0) / 4) g.line([[x, y0, 0], [x, y0, h]]);
+  });
+  wooden(g, () => g.roofed(x0 - 0.01, y0 - 0.02, h, x1 - x0 + 0.02, d + 0.02, 0.005, { h: 0.07 }));
+}
+
 export const jzd = {
   id: 'jzd',
   name: 'JZD',
@@ -542,26 +578,52 @@ export const jzd = {
   tags: ['farm'],
   code: 'F',
   footprint: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
-  plot: { props: 'garden', boundary: 0.6, kinds: ['fence'], density: 0.35 },
+  plot: { props: 'house', boundary: 0, density: 0.2 }, // its own fence along the road
   sim: { destinations: ['residential'] },
   stats: { jobs: 12 },
   agents: 1,
-  yards: ['depot', 'garden'],
+  yards: [],
   draw(g) {
-    // collective farm: three long cowsheds, silage towers, a hay barn,
-    // haystacks, tractors in the yard and the farm office
-    cowshed(g, -0.32, -0.15, 0.38, 1.45);
-    cowshed(g, 0.18, 0.1, 0.38, 1.2);
-    cowshed(g, 0.68, 0.1, 0.38, 1.2);
-    for (const x of [1.25, 1.47]) silageTower(g, x, 1.15, 0.1, g.range(0.5, 0.6));
-    hayBarn(g, 1.2, 0.3, 0.65, 0.45, 0.2);
-    for (const [x, y] of [[2.1, -0.1], [2.28, 0.25]]) haystack(g, x, y, 0.07);
-    tractor(g, 1.3, -0.2, true);
-    tractor(g, 1.55, -0.25, true);
-    heap(g, 1.12, 0.95, 0.07);
-    g.roofed(1.95, 0.85, 0, 0.4, 0.3, 0.16, { h: 0.12, hip: 0.08 });
-    g.windows(1.95, 0.85, 0.4, 0.3, 0, 0.16, 0.16, 0.1, { h: 0.5 });
-    door(g, 2.15, 0.85, 0.05, 0.09);
+    const paint = g.paint, F = -0.34;
+    // the kravín across the back
+    const kx0 = -0.3, kx1 = g.range(1.55, 1.7), ky = 0.86, kd = 0.42, kh = 0.13, kr = g.range(0.14, 0.16);
+    kravin(g, kx0, kx1, ky, kd, kh, kr, g.chance(0.4));
+    if (g.chance(0.7)) lantern(g, kx0 + 0.2, kx1 - 0.2, ky + kd / 2, kh + kr - 0.012);
+    // the silage towers beside it
+    const n = g.pick([2, 3]);
+    for (let i = 0; i < n; i++) {
+      const x = kx1 + 0.2 + i * 0.22;
+      if (x > 2.32) break;
+      on(g, x, 1.1);
+      silageTower(g, x, 1.1, 0.085, g.range(0.46, 0.54));
+    }
+    // the machine shed, a tractor under it, another in the yard with the trailer
+    g.paint = g.int(0, 11);
+    const mx0 = g.range(1.25, 1.4), mx1 = 2.3, my = g.range(0.05, 0.15), md = 0.34;
+    machineShed(g, mx0, mx1, my, md, 0.11);
+    g.paint = paint;
+    on(g, mx0 + 0.3, my + 0.15);
+    tractor(g, mx0 + 0.3, my + 0.15, false);
+    on(g, 0.85, 0.15);
+    tractor(g, g.range(0.75, 0.95), g.range(0.05, 0.25), true);
+    on(g, 0.5, 0.45);
+    trailer(g, g.range(0.4, 0.6), 0.45, true);
+    // the dung heap by the kravín
+    mound(g, g.range(0.05, 0.3), 0.6, 0.12, 0.06);
+    // the office by the way in, hipped, a door to the road
+    g.paint = g.int(0, 11);
+    const ox0 = g.pick([-0.3, 0.0]), ow = 0.42, od = 0.28, oh = 0.14;
+    on(g, ox0, F, ox0 + ow, F + od);
+    g.roofed(ox0, F, 0, ow, od, oh, { h: 0.1, hip: 0.1 });
+    g.windows(ox0, F, ow, od, 0, oh, oh, 0.1, { h: 0.42 });
+    door(g, ox0 + ow * g.pick([0.3, 0.7]), F, 0.05, 0.1);
+    chimney(g, ox0 + ow / 2, F + od / 2, oh + 0.05, 0.08);
+    g.paint = paint;
+    // the fence along the road, the way in left open
+    const gx = ox0 + ow + g.range(0.15, 0.3);
+    fence(g, [ox0 + ow + 0.02, F + 0.02], [gx, F + 0.02]);
+    fence(g, [gx + 0.3, F + 0.02], [2.35, F + 0.02]);
+    fence(g, [2.35, F + 0.02], [2.35, 0.0]);
   },
 };
 

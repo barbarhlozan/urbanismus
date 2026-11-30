@@ -128,7 +128,7 @@ export const STRUCTURES = [
 // a pond, a pitch, a monument) and the footpaths the player draws.
 export const REVIEWED = new Set(['bus-stop', 'house', 'house-wide', 'family-house', 'family-house-wide', 'vymenek', 'chapel', 'wayside-cross', 'monument', 'church',
   'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'bench', 'planted-tree',
-  'hospoda', 'hospoda-wide', 'penzion', 'statek', 'stodola']);
+  'hospoda', 'hospoda-wide', 'penzion', 'statek', 'stodola', 'jzd']);
 
 export const STRUCTURE_TYPES = Object.fromEntries(STRUCTURES.map((s) => [s.id, s]));
 
