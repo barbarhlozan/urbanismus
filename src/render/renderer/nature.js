@@ -29,7 +29,8 @@ export class NatureDrawing {
   //
   // They boil, too (TREE_BOIL), as the movers do: the same ones, in the
   // same budget, each step all at once (a repaint for them all, not one
-  // each), each tree in its own hand of the step.
+  // each), each tree in its own hand of the step; barely in still air,
+  // more as the wind gets up.
   swayTrees(time, strength) {
     const S = TREE_SWAY, B = TREE_BOIL;
     if (this.turning || performance.now() - this.movedAt < VIEW_SETTLE) return;
@@ -37,7 +38,9 @@ export class NatureDrawing {
     const on = B.sway && strength > 0 && close, boil = B.on && close;
     const leanDue = on ? !(time >= this.swayTime && time - this.swayTime < 1 / S.fps) : !this.swayIdle;
     const step = boil ? Math.floor((performance.now() / 1000) * B.rate) : -1;
-    const boilDue = step !== this.boilStep;
+    const amp = Math.round((B.calm + (B.amp - B.calm) * Math.min(1, strength / B.gust)) / B.snap) * B.snap;
+    const boilDue = step !== this.boilStep || amp !== this.boilAmp;
+    this.boilAmp = amp;
     if (!leanDue && !boilDue) return;
     if (leanDue) this.swayTime = time;
     this.boilStep = step;
@@ -49,7 +52,7 @@ export class NatureDrawing {
     }
     const share = Math.min(1, S.most / Math.max(1, units.length));
     for (const u of units) {
-      if (boilDue) this.boilUnit(u, boil && u.h < share ? (step + Math.floor(u.h * 997)) % B.hands : -1);
+      if (boilDue) this.boilUnit(u, amp, boil && amp > 0 && u.h < share ? (step + Math.floor(u.h * 997)) % B.hands : -1);
       if (!leanDue) continue;
       let k = 0;
       if (on && u.h < share) {
@@ -66,15 +69,15 @@ export class NatureDrawing {
     if (leanDue) this.swayIdle = !on;
   }
 
-  // A tree's lines in hand `hand` (-1: as drawn), each hand made once
-  // (again when TREE_BOIL's amp or wave changes).
-  boilUnit(u, hand) {
-    const B = TREE_BOIL, key = `${B.amp}|${B.wave}`;
+  // A tree's lines in hand `hand` (-1: as drawn), moved by up to `amp`;
+  // each hand made once for each amp and wave.
+  boilUnit(u, amp, hand) {
+    const B = TREE_BOIL, key = `${amp}|${B.wave}`;
     if (hand === u.hand && (hand < 0 || key === u.handsKey)) return;
     u.hand = hand;
     u.paths ??= [...u.el.querySelectorAll('path')].map((el) => ({ el, d: el.getAttribute('d') }));
     if (u.handsKey !== key) [u.hands, u.handsKey] = [[], key];
-    const ds = hand < 0 ? null : (u.hands[hand] ??= u.paths.map((p) => wobbled(p.d, hand, B.amp, B.wave)));
+    const ds = hand < 0 ? null : (u.hands[hand] ??= u.paths.map((p) => wobbled(p.d, hand, amp, B.wave)));
     u.paths.forEach((p, i) => p.el.setAttribute('d', ds ? ds[i] : p.d));
   }
 

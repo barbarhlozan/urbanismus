@@ -346,6 +346,13 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       }
       return { ...TREE_BOIL, ...TREE_SWAY };
     },
+    // the wind of this kind of weather (config.weather.wind), as a share of
+    // a tree's height its top leans; eases there over a few seconds
+    wind(x) {
+      const kind = world.weather.kind;
+      if (x !== undefined) config.weather.wind[kind] = x;
+      return { [kind]: config.weather.wind[kind] };
+    },
     save: () => save(world), // downloads the town as a file: a backup outside the page
     // the main menu, as Esc with nothing left to put away (also in the
     // showcase, where Esc doesn't reach it)
@@ -383,7 +390,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
       'cmd.fire()                what burns, and who is there doing what',
       'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3× (or on a point: cmd.look([x, y], 3))',
-      'cmd.trees({ on, sway, rate, hands, amp, wave, most, minZoom, fps })   the trees boiling and swaying, tried live',
+      'cmd.trees({ on, sway, rate, hands, calm, amp, gust, snap, wave, most, minZoom, fps })   the trees boiling and swaying, tried live',
+      'cmd.wind(0.05)            the wind of the weather now (0: still); cmd.wind() how much it is',
       'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',
       'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
       'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
