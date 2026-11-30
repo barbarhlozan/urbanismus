@@ -39,7 +39,7 @@ export class ObjectDrawing {
   // overlay over it).
   makeGlObjects() {
     const layer = this.layers.objects;
-    this.glObjects = GLObjects.make(document.getElementById('objects-gl'), layer, this.top, this.sunCss);
+    this.glObjects = GLObjects.make(this.surfaces.objects, layer, this.top, this.sunCss);
     if (!this.glObjects) return;
     // (the drawings made ready for a turn kept on the GPU: those of the
     // nearest steps)
@@ -63,21 +63,15 @@ export class ObjectDrawing {
   // The ground's and the world's layers drawn with WebGL as the objects
   // are (gl/objects.js), so their lines take the brush (brush.js): the
   // terrain (brows, rocks, steep slopes, shores, waves, ponds), the
-  // meadow and the lots – each on a canvas just under its <svg>, which
-  // stays in the page as their source with what is drawn hidden
+  // meadow and the lots – each a picture of the map's (gl/stage.js), their
+  // <svg> staying in the page as their source with what is drawn hidden
   // (styles.css .gl-mirror).
   makeGlMirrors() {
     this.glMirrors = [];
-    for (const [svg, names] of [[this.ground, ['terrain']], [this.svg, ['meadow', 'lots']]]) {
-      const canvas = document.createElement('canvas');
-      canvas.className = 'map-canvas';
-      svg.before(canvas);
+    for (const [svg, names, surface] of [[this.ground, ['terrain'], this.surfaces.groundShapes], [this.svg, ['meadow', 'lots'], this.surfaces.worldShapes]]) {
       const layers = names.map((n) => this.layers[n]);
-      const gl = GLObjects.make(canvas, layers[0], svg, this.sunCss);
-      if (!gl) {
-        canvas.remove();
-        continue;
-      }
+      const gl = GLObjects.make(surface, layers[0], svg, this.sunCss);
+      if (!gl) continue;
       for (const l of layers.slice(1)) gl.watch(l);
       // (water in a pool, a mine's pit: hatched as the pattern hatch-water)
       if (SUN.hatch) gl.setTile({ ...SUN.hatch, angle: 320, gap: 5 / 32 }, 32, 0.6);
@@ -86,7 +80,7 @@ export class ObjectDrawing {
     }
   }
 
-  // The canvas the terrain's SVG is drawn on (makeGlMirrors), or null.
+  // The picture the terrain's SVG is drawn on (makeGlMirrors), or null.
   groundMirror() {
     return this.glMirrors?.find((m) => m.layers[0] === this.layers.terrain)?.gl.canvas ?? null;
   }

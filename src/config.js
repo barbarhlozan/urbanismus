@@ -159,6 +159,40 @@ export const CONFIG = {
     homeGroup: 2,        // …and at most this many canoes from there
   },
 
+  // birds flying over (sim/birds.js); distances in grid steps, times in
+  // seconds – the fewer birds there are now, the longer between them
+  birds: {
+    first: 6,            // before the first
+    interval: [6, 20],   // between one crossing and the next, at random
+    group: [2, 7],       // birds crossing together (fewer more likely)
+    max: 40,             // over the map at once
+    gap: 0.6,            // between birds crossing together
+    speed: [1.8, 3],     // grid steps per second
+    height: [0.6, 1.2],  // above the ground (a walker is about 0.08)
+    wander: 0.8,         // how fast a bird may turn off its line (radians a second)
+    bound: 0.35,         // how fast it rises beating and drops with the wings shut
+    rate: 9,             // wing beats per second
+    beat: [0.25, 0.6],   // beating for this long…
+    glide: [0.15, 0.45], // …then wings shut for this long
+    margin: 3,           // crossings start and end this far out past the map
+    fade: 2.5,           // …fading in and out over this much past its edge
+    // and those living in the trees: a few together in a crown, now and
+    // then off to another tree near by – more of them where there are more
+    // trees, as many as the weather and the hour have birds
+    trees: {
+      per: 0.5,            // birds for each tree (a forest's tree is a clump)
+      most: 150,           // in the trees at once, at the most
+      party: [1, 4],       // living together, flying off together
+      perch: [3, 15],      // sitting in a crown, then off
+      hop: [1.2, 6],       // to a tree this far off
+      speed: [1.6, 2.6],   // grid steps per second
+      crown: 0.45,         // how high in a tree they sit
+      rise: 0.3,           // and how much higher they fly between trees
+      fade: 0.15,          // the share of a hop they come out of / go into the crown over
+    },
+  },
+
+
   // deer out of the forests to graze (sim/deer.js)
   deer: {
     first: 15,           // seconds before the first herd

@@ -320,6 +320,7 @@ export class Painter {
     this.rigid = null;    // world [x, y]: move as one piece, see _project()
     this.follow = false;  // with rigid: still rise and fall with the ground, see _liftAt()
     this.sways = false;   // trees drawn in it lean in the wind on their own (swayFrom, toSVG)
+    this.trees = null;    // where those trees stand on the map ([x, y]…), when asked for (swayFrom)
     this._onGround = false;
     this.top = 0;         // highest z drawn at (local), for the renderer's screen box
     this.detail = 0;      // how plain to draw, for drawings that care (0 = full; trees, see features/trees.js)
@@ -1921,7 +1922,12 @@ export class Painter {
   // (local x, y): toSVG wraps it in a <g class="sway"> carrying the foot's
   // scene point, which Renderer.swayTrees tilts. Only with `sways` (garden
   // trees in a building's drawing; forest clumps lean as a whole).
+  // `trees`, if given, gets where it stands on the map (the birds sit in it).
   swayFrom(x, y) {
+    if (this.trees) {
+      const [lx, ly] = this._turn(x, y);
+      this.trees.push([this.ox + lx, this.oy + ly]);
+    }
     if (this.sways && this.current) this.current.sway = this._project(...this._world(x, y, 0));
   }
 

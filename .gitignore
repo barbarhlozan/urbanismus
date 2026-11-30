@@ -2,8 +2,9 @@
 .DS_Store
 ._*
 
-# Node (only for the dev tools under tools/, the game needs no install)
+# Node (only for the dev tools under tools/ and the app in desktop/, the game needs no install)
 node_modules/
+desktop/dist/
 *.log
 
 # Python (serve.py)

@@ -12,10 +12,12 @@ import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/
 
 const STEP = 0.5; // simulated seconds per step while jumping
 
-export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy = null, annotations, unlocks, renderer = null, save = exportCity, menu = null }) {
+export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, growth, story, kecy = null, annotations, unlocks, renderer = null, save = exportCity, menu = null }) {
   // What `cmd.spawn(name)` can make; each returns something truthy if it did.
   const SPAWN = {
     deer: () => deer.launch(),
+    birds: () => birds?.launch().length,
+    treeBirds: () => birds?.rouse(),
     boats: () => boats.launch(),
     train: () => trains.spawn(),
     visitor: () => agents.spawnVisitor(),
@@ -73,13 +75,14 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       boats.update(STEP);
       deer.update(STEP);
       livestock.update(STEP);
+      birds?.update(STEP);
       growth.update(STEP);
     }
     return world.weather.kind;
   }
 
   function clear(what) {
-    const sets = { deer: deer.herds, boats: boats.boats, cows: livestock.animals, sheep: livestock.animals };
+    const sets = { deer: deer.herds, birds: birds?.birds, boats: boats.boats, cows: livestock.animals, sheep: livestock.animals };
     const set = sets[what];
     if (!set) throw new Error(`clear(${Object.keys(sets).join(' | ')})`);
     if (what === 'cows' || what === 'sheep') {
@@ -355,7 +358,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       `cmd.time('pause' | 'play' | 0..${clock.speeds.length - 1})`,
       'cmd.jump(minutes)         run the town ahead, up to 60',
       "cmd.place('house', x, y)  build off the dots, as the pointer would (by a road: facing it)",
-      "cmd.clear('deer' | 'boats' | 'cows' | 'sheep')",
+      "cmd.clear('deer' | 'birds' | 'boats' | 'cows' | 'sheep')",
       "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt ('all': everything)",
       'cmd.relock()              back to what the story has unlocked (the unlock()s and lock()s taken back)',
       "cmd.story.play('Branch') / .reset() / .reload()",

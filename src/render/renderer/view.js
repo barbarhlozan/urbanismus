@@ -85,6 +85,8 @@ export class ViewMotion {
     }
     if (css !== this.css) {
       this.css = css;
+      // (the same, for the pictures laid on the map's canvas: gl/stage.js)
+      this.wrapMatrix = css ? new DOMMatrix(css) : null;
       // on the wrappers, not the SVGs: a transform on an <svg> itself
       // makes the browser lay it out again
       for (const w of this.wrappers) w.style.transform = css;
@@ -185,7 +187,7 @@ export class ViewMotion {
     // (and the canvas its shapes are drawn on, gl/objects.js: what of the
     // terrain is drawn for the view, the brows and rocks, and the washes)
     const mirror = this.groundMirror();
-    if (mirror) Object.assign(mirror.style, { transformOrigin: ground.style.transformOrigin, transform: ground.style.transform });
+    if (mirror) mirror.turn = { origin: [d.panX + this.ox, d.panY + this.oy], sheet: ground.style.transform };
     if (this.linesAngle !== a) {
       for (const l of LINES) {
         if (GL_LINES.includes(l)) continue; // (on the GPU the camera turns them)
@@ -470,7 +472,7 @@ export class ViewMotion {
     }
     Object.assign(ground.style, { transform: '', transformOrigin: '', willChange: '' });
     const mirror = this.groundMirror();
-    if (mirror) Object.assign(mirror.style, { transform: '', transformOrigin: '' });
+    if (mirror) mirror.turn = null;
     this.dirty.add('terrain');
     for (const l of SHEET) {
       this.layers[l].removeAttribute('transform');

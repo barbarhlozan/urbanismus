@@ -19,8 +19,7 @@
 // the picture – so the lines are grainy as the map's (grainFill).
 //
 // Left as they are: dashed lines, outlines in the paper's own colour (the
-// ground's bands, the decks), and what is drawn turned or scaled (deer,
-// cows, sheep and people, whose strokes keep the map's widths).
+// ground's bands, the decks), and what is drawn turned or scaled.
 
 import { BRUSH, GRAPHITE, brushPathData } from '../render/brush.js';
 import { toothCanvas, TOOTH } from '../render/tooth.js';

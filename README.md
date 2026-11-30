@@ -34,7 +34,8 @@ what was typed before. A player without it meets none of them.
 **Settings** (`src/ui/settingsPanel.js`) is one panel, in the main menu or under the Menu's
 Nastavení in the town: the sound's three levels (all of it – down to nothing, the sound off –
 the nature, the pencil and buttons; pen-drawn sliders, as in New map), the language, the colour
-schemes and full screen.
+schemes, the drawing (Ostrá, Vyvážená, Rychlá: on a sharp screen the map drawn at 2, 1.5 or 1
+device px per px – softer, but less for a weak GPU to fill; kept per computer) and full screen.
 
 The UI's boxes and controls are built from shared pieces, so a change in one place reaches them
 all: boxes come and go with `src/ui/motion.js`, have pen frames from `sketchFrame.js` and marks
@@ -119,6 +120,12 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
 - Trucks (a cab and a trailer) belong to industrial buildings: most runs export goods off the
   map through a road exit and come back later, the rest are service runs to businesses and
   other industry. Delivery trucks also drive in from outside. See `trucks` in `src/config.js`.
+- Small birds (tits, swallows: specks) fly over now and then, a few at a time, in bounding flight, with
+  faint shadows on the ground below: as many as the bird song has, fewer in rain and none at
+  night (`birds` in `src/config.js`, `src/sim/birds.js`).
+- More live in the trees – the forests', the town's and those in gardens and yards: a few together in a crown, unseen, then
+  off together in a short hop to a tree near by – the more trees, the more birds (`birds.trees`;
+  `cmd.spawn('treeBirds')` sends them all off now).
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
   dead end and leave the map. See `buses` in `src/config.js`.
 - Cars slow down on crowded roads (`traffic` in `src/config.js`). Pedestrians and cyclists
@@ -241,9 +248,13 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `src/render/` – drawing (`painter.js` has the drawing API at the top)
   - `renderer.js` – the map's set-up and frame loop; its methods by topic in `renderer/`
     (terrain, networks, objects, plots, light, nature, movers, view)
+  - `gl/` – the map drawn with WebGL: each layer a picture of its own, all laid on the one
+    canvas `#map` by `gl/stage.js` (the ground's laid together once, kept until it changes)
 - `src/sim/` – people, the chronicle, the church that builds itself
   - `agents.js` – the people and vehicles; its methods by topic in `agents/`
     (leisure, transit, trips, movement)
+  - `birds.js` – birds flying over, each with its position and velocity (`steer()` is where a
+    flock's rules would go)
 - `src/core/world.js` – the town itself; its methods by topic in `world/` (networks,
   placement, access, structures)
 - `src/story/`, `story/` – the storyteller, and the story it tells
@@ -252,6 +263,7 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `labs/` – dev pages that each try out one part of the drawing live, with knobs (the pencil,
   houses, people in photos, the street lamps)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
+- `desktop/` – the game as a desktop app (Electron), see its README
 
 **New building:** copy a definition in `structures/residential.js`, change the id/name/hotkey,
 and add it to `STRUCTURES` in `structures/index.js`.

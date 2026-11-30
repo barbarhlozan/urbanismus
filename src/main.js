@@ -35,6 +35,8 @@ import { Paper } from './render/paper.js';
 import { TrainSystem } from './sim/trains.js';
 import { BoatSystem } from './sim/boats.js';
 import { DeerSystem } from './sim/deer.js';
+import { BirdSystem } from './sim/birds.js';
+import { birdsAt } from './audio/birds.js';
 import { LivestockSystem } from './sim/livestock.js';
 import { fieldsOf, CROPS } from './sim/fields.js';
 import { ToolManager } from './tools/manager.js';
@@ -351,6 +353,7 @@ new Families(world); // who lives where and runs what (kept on the buildings)
 const trains = new TrainSystem(world, CONFIG);
 const boats = new BoatSystem(world, CONFIG);
 const deer = new DeerSystem(world, CONFIG, agents);
+const birds = new BirdSystem(world, CONFIG);
 const livestock = new LivestockSystem(world, CONFIG);
 const weather = new WeatherSystem(world, CONFIG);
 const rain = new RainCanvas(document.getElementById('rain'));
@@ -387,7 +390,7 @@ const showSun = ({ sun, gloom }) => {
 };
 agents.trains = trains;
 trains.onCall = (id) => agents.transitCall(id); // passengers get on and off
-const renderer = new Renderer(svg, document.getElementById('ground'), { world, camera, agents, trains, boats, deer, livestock, config: CONFIG });
+const renderer = new Renderer(svg, document.getElementById('ground'), { world, camera, agents, trains, boats, deer, livestock, birds, config: CONFIG });
 renderer.setSun(sunAt(world.time)); // (the sun as the day has it, before the map is first drawn)
 const overlayKit = new OverlayKit(world, camera, CONFIG);
 const popup = new Popup(uiRoot);
@@ -1196,6 +1199,8 @@ function loop(now) {
     boats.update(simDt);
     deer.update(simDt);
     livestock.update(simDt);
+    // (as many seen as heard: the weather's birds by the hour, audio/birds.js)
+    birds.update(simDt, weather.sky().birds * birdsAt(DAY.held ?? hourAt(world.time)));
     if (!atMenu) growth.update(simDt);
     camera.coast(dt); // (a turn let go: in real time, whatever the clock)
     camera.fly(); // (a glide: camera.flyTo)
@@ -1240,7 +1245,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // With ?dev, handy for debugging from the console: cmd.help() (src/dev/commands.js).
-if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS, menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole?.toggle(false); return ok; } });
+if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS, menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole?.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab (dev/console.js)
 const devConsole = dev ? new DevConsole(uiRoot, window.cmd) : null;
 // TEMPORARY: the time and the fires from two drawings beside the chronicle

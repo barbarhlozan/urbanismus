@@ -505,7 +505,9 @@ export class Hatching {
 
   clear() {
     const { gl } = this;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // (its own canvas, or a picture on the map's one canvas: gl/stage.js)
+    if (this.canvas.begin) this.canvas.begin();
+    else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.w, this.h);
     gl.clearColor(0, 0, 0, 0);
     gl.clearStencil(0);
@@ -688,7 +690,8 @@ export class Hatching {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.n);
       gl.bindVertexArray(null);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (this.canvas.bind) this.canvas.bind();
+    else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.w, this.h);
   }
 

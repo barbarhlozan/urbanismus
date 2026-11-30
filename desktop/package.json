@@ -1,0 +1,61 @@
+{
+  "name": "dedina-desktop",
+  "productName": "Dědina",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Dědina as a desktop app (Electron): the game's own files, wrapped.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "cz.dedina.app",
+    "productName": "Dědina",
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "game",
+        "filter": [
+          "index.html",
+          "styles.css",
+          "manifest.webmanifest",
+          "src/**",
+          "structures/**",
+          "features/**",
+          "story/**",
+          "text/**",
+          "fonts/**",
+          "icons/**",
+          "sounds/**",
+          "textures/**"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.simulation-games",
+      "target": "dmg",
+      "identity": "-"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "executableName": "dedina"
+    }
+  }
+}
