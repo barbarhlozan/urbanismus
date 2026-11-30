@@ -838,10 +838,6 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 .story-bubbles .bb-line.going { opacity: 0; }
 .story-bubbles .bb-name { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .story-bubbles .bb-text { white-space: pre-line; }
-/* a line written out a word at a time (bubbles.js write): each word there
-   from the start, unseen, settling into the ink in its turn */
-.story-bubbles .bb-text .w { opacity: 0; transition: opacity .18s ease-out; }
-.story-bubbles .bb-text .w.on { opacity: 1; }
 .story-bubbles .un, .story-cap .un { visibility: hidden; }
 .story-bubbles svg.ink { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: -1; pointer-events: none; }
 .story-bubbles .ink .pen { fill: none; stroke: var(--main); stroke-width: calc(1.3px * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
@@ -852,7 +848,7 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
    grows, rises a little and slows to its size, no overshoot */
 .story-bubbles .bb.pop { animation: bb-pop .26s cubic-bezier(.2, .7, .3, 1); }
 @keyframes bb-pop { from { transform: translateY(10px) scale(.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .story-bubbles .ink .fresh, .story-bubbles .bb.pop { animation: none; stroke-dasharray: none; } .story-bubbles .bb-text .w { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .story-bubbles .ink .fresh, .story-bubbles .bb.pop { animation: none; stroke-dasharray: none; } }
 
 /* three dots over a house where someone's talking (ui/kecDots.js): the
    house clicked, the talk is told there in bubbles (src/story/kecy.js) */

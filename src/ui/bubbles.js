@@ -37,7 +37,6 @@ import { toothMaskURL } from '../render/tooth.js';
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const WORD = 6;      // letters' time a word takes as a sheet's line is written out (CONFIG.story.typing)
 const KEEP = 12;     // lines kept in a stack (a longer talk: its first go, so it doesn't climb off the screen)
 const EDGE = 14;     // px kept clear round the screen
 const FRAME = 11;    // px: the sprite's border slice, on screen
@@ -129,10 +128,8 @@ export class Bubbles {
         this.pending = { kind: 'say', resolve: () => { clearTimeout(t); resolve(); } };
       });
     }
-    // (written out a word at a time, each word settling into the ink; the
-    // caption a letter at a time)
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.line = { start: still ? -1e9 : this.now(), text, bubble: b, words: true };
+    // (a bubble comes whole, like a text message; only the caption is written out)
+    this.line = { start: -1e9, text, bubble: b };
     return new Promise((resolve) => { this.pending = { kind: 'say', resolve }; });
   }
 
@@ -268,14 +265,7 @@ export class Bubbles {
 
   writing() {
     const l = this.line;
-    return !!l && !!this.speed && this.written(l) < (l.words ? l.text.split(/\s+/).filter(Boolean).length : l.text.length);
-  }
-
-  // How far a line is written: letters, or for a sheet's line words (as
-  // many letters' time a word as an average word has)
-  written(l) {
-    const t = this.now() - l.start;
-    return Math.floor(t * this.speed / (l.words ? WORD : 1)) + 1;
+    return !!l && !!this.speed && (this.now() - l.start) * this.speed < l.text.length;
   }
 
   finishWriting() {
@@ -293,22 +283,10 @@ export class Bubbles {
   // The line laid out whole (the bubble doesn't grow as it's written), the
   // part not written yet there, unseen.
   write(l) {
-    const el = l.el ?? l.bubble.el.querySelector('.bb-text');
-    if (l.words) {
-      // every word laid out from the start, unseen till its turn: the
-      // sheet doesn't grow or reflow as the line is written
-      if (!l.spans) {
-        el.innerHTML = l.text.split(/(\s+)/).map((w) => (/^\s*$/.test(w) ? w : `<span class="w">${esc(w)}</span>`)).join('');
-        l.spans = [...el.querySelectorAll('.w')];
-      }
-      const n = !this.speed ? l.spans.length : Math.max(0, Math.min(l.spans.length, this.written(l)));
-      for (let i = l.shown ?? 0; i < n; i++) l.spans[i].classList.add('on');
-      l.shown = n;
-      return;
-    }
-    const n = !this.speed ? l.text.length : Math.max(0, Math.min(l.text.length, this.written(l)));
+    const n = !this.speed ? l.text.length : Math.max(0, Math.min(l.text.length, Math.floor((this.now() - l.start) * this.speed) + 1));
     if (n === l.shown) return;
     l.shown = n;
+    const el = l.el ?? l.bubble.el.querySelector('.bb-text');
     el.innerHTML = n >= l.text.length ? esc(l.text) : `${esc(l.text.slice(0, n))}<span class="un">${esc(l.text.slice(n))}</span>`;
   }
 
