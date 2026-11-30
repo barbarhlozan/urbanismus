@@ -338,6 +338,7 @@ export class GLMovers {
         }
       }
     }
+    canvas.begin?.(); // (a picture on the map's one canvas: gl/stage.js)
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);

@@ -242,6 +242,8 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `src/render/` – drawing (`painter.js` has the drawing API at the top)
   - `renderer.js` – the map's set-up and frame loop; its methods by topic in `renderer/`
     (terrain, networks, objects, plots, light, nature, movers, view)
+  - `gl/` – the map drawn with WebGL: each layer a picture of its own, all laid on the one
+    canvas `#map` by `gl/stage.js` (the ground's laid together once, kept until it changes)
 - `src/sim/` – people, the chronicle, the church that builds itself
   - `agents.js` – the people and vehicles; its methods by topic in `agents/`
     (leisure, transit, trips, movement)

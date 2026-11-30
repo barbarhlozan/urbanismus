@@ -4,8 +4,8 @@
 // any sharper, and iOS Safari kills a page that holds more canvas memory
 // than the phone allows (a few hundred MB) – over and over on reload, as
 // the same town loads into the same canvases ("A problem repeatedly
-// occurred"). The map has a dozen full-window WebGL canvases, eight of
-// them with the overscan (renderer.js placeView).
+// occurred"). The map is one canvas (gl/stage.js), but each of its ten
+// layers keeps a picture the window's size.
 //
 // After a start that didn't last (the page gone before START_OK, without
 // being hidden or left) the next starts are light for LIGHT_DAYS: 1 device

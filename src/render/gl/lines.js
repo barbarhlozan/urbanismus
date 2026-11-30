@@ -445,6 +445,7 @@ export class GLLines {
       canvas.width = w;
       canvas.height = h;
     }
+    canvas.begin?.(); // (a picture on the map's one canvas: gl/stage.js)
     this.dashesFor(view);
     this.revealItems(now);
     gl.viewport(0, 0, w, h);
@@ -517,6 +518,7 @@ export class GLLines {
 
   clear() {
     const { gl } = this;
+    this.canvas.begin?.();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.drawnKey = null;

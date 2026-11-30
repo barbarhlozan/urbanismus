@@ -59,6 +59,8 @@ import { GLLines } from './gl/lines.js';
 import { GLMovers } from './gl/movers.js';
 import { GLShadows } from './gl/shadows.js';
 import { GLNight } from './gl/night.js';
+import { Stage } from './gl/stage.js';
+import { LIGHT } from './dpr.js';
 import { InkLayer } from './ink.js';
 import { ParticleCanvas } from './particles.js';
 import { FireCanvas } from './fire.js';
@@ -94,9 +96,22 @@ export class Renderer {
     // and trains (gl/movers.js). See styles.css.
     this.top = document.getElementById('objects');
     this.wrappers = [svg.parentNode, this.top.parentNode];
-    this.pen = GLMovers.make(document.getElementById('agents'));
+    // The map's layers all drawn with one WebGL context, each into a picture
+    // of its own, laid on the one canvas #map in this order (gl/stage.js):
+    // the terrain (its shapes, then its lines), the meadow and the lots, the
+    // roads and railways, the shadows, the night on the ground, what moves,
+    // the buildings and trees, the night over them, the carriages on top.
+    this.stage = Stage.make(document.getElementById('map'));
+    const layer = (o) => this.stage.surface(o);
+    const moving = { samples: LIGHT ? 0 : 4 }; // (antialiased, as their canvases were)
+    this.surfaces = {
+      groundShapes: layer(), terrain: layer(), worldShapes: layer(), lines: layer(), shade: layer({ stencil: true }), nightGround: layer({ stencil: true }),
+    };
+    this.stage.keepTogether(); // (the ground's: still nearly always)
+    Object.assign(this.surfaces, { movers: layer(moving), objects: layer(), nightTop: layer({ stencil: true }), moversTop: layer(moving) });
+    this.pen = GLMovers.make(this.surfaces.movers);
     // over the buildings: carriages nothing nearer could hide (see screened)
-    this.penTop = GLMovers.make(document.getElementById('trains-top'));
+    this.penTop = GLMovers.make(this.surfaces.moversTop);
     // over those: chimney smoke (particles.js, smokeFrame)
     this.smoke = new ParticleCanvas(document.getElementById('smoke'));
     // and over them a building on fire (fire.js, fireFrame)
@@ -159,7 +174,7 @@ export class Renderer {
     const veil = this.layers.shadows;
     veil.innerHTML = '<mask id="shade-mask" class="shade-mask" maskUnits="userSpaceOnUse"><g class="hill-shapes"></g><g class="shade-shapes"></g><g class="lights-cut"></g></mask>';
     this.shadeVeil = veil;
-    this.glShadows = GLShadows.make(document.getElementById('shade-canvas'), veil);
+    this.glShadows = GLShadows.make(this.surfaces.shade, veil);
     this.layers.shadows = veil.querySelector('.shade-shapes');
     this.layers.hillshade.remove();
     this.layers.hillshade = veil.querySelector('.hill-shapes');
@@ -178,7 +193,7 @@ export class Renderer {
     this.sunCss.id = 'sun-free';
     this.makeGlObjects();
     this.makeGlMirrors();
-    this.glNight = ['night-ground', 'night-top'].map((id) => GLNight.make(document.getElementById(id)));
+    this.glNight = [this.surfaces.nightGround, this.surfaces.nightTop].map((s) => GLNight.make(s));
     if (this.glNight.some((n) => !n)) this.glNight = null;
     this.glGround = [];
     this.glCover = NO_COVER;
@@ -193,11 +208,11 @@ export class Renderer {
     this.overlayNotes.setAttribute('class', 'overlay notes');
     // the roads, footpaths, railways and fences on the GPU (gl/lines.js),
     // their pen's timing in ink layers (ink.js)
-    this.glLines = GLLines.make(document.getElementById('map-gl'));
+    this.glLines = GLLines.make(this.surfaces.lines);
     // …and the terrain's lines, under the world's layers, so they turn with
     // the roads over the hills (renderTerrain): their styles asked of
     // shapes with their classes, never drawn
-    this.glTerrain = GLLines.make(document.getElementById('terrain-gl'));
+    this.glTerrain = GLLines.make(this.surfaces.terrain);
     if (this.glTerrain) {
       this.terrainProbe = this.ground.appendChild(document.createElementNS(SVGNS, 'g'));
       this.terrainProbe.innerHTML = Object.values(TERRAIN_LINES).map((cls) => `<path class="${cls}"/>`).join('');
@@ -487,6 +502,7 @@ export class Renderer {
     this.renderGlTerrain();
     this.renderGlObjects();
     this.renderGlMirrors();
+    this.composeMap();
     if (overlaySVG !== this.lastOverlay) {
       this.letGo(overlaySVG);
       this.layers.overlay.innerHTML = overlaySVG;
@@ -496,6 +512,17 @@ export class Renderer {
       this.lastOverlay = overlaySVG;
       this.keepAnimating();
     }
+  }
+
+  // The map's pictures laid on its one canvas (gl/stage.js). Mid-turn the
+  // terrain's shapes are turned whole with the view (turnFrame), as its
+  // <svg> is – and moved with the wrappers while the view moves.
+  composeMap() {
+    const shapes = this.surfaces.groundShapes, turn = shapes.turn;
+    shapes.transform = turn
+      ? (this.wrapMatrix ?? new DOMMatrix()).multiply(new DOMMatrix().translate(...turn.origin).multiply(new DOMMatrix(turn.sheet)).translate(-turn.origin[0], -turn.origin[1]))
+      : null;
+    this.stage.compose();
   }
 
   // Hover rings and tags that the next overlay no longer has don't just

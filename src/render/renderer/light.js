@@ -287,7 +287,11 @@ export class LightDrawing {
     const sun = this.svg.style.getPropertyValue('--sun');
     if (sun !== this.shadeSun) {
       this.shadeSun = sun;
-      this.glShadows.canvas.style.setProperty('--sun', sun);
+      // (faded as the sun goes, as a CSS transition of --sun would: 4 s)
+      const shade = this.glShadows.canvas, k = sun === '' ? 1 : parseFloat(sun);
+      if (this.shadeFaded) shade.fade(k, 4000);
+      else shade.opacity = k;
+      this.shadeFaded = true;
     }
     const look = {
       view: this.glView(),

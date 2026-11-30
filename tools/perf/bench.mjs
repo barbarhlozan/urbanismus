@@ -14,13 +14,13 @@ import { launch, openTown, trace, costs } from './chrome.mjs';
 
 const VARIANTS = {
   base: '',
-  noShadows: `document.getElementById('shade-canvas').style.display = 'none'`,
+  noShadows: `R.surfaces.shade.hidden = true`,
   noObjectShadows: `document.querySelector('.shade-shapes').style.display = 'none'`,
   noHillShade: `document.querySelector('.hill-shapes').style.display = 'none'`,
   noSway: `(await import('/src/render/renderer.js')).TREE_SWAY.most = 0`,
   noAgents: `R.showAgents = false`,
   noCanvases: `document.querySelectorAll('canvas').forEach((e) => (e.style.display = 'none')); R.showAgents = false`,
-  noNight: `['night-ground', 'night-top', 'gloom'].forEach((i) => (document.getElementById(i).style.display = 'none'))`,
+  noNight: `R.surfaces.nightGround.hidden = R.surfaces.nightTop.hidden = true; document.getElementById('gloom').style.display = 'none'`,
   noClouds: `['clouds-above', 'rain'].forEach((i) => (document.getElementById(i).style.display = 'none'))`,
   noMeadow: `R.layers.meadow.style.display = 'none'`,
   noTrees: `R.hiddenKinds.add('f'); R.layers.forest.style.display = 'none'; R.cull()`,
@@ -28,9 +28,9 @@ const VARIANTS = {
   // a whole <svg> of the map left out
   noGround: `document.getElementById('ground').style.display = 'none'`,
   noWorld: `document.getElementById('world').style.display = 'none'`,
-  noObjects: `['objects', 'objects-gl'].forEach((i) => (document.getElementById(i).style.display = 'none'))`,
+  noObjects: `document.getElementById('objects').style.display = 'none'; R.surfaces.objects.hidden = true`,
   noLots: `R.layers.lots.style.display = 'none'`,
-  noRoads: `document.getElementById('map-gl').style.display = 'none'`,
+  noRoads: `R.surfaces.lines.hidden = true`,
   // all the time, what the view leaves out while it moves
   draft: `document.head.insertAdjacentHTML('beforeend', '<style>.layer-meadow, .layer-parked, .layer-objects .d2, .layer-lots .d2 { display: none !important }</style>')`,
 };
