@@ -253,6 +253,7 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `labs/` – dev pages that each try out one part of the drawing live, with knobs (the pencil,
   houses, people in photos, the street lamps)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
+- `desktop/` – the game as a desktop app (Electron), see its README
 
 **New building:** copy a definition in `structures/residential.js`, change the id/name/hotkey,
 and add it to `STRUCTURES` in `structures/index.js`.
