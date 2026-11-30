@@ -2075,7 +2075,6 @@ svg.photo :is(.roof-hatch, .wall-shade, .ink, .bar, .leaf, .twig, .shadow, .laye
 svg.photo .pane { fill: var(--bg); stroke: var(--main); stroke-width: calc(var(--pen-2, 0.7px) * var(--stroke, 1)); stroke-linejoin: round; stroke-linecap: round; }
 svg.photo .pane.bar { fill: none; }
 svg.photo .hedge { fill: var(--bg); } /* kit.js hedgeSide */
-svg.photo .photo-figure * { vector-effect: non-scaling-stroke; } /* deer, cows, sheep: in the people's pencil, its widths as theirs however small they are drawn */
 /* people, sketched in the landscape's pencil (photo.js people, SKETCH
    setting --person…): the lines down coats and legs, the frames, the head
    a blot, the feet pressed harder */

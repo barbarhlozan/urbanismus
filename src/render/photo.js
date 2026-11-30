@@ -971,7 +971,23 @@ function vehicles(renderer, cam, seen) {
 // figures (deer.js, livestock.js) stood up on the ground, as large as they
 // are on the map against the land round them (scaled by how far they are),
 // turned the way they face across the picture – sketched as the map has
-// them, in the photo's pencil, as the people are (PHOTO_FIG).
+// them, in the photo's pencil, as the people are (placedFigure).
+// A map figure's parts laid out in the picture at (sx, sy), `kx`, `ky`
+// picture px per figure unit (kx < 0: mirrored), as a person's in the
+// photo (PHOTO_FIG): its curves flattened and put where they show rather
+// than drawn in a scaled group, so the photo's brush (ui/photoBrush.js)
+// draws its lines in the pencil as it does the rest – it leaves alone what
+// is drawn scaled.
+function placedFigure(svg, sx, sy, kx, ky) {
+  return svg.replace(/<path class="(fig-[a-z]+)" d="([^"]*)"\/>/g, (m, cls, d) => {
+    let out = '';
+    for (const { pts, closed } of flattenPath(d, 0.01)) {
+      out += pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r2(sx + x * kx)} ${r2(sy + y * ky)}`).join('') + (closed ? 'Z' : '');
+    }
+    return `<path class="${PHOTO_FIG[cls] ?? cls}" d="${out}"/>`;
+  });
+}
+
 // The map figures' parts drawn as a person's in the photo.
 const PHOTO_FIG = {
   'fig-fill': 'photo-person-fill', 'fig-side': 'photo-person-line', 'fig-line': 'photo-person-line',
@@ -993,11 +1009,10 @@ function animals(renderer, cam, seen) {
       const [sx, sy] = cam.project(d.x, d.y, z);
       const k = Math.abs(cam.project(d.x, d.y, z + px)[1] - sy);
       const [fx] = cam.project(d.x + Math.cos(d.facing) * 0.1, d.y + Math.sin(d.facing) * 0.1, z);
-      const svg = (farm ? livestockSVG(d.kind, pose, d.variant) : deerSVG(d.kind, pose, d.variant))
-        .replace(/class="(fig-[a-z]+)"/g, (m, c) => `class="${PHOTO_FIG[c] ?? c}"`);
+      const figure = farm ? livestockSVG(d.kind, pose, d.variant) : deerSVG(d.kind, pose, d.variant);
       out.push({
         depth: -cam.ahead(d.x, d.y),
-        svg: `<g class="photo-figure" transform="translate(${r2(sx)} ${r2(sy)}) scale(${fx < sx ? -r2(k) : r2(k)} ${r2(k)})">${svg}</g>`,
+        svg: `<g class="photo-figure">${placedFigure(figure, sx, sy, fx < sx ? -k : k, k)}</g>`,
       });
     }
   }
