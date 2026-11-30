@@ -79,7 +79,7 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
   spruce and a young tree.
 - **Návesní rybník** (Prostranství) is the water alone, lying on the ground: **Space** steps
   between the concrete požární nádrž with its railing and ramp and the rybník with its rushes,
-  **Shift** between a small and a big one.
+  and the **Velký návesní rybník** beside it is the big one.
 - **Boží muka a křížek** (Památky, beside the chapel): **Space** steps through a granite boží
   muka with its niches, a cast-iron cross on a stone plinth and a wooden cross under a little
   tin roof.
@@ -93,7 +93,7 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
   place left empty here and there, kept off the footpaths, the church and the trees. A footpath
   through the wall gets an arched gateway; a road through it opens it, and the graves go.
 - **Občanská vybavenost** also has a house of culture and a cemetery. **Prostranství** has
-  the pieces a park or a náves is made of, in their sizes (**Shift**) and looks (**Space**):
+  the pieces a park or a náves is made of, each size a building of its own, in their looks (**Space**):
   trees, a pond, a football pitch (the kids' one or a full one, lying on the ground, turned any
   way; people come to stand about on it), a village well (a small thing: a rumpál, or a pump on a concrete ring or a stone slab;
   people stop by it a moment), a bench (a small thing: the park one with cast-iron sides, the
@@ -254,4 +254,4 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
 
 **New building:** copy a definition in `structures/residential.js`, change the id/name/hotkey,
-and add it to `BUILD_FAMILIES` in `structures/index.js`.
+and add it to `STRUCTURES` in `structures/index.js`.

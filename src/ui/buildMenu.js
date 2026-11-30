@@ -6,7 +6,7 @@
 // and Terrain (the contour lines, a setting: tools/terrain.js); the camera
 // (photo mode, also P) is by the town's name (hud.js). It folds away to the dock: a Build button,
 // or, while a tool is in hand, that tool's drawing and name with its
-// options (size, rotate, another look…) beside it and an × to put it down.
+// options (rotate, another look…) beside it and an × to put it down.
 // The dock serves photo mode too, but leads with what it's for instead of
 // the tool's drawing and name: Vyfotit (Take a picture) in plain words,
 // not boxed, pressing it takes the picture (the tool's `lead`); then the
@@ -65,7 +65,7 @@ import { sketchLine, seedOf } from '../render/sketch.js';
 // pasture), and parks and squares.
 const TABS = [{ id: 'buildings', icon: 'housing' }, { id: 'roads', icon: 'transport' }, { id: 'fields', icon: 'fields' }, { id: 'parks', icon: 'spaces' }];
 const tabOf = (tool) => (!tool?.group ? null
-  : !tool.defs ? (tool.group === 'farming' ? 'fields' : 'roads')
+  : !tool.def ? (tool.group === 'farming' ? 'fields' : 'roads')
   : tool.group === 'spaces' ? 'parks' : 'buildings');
 const groupName = (c) => t(`tab.${c.id}`);
 
@@ -288,7 +288,7 @@ export class BuildMenu {
     this.root.querySelector('.hud-photo')?.classList.toggle('is-new', photo && !story.offered.includes('photo'));
     for (const b of tiles) {
       const tool = this.tools.registry.get(b.dataset.tool);
-      const left = tool?.defs ? Math.max(0, ...tool.defs.filter((d) => UNLOCKS.allows(d.id)).map((d) => UNLOCKS.left(d.id))) : Infinity;
+      const left = tool?.def ? (UNLOCKS.allows(tool.def.id) ? UNLOCKS.left(tool.def.id) : 0) : Infinity;
       if (unlocked && left > 0 && b.classList.contains('spent')) story.offered = story.offered.filter((id) => id !== b.dataset.tool);
       b.classList.toggle('spent', left === 0);
       this.tally(b, left);

@@ -168,7 +168,7 @@ const LINES = {
 const TOOL_FILES = { street: 'tool-street', road: 'tool-road', lane: 'tool-lane', path: 'tool-path', rail: 'tool-rail', fence: 'tool-fence', wall: 'tool-wall', grain: 'tool-grain', potatoes: 'tool-potatoes', meadow: 'tool-meadow', bulldoze: 'tool-erase' };
 
 export function toolIcon(tool) {
-  if (tool.defs) return structureIcon(tool.defs[0]);
+  if (tool.def) return structureIcon(tool.def);
   const own = TOOL_FILES[tool.id] && drawing(TOOL_FILES[tool.id], '');
   if (own?.file) return `<svg class="icon sprite" viewBox="${own.viewBox}" aria-hidden="true">${own.art}</svg>`;
   if (tool.id === 'photo') return cameraIcon();

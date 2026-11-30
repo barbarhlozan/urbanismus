@@ -1,6 +1,6 @@
-// One build tool per structure family (BUILD_FAMILIES, created in main.js):
-// the sizes of the same thing (park / large park…) share a tool, S switches
-// between them. The pointer grabs the middle of the footprint; Tab rotates,
+// One build tool per structure (created in main.js, in the order of
+// STRUCTURES): a bigger size of a thing is a building of its own, with its own
+// name, so the dock never says how big. The pointer grabs the middle of the footprint; Tab rotates,
 // Space goes to the next kind of it (def.kinds, in their order; a
 // structure of one kind just gets another look). The preview shows exactly the variant that will
 // be built.
@@ -9,12 +9,11 @@ import { footprintCenter, newSeed, categoryOf, kindsOf, kindShown } from '../../
 import { keyOf } from '../ui/keys.js';
 import { UNLOCKS } from '../story/unlocks.js';
 import { t, reasonText } from '../core/text.js';
-import { nameOf, blurbOf, sizeOf } from '../ui/names.js';
+import { nameOf, blurbOf } from '../ui/names.js';
 
 
-export function createBuildTool(ctx, defs) {
+export function createBuildTool(ctx, structure) {
   const { world, camera } = ctx;
-  let variant = 0;
   // quarter turns from facing the viewer (Tab): buildings come facing
   // whoever's looking, whichever way the view is turned
   let rotation = 0;
@@ -23,7 +22,7 @@ export function createBuildTool(ctx, defs) {
   // the kind stepped to with Space (null: the seed picks, so buildings
   // placed one after another differ until the player chooses)
   let kind = null;
-  const def = () => defs[variant];
+  const def = () => structure;
   // single-dot buildings turn relative to their road (s.data.turn), except
   // those that always face it (def.facesRoad: no turning at all)
   const single = () => (def().footprint ?? [[0, 0]]).length === 1;
@@ -82,32 +81,19 @@ export function createBuildTool(ctx, defs) {
     }
     seed = newSeed();
   };
-  // sizes that may be built (src/story/unlocks.js); the Size button skips the rest
-  const open = () => defs.filter((d) => UNLOCKS.allows(d.id));
-  const resize = () => {
-    for (let k = 1; k <= defs.length; k++) {
-      const i = (variant + k) % defs.length;
-      if (UNLOCKS.allows(defs[i].id)) { variant = i; kind = null; return; }
-    }
-  };
-
   return {
-    id: `build:${defs[0].id}`,
-    label: nameOf(defs[0]),
-    blurb: blurbOf(defs[0]),
-    defs,
-    group: categoryOf(defs[0]),
+    id: `build:${structure.id}`,
+    label: nameOf(structure),
+    blurb: blurbOf(structure),
+    def: structure,
+    group: categoryOf(structure),
     touchConfirm: true,
-    // the type in hand (the size picked with Shift)
-    get type() { return def().id; },
+    type: structure.id,
 
     // params: { type, rotation } picks up a copy of a built structure
     // (right-click on it)
     enter(params) {
       justBuilt = null;
-      const i = defs.findIndex((d) => d.id === params.type && UNLOCKS.allows(d.id));
-      if (i >= 0) variant = i;
-      else if (!UNLOCKS.allows(def().id)) resize();
       if (params.rotation != null) rotation = (params.rotation - camera.facingViewer() + 4) % 4;
       if (params.turn != null && single()) rotation = params.turn;
       kind = kindsOf(def()).includes(params.kind) ? params.kind : null;
@@ -142,13 +128,11 @@ export function createBuildTool(ctx, defs) {
     key(e) {
       if (e.key === 'Tab') rotate();
       else if (keyOf(e) === ' ') reroll();
-      else if (e.key === 'Shift' && !e.repeat && open().length > 1) resize();
       else return false;
       return true;
     },
 
     actions: () => [
-      ...(open().length > 1 ? [{ label: `${t('size')}: ${sizeOf(def())}`, key: 'Shift', run: resize }] : []),
       ...(turnable() ? [{ label: t('rotate'), icon: 'rotate', key: 'Tab', run: rotate }] : []),
       { label: t('another-look'), icon: 'another-look', key: 'Space', run: reroll },
     ],

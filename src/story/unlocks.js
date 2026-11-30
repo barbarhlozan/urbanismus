@@ -267,10 +267,10 @@ class Unlocks {
     return open;
   }
 
-  // A build tool needs one size it may build; a network tool its network;
+  // A build tool needs its structure allowed; a network tool its network;
   // photo mode its button.
   allowsTool(tool) {
-    if (tool.defs) return tool.defs.some((d) => this.allows(d.id));
+    if (tool.def) return this.allows(tool.def.id);
     if (tool.id in NETWORKS) return this.allowsNetwork(tool.id);
     if (tool.id === 'photo') return this.allowsControl('photo');
     return true; // select, erase

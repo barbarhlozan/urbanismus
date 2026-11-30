@@ -85,40 +85,39 @@ export const CATEGORIES = [
   { id: 'heritage', label: 'Památky' },
 ];
 
-// Build menu entries: sizes of the same thing share one tool (S switches,
-// the first is the default). Every structure is in exactly one; the
-// registry is these, in this order.
-export const BUILD_FAMILIES = [
+// The Build menu's tools, one for each structure, in this order (a bigger
+// size beside the smaller); every structure is here exactly once.
+export const STRUCTURES = [
   // Doprava
-  [station.station, station.main, station.stop], [busStop], [square.busStation], [industry.benzina],
+  station.station, station.main, station.stop, busStop, square.busStation, industry.benzina,
   // Bydlení
-  [housing.house, housing.houseWide], [housing.familyHouse], [housing.vymenek], [housing.apartments, housing.apartmentsWide], [housing.block, housing.blockWide],
+  housing.house, housing.houseWide, housing.familyHouse, housing.vymenek, housing.apartments, housing.apartmentsWide, housing.block, housing.blockWide,
   // Občanská vybavenost
-  [business.jednota], [business.jednotaWide], [business.hospoda, business.hospodaWide], [business.penzion], [business.store, business.storeWide],
-  [business.office, business.officeWide, business.officeTower, business.officeTowerWide],
-  [business.postOffice], [business.hotel, business.hotelWide],
-  [services.fireHouse, services.fireStation, services.fireStationLarge], [services.police],
-  [services.healthCentre], [services.clinic], [services.hospital], [services.school],
-  [landmarks.cultureHouse, landmarks.cultureHouseSmall], [pool], [grounds.cemetery],
+  business.jednota, business.jednotaWide, business.hospoda, business.hospodaWide, business.penzion, business.store, business.storeWide,
+  business.office, business.officeWide, business.officeTower, business.officeTowerWide,
+  business.postOffice, business.hotel, business.hotelWide,
+  services.fireHouse, services.fireStation, services.fireStationLarge, services.police,
+  services.healthCentre, services.clinic, services.hospital, services.school,
+  landmarks.cultureHouse, landmarks.cultureHouseSmall, pool, grounds.cemetery,
   // Výroba
-  [industry.autoopravna, industry.autoopravnaMedium], [industry.kovarna, industry.kovarnaMedium],
-  [industry.truhlarna, industry.truhlarnaMedium], [industry.komunalniPodnik],
-  [industry.pekarna, industry.pekarnaMedium], [industry.pivovar, industry.pivovarMedium],
-  [industry.vytopna, industry.vytopnaMedium, industry.vytopnaLarge], [industry.vodarna], [industry.rozvodna],
-  [industry.pila], [industry.sklarna], [industry.textilka, industry.textilkaMedium], [industry.strojirna],
-  [industry.panelarna], [industry.vapenka], [industry.elektrarna],
-  [mine.pit], [mine.colliery], [mine.deepMine],
+  industry.autoopravna, industry.autoopravnaMedium, industry.kovarna, industry.kovarnaMedium,
+  industry.truhlarna, industry.truhlarnaMedium, industry.komunalniPodnik,
+  industry.pekarna, industry.pekarnaMedium, industry.pivovar, industry.pivovarMedium,
+  industry.vytopna, industry.vytopnaMedium, industry.vytopnaLarge, industry.vodarna, industry.rozvodna,
+  industry.pila, industry.sklarna, industry.textilka, industry.textilkaMedium, industry.strojirna,
+  industry.panelarna, industry.vapenka, industry.elektrarna,
+  mine.pit, mine.colliery, mine.deepMine,
   // Zemědělství
-  [farm.smallholding], [farm.farmstead, farm.farmsteadDeep], [farm.jzd], [farm.stateFarm],
-  [industry.mlekarna, industry.mlekarnaMedium], [industry.zzn, industry.zznLarge], [industry.sts, industry.stsLarge],
-  [industry.cukrovar],
+  farm.smallholding, farm.farmstead, farm.farmsteadDeep, farm.jzd, farm.stateFarm,
+  industry.mlekarna, industry.mlekarnaMedium, industry.zzn, industry.zznLarge, industry.sts, industry.stsLarge,
+  industry.cukrovar,
   // Prostranství
-  [park.green, park.meadow], [park.playgroundSmall, park.playgroundLarge], [park.pitchSmall, park.sportsGround],
-  [park.gardenPark], [park.forestPark], [park.pondPark], [park.pond, park.pondLarge], [park.field, park.fieldLarge], [park.play, park.playLarge], [park.well], [park.lavicka], [park.plantedTree], [park.summerCinema],
-  [square.plaza, square.marketSquare], [square.precinctLarge],
+  park.green, park.meadow, park.playgroundSmall, park.playgroundLarge, park.pitchSmall, park.sportsGround,
+  park.gardenPark, park.forestPark, park.pondPark, park.pond, park.pondLarge, park.field, park.fieldLarge, park.play, park.playLarge, park.well, park.lavicka, park.plantedTree, park.summerCinema,
+  square.plaza, square.marketSquare, square.precinctLarge,
   // Památky
-  [heritage.chapel], [wayside], [square.monument], [heritage.church], [heritage.townHall, heritage.townHallSmall, heritage.townHallLarge], [heritage.memorial],
-  [heritage.castle, heritage.castleSmall], [landmarks.tvTower], [landmarks.stadium],
+  heritage.chapel, wayside, square.monument, heritage.church, heritage.townHall, heritage.townHallSmall, heritage.townHallLarge, heritage.memorial,
+  heritage.castle, heritage.castleSmall, landmarks.tvTower, landmarks.stadium,
 ];
 
 // Buildings through the one-by-one review: only their tools are offered
@@ -130,8 +129,6 @@ export const BUILD_FAMILIES = [
 export const REVIEWED = new Set(['bus-stop', 'house', 'house-wide', 'family-house', 'family-house-wide', 'vymenek', 'chapel', 'wayside-cross', 'monument', 'church',
   'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'bench', 'planted-tree',
   'hospoda', 'hospoda-wide', 'penzion']);
-
-export const STRUCTURES = BUILD_FAMILIES.flat();
 
 export const STRUCTURE_TYPES = Object.fromEntries(STRUCTURES.map((s) => [s.id, s]));
 

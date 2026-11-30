@@ -10,7 +10,7 @@ import { VEHICLES } from '../render/vehicles.js';
 import { CONFIG } from '../config.js';
 import { sketchFrame, sketchFrames } from './sketchFrame.js';
 import { t } from '../core/text.js';
-import { nameOf, blurbOf, sizeOf } from './names.js';
+import { nameOf, blurbOf, sizeOf, hasOwnName } from './names.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -25,7 +25,7 @@ function footprintSize(def) {
 function structureRow(def) {
   const tiles = Array.from({ length: VARIANTS }, (_, k) => `
     <figure class="asset-tile">${structureDrawing(def, { seed: seedOf(k) })}<figcaption>#${k}</figcaption></figure>`).join('');
-  const title = def.size ? `${nameOf(def)} · ${sizeOf(def)}` : nameOf(def);
+  const title = def.size && !hasOwnName(def) ? `${nameOf(def)} · ${sizeOf(def)}` : nameOf(def);
   return `
     <div class="asset-row">
       <h3>${esc(title)} <span>${[blurbOf(def), footprintSize(def)].filter(Boolean).map(esc).join(' · ')}</span></h3>

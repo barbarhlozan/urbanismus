@@ -551,10 +551,6 @@ network.stop.wall
 
 # while placing buildings
 
-size
-  cs: Velikost
-  en: Size
-
 rotate
   cs: Otočit
   en: Turn

@@ -61,12 +61,10 @@ test('groups, by id, label or old name, and sizes', () => {
   assert.equal(UNLOCKS.allows('house'), true);
 });
 
-test('tools: a family needs one open size, networks their own', () => {
-  rules('lock station\nlock station_main\nlock lane');
-  const family = { defs: [{ id: 'station' }, { id: 'station-main' }, { id: 'stop' }] };
-  assert.equal(UNLOCKS.allowsTool(family), true);
-  rules('lock station\nlock station_main\nlock stop');
-  assert.equal(UNLOCKS.allowsTool(family), false);
+test('tools: each size its own, networks their own', () => {
+  rules('lock station\nlock station_main');
+  assert.equal(UNLOCKS.allowsTool({ def: { id: 'stop' } }), true);
+  assert.equal(UNLOCKS.allowsTool({ def: { id: 'station' } }), false);
   assert.equal(UNLOCKS.allowsTool({ id: 'lane' }), true);
   rules('lock lane');
   assert.equal(UNLOCKS.allowsTool({ id: 'lane' }), false);

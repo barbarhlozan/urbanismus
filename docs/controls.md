@@ -9,11 +9,10 @@ Znovu (undo, redo), Erase, Terrain and photo mode. Every building is its own thi
 something else. Open a group to see its tools; click a tool to pick it up and click it
 again (or close its group, or **Esc**) to put it down. The **–** folds the menu into a single
 Build button; picking a tool folds it too, out of the way, and it comes back when you put the
-tool down. Things that come in more than one size (a house and a wide one, the three
-workshops, the Národní výbor's offices and towers, station / stop, town hall…) are one tool
-with a **Size** button (**Shift**). While a tool is in hand, it sits in the dock at the
-bottom edge with its options (size, rotate, another look, bend…) beside it and an **×** to
-put it down.
+tool down. A bigger size of a thing is a building of its own, beside the smaller one (the
+Stavení and the Velké stavení, the pond and the big one…). While a tool is in hand, it sits in
+the dock at the bottom edge with its options (rotate, another look, bend…) beside it and an
+**×** to put it down.
 
 **Zpět** (Undo) takes back your last change to the town – a building, a road, a demolition, a
 whole click's worth – and **Znovu** (Redo) puts it back. On a computer both stand in the box
@@ -45,7 +44,7 @@ group that's open, its tiles in reading order (**Q W E R T Y U I O**, then **A S
 K**, then **Z X C V B N M , . /** – each tile shows its key). The group stays open, so **2**,
 **Q** builds houses and then **W** switches to apartments; pressing the key of the tool in
 hand puts it down. A few keys are always the same: **P** photo, **Backspace** erase, and while building **Tab** rotate, **Space** another
-look, **Shift** size. They go by where the key sits (a US keyboard), so they work the same on
+look. They go by where the key sits (a US keyboard), so they work the same on
 a Czech or German layout.
 
 - **Click the map** – menu for the nearest dot (build, road from here, remove); the dots
@@ -73,7 +72,7 @@ a Czech or German layout.
   edge and trains start coming through. Cars, cyclists and pedestrians wait at a crossing while
   a train passes – see `crossing` in `src/config.js`. Every crossing has a St Andrew's cross on each
   side; on roads with a box of lights under it that flash while a train is near.
-- **Stations** (**1 T**, **Shift** switches size): **Station** (3×2, a
+- **Stations** (**1 T**, each its own tile): **Station** (3×2, a
   passing track that leaves the line and rejoins it, an island platform, a station house), **Main
   station** (4×3, two through tracks and two bay tracks ending at buffers, three platforms, a vaulted
   hall with a clock tower) or **Stop** (1×2: platform, shelter and a little waiting house). The
@@ -85,7 +84,7 @@ a Czech or German layout.
   map. With a road behind, a station gets a forecourt (or parking) towards it.
 - **Bus stop** (**1 Y**), a small thing set right at a road's edge, facing it: a shelter, the stop sign, a bench. Buses only
   come when a road leads off the map: in through an exit, a few stops (nearest next), out again.
-- **Bydlení** (**2**): house / apartments / block, each also wide (**Shift**)
+- **Bydlení** (**2**): house / apartments / block, each also wide (a tile of its own)
 - **Občanská vybavenost** (**3**): Jednota, hospoda, penzion, obchodní dům, Tuzex, národní výbor, pošta,
   hotel, the services, school, house of culture, swimming pool, cemetery
 - **Výroba** (**4**): workshops, works, factory and plants in their sizes, the three mines,

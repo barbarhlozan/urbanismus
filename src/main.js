@@ -65,7 +65,7 @@ import { attachInput } from './ui/input.js';
 import { exportCity, pickCity, putPrints, readCity } from './ui/saveFile.js';
 import { createCommands } from './dev/commands.js';
 import { DevConsole } from './dev/console.js';
-import { BUILD_FAMILIES, STRUCTURE_TYPES, REVIEWED, kindShown } from '../structures/index.js';
+import { STRUCTURES, STRUCTURE_TYPES, REVIEWED, kindShown } from '../structures/index.js';
 import { keyOf } from './ui/keys.js';
 import { loadText, t, reasonText, language, saveLanguage, needsLanguage, LANGUAGES } from './core/text.js';
 
@@ -481,7 +481,7 @@ story.over = talkOver;
 // (read with the opening, below: openIntro)
 
 const tools = new ToolManager(world.grid, 'inspect');
-tools.allowed = (tool) => (!tool.defs || tool.defs.some((d) => REVIEWED.has(d.id))) && UNLOCKS.allowsTool(tool);
+tools.allowed = (tool) => (!tool.def || REVIEWED.has(tool.def.id)) && UNLOCKS.allowsTool(tool);
 // (contours: the Terrain button beside Erase, tools/terrain.js; the button is
 // told whenever it changes)
 const contours = contoursSetting({ renderer, fallback: STYLE.contours, changed: (on) => hud.buildMenu.showTerrain(on) });
@@ -492,7 +492,7 @@ tools.register(createNetworkTool(ctx, { kind: 'road', group: 'transport' }));
 tools.register(createNetworkTool(ctx, { kind: 'road', id: 'lane', lane: true, group: 'transport' }));
 tools.register(createNetworkTool(ctx, { kind: 'path', fineGrid: true, group: 'transport' }));
 tools.register(createNetworkTool(ctx, { kind: 'rail', fineGrid: true, group: 'transport' }));
-for (const defs of BUILD_FAMILIES) tools.register(createBuildTool(ctx, defs));
+for (const def of STRUCTURES) tools.register(createBuildTool(ctx, def));
 tools.register(createNetworkTool(ctx, { kind: 'fence', fineGrid: true, group: 'farming' }));
 // churchyard walls, drawn as the fence is (sim/churchyards.js)
 tools.register(createNetworkTool(ctx, { kind: 'wall', fineGrid: true, group: 'farming' }));
@@ -660,7 +660,7 @@ for (const e of ['structure:added', 'structure:removed', 'structure:changed']) w
 // the last one the story allows built: the tool in hand is put down
 world.events.on('structure:added', () => {
   const t = tools.active;
-  if (t?.defs && !t.defs.some((d) => UNLOCKS.allows(d.id) && UNLOCKS.left(d.id) > 0)) tools.use(tools.defaultId);
+  if (t?.def && !(UNLOCKS.allows(t.def.id) && UNLOCKS.left(t.def.id) > 0)) tools.use(tools.defaultId);
 });
 const chronicleBook = new ChronicleBook(uiRoot, { world, chronicle });
 // something locked or unlocked: the Build menu and the buttons at the top
@@ -907,7 +907,7 @@ tools.use('inspect');
 // building of the same kind and size, turned the same way, or the road,
 // railway or footpath) to build more of it; right-click again puts it down.
 // Not what can't be built now: locked, or none left of what the story allows.
-const buildToolFor = (type) => tools.list().find((t) => t.defs?.some((d) => d.id === type));
+const buildToolFor = (type) => tools.registry.get(`build:${type}`);
 function pickUp() {
   const p = tools.point;
   const node = tools.hoverNode;

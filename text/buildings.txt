@@ -3,12 +3,13 @@
 #
 # The key is the thing's name as story/unlocks.txt calls it (narodni_vybor,
 # deep_mine); <name>.blurb its few words, shared by its sizes, or <id>.blurb
-# for one size of it. The names are those used in Czechoslovakia between
+# for one size of it; <id>.name the name of a bigger size, which the Build
+# menu offers as a building of its own. The names are those used in Czechoslovakia between
 # the 1950s and the 1980s; the English follows the Czech as closely as it
 # can, and leaves the names of the time's own institutions as they were
 # (JZD, Jednota, VB, ČSAD).
 
-# ---------- Sizes (on the Size button: "Velikost: Široká") ----------
+# ---------- Sizes (in the Catalogue: "Stavení · Na dvě parcely") ----------
 
 size.small
   cs: Malá
@@ -117,6 +118,10 @@ house
 house.blurb
   cs: Chalupa, statek, dlouhé stavení
   en: A cottage, a farmhouse, a long house
+
+house-wide.name
+  cs: Velké stavení
+  en: Large village house
 
 house-wide.blurb
   cs: Dvojdomek, stavení se stodolou nebo políčkem
@@ -440,6 +445,10 @@ hospoda.blurb
   cs: Výčep a sál
   en: A taproom and a hall
 
+hospoda-wide.name
+  cs: Velká hospoda
+  en: Large pub
+
 obchodni_dum
   cs: Obchodní dům
   en: Department store
@@ -574,6 +583,10 @@ playground.blurb
   cs: Houpačky a pískoviště
   en: Swings and a sandpit
 
+play-large.name
+  cs: Velké dětské hřiště
+  en: Large playground
+
 sports_ground
   cs: Hřiště
   en: Sports ground
@@ -581,6 +594,10 @@ sports_ground
 sports_ground.blurb
   cs: Fotbalové hřiště
   en: A football pitch
+
+playing-field-large.name
+  cs: Velké hřiště
+  en: Large sports ground
 
 flower_beds
   cs: Záhony
@@ -605,6 +622,10 @@ village_pond
 village_pond.blurb
   cs: Voda pro hasiče
   en: Water for the firemen
+
+pond-large.name
+  cs: Velký návesní rybník
+  en: Large village pond
 
 monument
   cs: Socha a kašna
