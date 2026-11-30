@@ -78,3 +78,16 @@ test('with no birds about (night, rain) those in the trees go quiet', () => {
   birds.update(0.1, 0);
   assert.equal(birds.parties.length, 0);
 });
+
+test("a building's garden trees are trees for the birds, until it's gone", () => {
+  const world = flatWorld(24, 16);
+  const birds = new BirdSystem(world, quiet);
+  assert.equal(birds.treeIndex().all.length, 0);
+  birds.setGardenTrees(7, [[5.2, 6.1], [5.8, 6.4], [9, 9]]);
+  assert.equal(birds.treeIndex().all.length, 3);
+  assert.ok(birds.treeNear({ x: 5.2, y: 6.1 }, 3, 6), 'a hop to the far one');
+  birds.update(0.1);
+  assert.ok(birds.parties.length > 0, 'birds settle in them');
+  birds.setGardenTrees(7, []);
+  assert.equal(birds.treeIndex().all.length, 0);
+});

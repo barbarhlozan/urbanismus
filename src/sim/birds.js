@@ -35,7 +35,9 @@ export class BirdSystem {
     this.timer = this.config.first;
     this.parties = [];   // living in the trees: { tree, birds, wait, hop }
     this.trees = null;   // the trees, and in cells of the map (treeIndex)
+    this.gardens = new Map(); // a building's id -> its garden trees ({ x, y }…), as drawn (setGardenTrees)
     for (const e of ['feature:added', 'feature:removed']) world.events?.on?.(e, () => (this.trees = null));
+    world.events?.on?.('structure:removed', (s) => this.setGardenTrees(s.id, []));
   }
 
   get count() {
@@ -140,12 +142,29 @@ export class BirdSystem {
     return made;
   }
 
-  // The trees as points, and by cells of the map for finding those near.
+  // The trees in a building's gardens and yards, where its drawing put them
+  // ([x, y]…, the renderer as it draws it: Painter.swayFrom) – the
+  // drawing alone knows.
+  setGardenTrees(id, pts) {
+    const was = this.gardens.get(id);
+    if (!pts.length) {
+      if (was) [this.trees] = [null, this.gardens.delete(id)];
+      return;
+    }
+    if (was && was.length === pts.length && was.every((t, i) => t.x === pts[i][0] && t.y === pts[i][1])) return;
+    this.gardens.set(id, pts.map(([x, y]) => ({ x, y })));
+    this.trees = null;
+  }
+
+  // The trees as points – the forests' and the town's standing alone, and
+  // those in gardens – and by cells of the map for finding those near.
   treeIndex() {
     if (this.trees) return this.trees;
     const all = [], cells = new Map(), C = TREE_CELL;
-    for (const f of this.world.features?.values() ?? []) {
-      if (f.type !== 'tree' || f.x == null) continue;
+    const points = [];
+    for (const f of this.world.features?.values() ?? []) if (f.type === 'tree' && f.x != null) points.push(f);
+    for (const g of this.gardens.values()) points.push(...g);
+    for (const f of points) {
       const t = { x: f.x, y: f.y };
       all.push(t);
       const key = `${Math.floor(t.x / C)},${Math.floor(t.y / C)}`;

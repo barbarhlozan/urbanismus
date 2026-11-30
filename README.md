@@ -123,7 +123,7 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
 - Small birds (tits, swallows: specks) fly over now and then, a few at a time, in bounding flight, with
   faint shadows on the ground below: as many as the bird song has, fewer in rain and none at
   night (`birds` in `src/config.js`, `src/sim/birds.js`).
-- More live in the trees, the town's and the forests': a few together in a crown, unseen, then
+- More live in the trees – the forests', the town's and those in gardens and yards: a few together in a crown, unseen, then
   off together in a short hop to a tree near by – the more trees, the more birds (`birds.trees`;
   `cmd.spawn('treeBirds')` sends them all off now).
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a

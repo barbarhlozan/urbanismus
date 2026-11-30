@@ -59,6 +59,9 @@ export class PlotDrawing {
       painter.level = standLevel(world, joined, relief);
     }
     painter.sways = live;
+    // (where its garden trees stand, for the birds: sim/birds.js)
+    const trees = live && this.birds ? [] : null;
+    painter.trees = trees;
     // windows close up (Painter._window): as the band it is drawn with
     if (live) painter.near = !!(this.bandFor(`s${s.id}`) & NEAR);
     // (what its band leaves out isn't drawn at all)
@@ -98,6 +101,7 @@ export class PlotDrawing {
       cp.relief = relief;
       cp.level = painter.level;
       cp.sways = live;
+      cp.trees = trees;
       keep(cp);
       const body = painter.body ?? { x0: core[0], y0: core[1], x1: core[2], y1: core[3] };
       courtWorld = drawCourt(cp, painter.court, body).map((o) => o.map(([lx, ly]) => cp.toWorld(lx, ly)));
@@ -114,6 +118,7 @@ export class PlotDrawing {
       yp.setTilt(yard.tilt, !!s.free);
       yp.rigid = rigid;
       yp.sways = live;
+      yp.trees = trees;
       yp.follow = true;
       yp.lod = 1;
       keep(yp);
@@ -133,6 +138,7 @@ export class PlotDrawing {
       pp.setTilt(this.roadTurn(s), !!s.free); // a plot turned with its building to a diagonal road
       pp.rigid = rigid;
       pp.sways = live;
+      pp.trees = trees;
       pp.follow = true;
       pp.lod = 1;
       keep(pp);
@@ -141,6 +147,7 @@ export class PlotDrawing {
       painter.merge(pp, { aside: true });
       if (plot.spread) points.push([x + plot.cell[0], y + plot.cell[1]], [x + plot.cell[2], y + plot.cell[3]]);
     }
+    if (trees) this.birds.setGardenTrees(s.id, trees);
     return { painter, points };
   }
 
