@@ -27,7 +27,8 @@ menu in the Menu still opens it. **`?dev`** alone brings out what's only for mak
 `window.cmd` in the console, the time, fire and kecy menus beside the chronicle, the
 Catalogue of drawings on `\`, and the game's own **console** on the key above Tab (`` ` `` on an
 English keyboard, `;` on a Czech one; `src/dev/console.js`): cmd's commands typed without the
-`cmd.` (`story.goto('Vecer')`, `weather('rain')`, a bare `story.times` does it), what fits
+`cmd.` (`story.goto('Vecer')`, `weather('rain')`, a bare `story.times` does it), or without
+the brackets (`weather.rain`, `place house 20 20`), what fits
 offered as you type with its line of the help (Tab takes it), `help` / `help story`, ↑ ↓ for
 what was typed before. A player without it meets none of them.
 

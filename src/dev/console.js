@@ -5,6 +5,9 @@
 //
 //   story.goto('Vecer')     place('house', 20, 20)     weather('rain')
 //   story.times             (a bare name of something to do does it)
+//   weather.rain            (one word after a dot: what it's done with)
+//   place house 20 20       (words after a space: what it's done with –
+//                           numbers as numbers, the rest as words)
 //   help / help story       the list of everything, or what has that word
 //   clear                   the lines above wiped
 //
@@ -150,7 +153,9 @@ export class DevConsole {
       let value;
       // a bare name of something to do: done
       const named = PATH.test(src) ? this.resolve(src) : undefined;
+      const plain = named === undefined && this.plainCall(src);
       if (typeof named === 'function') value = named.call(this.parent(src));
+      else if (plain) value = plain.fn.apply(this.parent(plain.path), plain.args);
       else value = this.evaluate(src);
       if (value && typeof value.then === 'function') value = await value;
       this.result(value);
@@ -170,6 +175,26 @@ export class DevConsole {
       try { fn = new Function(...names, `"use strict"; ${src}`); } catch { throw asExpression; }
     }
     return fn(...values);
+  }
+
+  // Without the brackets: `weather.fair` (a word after a dot that is no name
+  // on it) or `place house 20 20` (words after a space), else null.
+  plainCall(src) {
+    const dotted = /^(.+)\.([\w$-]+)$/.exec(src);
+    if (dotted && PATH.test(dotted[1])) {
+      const fn = this.resolve(dotted[1]);
+      if (typeof fn === 'function' && !(dotted[2] in fn)) return { fn, path: dotted[1], args: [dotted[2]] };
+    }
+    const spaced = /^([A-Za-z_$][\w$.]*)\s+(.+)$/.exec(src);
+    if (!spaced || !PATH.test(spaced[1])) return null;
+    const fn = this.resolve(spaced[1]);
+    if (typeof fn !== 'function') return null;
+    const args = [...spaced[2].matchAll(/'([^']*)'|"([^"]*)"|([^\s,]+)/g)].map(([, a, b, w]) => {
+      if (w === undefined) return a ?? b;
+      if (w === 'true' || w === 'false') return w === 'true';
+      return w !== '' && !Number.isNaN(Number(w)) ? Number(w) : w;
+    });
+    return { fn, path: spaced[1], args };
   }
 
   resolve(path) {
@@ -237,6 +262,15 @@ export class DevConsole {
     const base = dot < 0 ? null : word.slice(0, dot), part = word.slice(dot + 1).toLowerCase();
     const from = base ? this.resolve(base) : { ...this.scope, help: 1, clear: 1 };
     if (from == null || (typeof from !== 'object' && typeof from !== 'function')) return this.hideOffer();
+    // after a command and a dot: the words its help line names ('fair' | 'rain'…)
+    if (typeof from === 'function') {
+      const help = this.helps.get(base);
+      const words = [...new Set([...(help?.split(/\)/)[0] ?? '').matchAll(/'([\w-]+)'/g)].map((m) => m[1]))];
+      this.word = word;
+      this.offered = words.filter((k) => k.toLowerCase().startsWith(part) && k !== part).slice(0, OFFER).map((k) => ({ name: k, path: `${base}.${k}`, kind: 'word', help }));
+      this.marked = 0;
+      return this.offered.length ? this.showOffer() : this.hideOffer();
+    }
     const names = keysOf(from).filter((k) => k.toLowerCase().startsWith(part) && !(k === part && !base));
     const full = (k) => (base ? `${base}.${k}` : k);
     this.word = word;
