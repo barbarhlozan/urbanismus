@@ -1,6 +1,6 @@
 // The sheet the town is drawn on: a photographed paper (textures/paper.webp,
 // its light flattened and its edges made to meet, so it tiles) multiplied
-// over the map, under the UI. It is fixed to the ground, not the window:
+// over the map and the UI on it alike (styles.css #paper). It is fixed to the ground, not the window:
 // it slides with a pan and grows with a zoom, so the drawing stays on the
 // same spot of paper.
 
@@ -14,15 +14,6 @@ export class Paper {
   constructor(el) {
     this.el = el;
     this.last = '';
-    this.sheets = [];
-  }
-
-  // Paper of the same grain for something drawn over the UI (the story's
-  // bubbles): its tile's size and where it lies (--paper-size, --paper-x/y)
-  // on `el`, as the map's are now.
-  follow(el) {
-    this.sheets.push(el);
-    this.last = '';
   }
 
   frame(camera) {
@@ -33,10 +24,5 @@ export class Paper {
     // (the scene's origin, where camera.panX/Y puts it, is a tile's corner)
     this.el.style.backgroundSize = `${s}px ${s}px`;
     this.el.style.backgroundPosition = `${camera.panX}px ${camera.panY}px`;
-    for (const el of this.sheets) {
-      el.style.setProperty('--paper-size', `${s}px ${s}px`);
-      el.style.setProperty('--paper-x', `${camera.panX}px`);
-      el.style.setProperty('--paper-y', `${camera.panY}px`);
-    }
   }
 }

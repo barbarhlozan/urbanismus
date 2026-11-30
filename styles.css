@@ -108,10 +108,14 @@ html, body {
 #clouds-above .cloud-above { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 /* a grey sky's shade over the whole map (config.weather.gloom) */
 /* the paper the map is drawn on (src/render/paper.js): multiplied over it,
-   fixed to the ground – paper.js moves and sizes the tiles with the camera */
+   fixed to the ground – paper.js moves and sizes the tiles with the camera.
+   Over the UI too (last in the page, above all of it): a box, a bubble or
+   the town's name is on the same sheet as the map, its grain running on
+   unbroken, not a lighter patch laid over it */
 #paper {
   position: fixed;
   inset: 0;
+  z-index: 50;
   pointer-events: none;
   mix-blend-mode: multiply;
   background: url("textures/paper.webp") 0 0 / 750px 750px repeat;
@@ -824,22 +828,7 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
   border: 11px solid transparent; border-image: var(--chat-sprite) 26 fill / 26px stretch;
   padding: 1px 6px 2px; transition: opacity .35s; pointer-events: auto; cursor: pointer; user-select: none;
   transform-origin: 50% 100%;
-}
-/* its paper: the map's sheet (textures/paper.webp) multiplied over it, as
-   large as the map's now and lying where the map's would (--paper-size,
-   --paper-x/y from render/paper.js, less where the bubble is), only inside
-   the bubble's shape (--chat-shape, its nine pieces laid as the sprite's) */
-.story-bubbles .bb { isolation: isolate; }
-.story-bubbles .bb::before {
-  content: ''; position: absolute; inset: -11px; z-index: -2; pointer-events: none;
-  background: url("textures/paper.webp") repeat;
-  background-size: var(--paper-size, 440px 440px);
-  background-position: calc(var(--paper-x, 0px) - var(--at-x, 0px)) calc(var(--paper-y, 0px) - var(--at-y, 0px));
-  mix-blend-mode: multiply;
-  mask-image: var(--chat-shape);
-  mask-repeat: no-repeat;
-  mask-position: 0 0, 26px 0, 100% 0, 0 26px, 26px 26px, 100% 26px, 0 100%, 26px 100%, 100% 100%;
-  mask-size: 26px 26px, calc(100% - 52px) 26px, 26px 26px, 26px calc(100% - 52px), calc(100% - 52px) calc(100% - 52px), 26px calc(100% - 52px), 26px 26px, calc(100% - 52px) 26px, 26px 26px;
+  isolation: isolate; /* (its tail's <svg> behind its letters, not behind the bubble) */
 }
 .story-bubbles .bb-line { font-size: 13.5px; line-height: 1.35; color: var(--fg); transition: opacity .35s; }
 .story-bubbles .bb-line + .bb-line { margin-top: 2px; }

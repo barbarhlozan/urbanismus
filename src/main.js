@@ -413,7 +413,6 @@ const dialogue = new Bubbles(uiRoot, {
     return [x * camera.zoom + camera.panX, y * camera.zoom + camera.panY];
   },
 });
-paper.follow(dialogue.layer); // (the bubbles' paper as the map's)
 const story = new Storyteller({ world, agents, fires, trains, dialogue, chronicle, config: CONFIG });
 // The story's `hour` and `weather` (and unlocks.txt's, for a town just
 // begun): the day turned on to that hour – over a few seconds, the light,

@@ -70,20 +70,8 @@ function chatSprite() {
     + `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="72" style="mask-type:alpha"><rect width="120" height="72" fill="url(#t)"/></mask></defs>`;
   const svg = `<svg xmlns="${NS}" width="120" height="72" viewBox="0 0 120 72">${tooth}<path d="${shape(false)}" fill="${paper}"/>`
     + (ribbon ? `<path d="${ribbon}" fill="${ink}" mask="url(#m)"/>` : `<path d="${line}" fill="none" stroke="${ink}" stroke-width="${pen}" stroke-linecap="round" mask="url(#m)"/>`) + '</svg>';
-  sprite = { ink, paper, pen, url: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, mask: sprite?.mask ?? shapeMask(shape(false)) };
+  sprite = { ink, paper, pen, url: `url("data:image/svg+xml,${encodeURIComponent(svg)}")` };
   return sprite.url;
-}
-
-// The bubble's shape alone, cut in the same nine as the sprite (corners
-// 26 across, the rest stretched), one picture a piece: the paper inside is
-// masked by these (styles.css, .bb::before), as mask-border would, which
-// not every browser has – and only by the shape, so none of the paper
-// shows round the line's grain outside it.
-function shapeMask(d) {
-  const cuts = [[0, 26], [26, 68], [94, 26]], rows = [[0, 26], [26, 20], [46, 26]];
-  const piece = ([x, w], [y, h]) => `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><path d="${d}"/></svg>`)}")`;
-  return rows.flatMap((r) => cuts.map((c) => piece(c, r))).join(', ');
 }
 
 export class Bubbles {
@@ -329,7 +317,6 @@ export class Bubbles {
 
   sheet(at, crowd) {
     this.layer.style.setProperty('--chat-sprite', chatSprite());
-    this.layer.style.setProperty('--chat-shape', sprite.mask);
     const el = document.createElement('div');
     el.className = 'bb pop'; // (it pops up from its tail as it comes: styles.css)
     el.innerHTML = '<div class="bb-lines"></div>';
@@ -463,9 +450,6 @@ export class Bubbles {
       if (going && !s.rubbed) { s.rubbed = true; rubOut(s.el, { from: 202 }); }
       // (placed with `translate`, so its pop – a `transform` – grows round its own tail corner)
       s.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-      // (its paper lies where the map's is, under it: styles.css)
-      s.el.style.setProperty('--at-x', `${x.toFixed(1)}px`);
-      s.el.style.setProperty('--at-y', `${y.toFixed(1)}px`);
       // the ink svg sits in the padding box, inside the border
       s.g.setAttribute('transform', `translate(${(-x - FRAME).toFixed(1)} ${(-y - FRAME).toFixed(1)})`);
       this.setInk(s, tail ? this.tail(s, x, y, w, h, ax, ay, off) : []);
