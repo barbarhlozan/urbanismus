@@ -1,7 +1,9 @@
 // A photo drawn in before your eyes, as an illustrator would draw it: the
-// line of the land first (the skyline and the brows of the hills, so a
-// house behind a hill is seen standing behind it), then the houses, their
-// roofs and windows, then the trees, the land
+// mist first, its heaps' tops lying there before anything stands in them,
+// then the line of the land (the skyline and the brows of the hills, so a
+// house behind a hill is seen standing behind it), then the houses growing
+// up out of the ground and the mist, their roofs and windows, then the
+// trees, the land
 // round them, what moves, and last the sky (DRAW.phases). Each line goes
 // down along its length at the pen's pace (DRAW.speed), the lines of a
 // part one after another across the picture, and once drawn it becomes
@@ -21,7 +23,7 @@ export const DRAW = {
   // the parts in the order drawn, and how long each takes (ms): `each` a
   // line in it, but no shorter than its first figure and no longer than
   // its second; the next begins when `overlap` of this one is done
-  phases: [['horizon', 300, 700], ['house', 1100, 1800], ['roof', 600, 1000], ['window', 300, 700], ['tree', 600, 1200], ['land', 900, 1600], ['life', 200, 500], ['sky', 400, 800], ['rain', 300, 600]],
+  phases: [['mist', 500, 900], ['horizon', 300, 700], ['house', 1100, 1800], ['roof', 600, 1000], ['window', 300, 700], ['tree', 600, 1200], ['land', 900, 1600], ['life', 200, 500], ['sky', 400, 800], ['rain', 300, 600]],
   overlap: 0.85,
   each: 25,
   speed: 0.45,  // photo px the pen goes along a line in a ms
@@ -45,9 +47,10 @@ function partOf(el) {
 }
 
 // how a part's lines follow one another: across the picture, the land from
-// the horizon down, the rain anyhow
+// the horizon down, the houses from their feet up, the rain anyhow
 const ORDER = {
   land: (a, b) => a.y - b.y,
+  house: (a, b) => b.y - a.y,
   rain: (a, b) => a.r - b.r,
 };
 const across = (a, b) => a.x - b.x;

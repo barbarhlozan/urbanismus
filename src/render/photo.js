@@ -505,7 +505,7 @@ export function takePhoto(renderer, shot) {
   }
   const tag = (kind, list) => list.map((l) => ({ ...l, svg: `<g data-draw="${kind}">${l.svg}</g>` }));
   layers.push(
-    ...tag('land', [...bands.layers(), ...photoMist(renderer, cam, bands.d), ...raised, ...bridgeDecks(renderer, cam, seen)]),
+    ...tag('land', [...bands.layers(), ...tag('mist', photoMist(renderer, cam, bands.d)), ...raised, ...bridgeDecks(renderer, cam, seen)]),
     ...tag('life', [...smoke(renderer, cam, vents), ...vehicles(renderer, cam, seen), ...animals(renderer, cam, seen), ...people(renderer, cam, seen)]),
   );
   layers.sort((a, b) => a.depth - b.depth);
