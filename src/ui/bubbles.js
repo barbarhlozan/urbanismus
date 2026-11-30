@@ -1,11 +1,12 @@
 // The story told on the map: what people say in a house is written on one
 // sheet over it, a bubble that grows a line at a time, read down like a
-// page – the name before a line ("Marie:", in the same hand as the words)
-// only when the speaker changes, the newest at the bottom by the roof, the
-// tail under it while the talk goes on. A new line is just there, as
+// page, as in a play's script: each line the speaker's name in capitals,
+// a colon and the words in quotes, those that wrap set in under the words, so the
+// names stand out down the left; the newest in full ink at the bottom by
+// the roof, the older ones faint, the tail under it while the talk goes on. A new line is just there, as
 // written. The sheet never reaches past the top of the screen: before it
 // would, its oldest lines go. When the talk ends the tail goes first, then
-// the whole sheet at once, rubbed out.
+// the whole sheet at once, fading away.
 // A crowd's lines (`crowd`) are sheets of their own, scattered round.
 // The narrator's lines (`narrator` in the story file), narration and the
 // choices are a caption at the bottom of the screen instead.
@@ -32,14 +33,9 @@ import { smooth } from '../render/people.js';
 import { mulberry32 } from '../core/random.js';
 import { brushPathData } from '../render/brush.js';
 import { toothMaskURL } from '../render/tooth.js';
-import { rubOut } from './motion.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-// a name as it's written before a line: MIREK (the story files' way of
-// writing a speaker, as in a script) as Mirek, in the same hand as the words
-const spoken = (who) => (who === who.toLocaleUpperCase('cs') ? who.toLocaleLowerCase('cs').replace(/(^|[\s-])\p{L}/gu, (c) => c.toLocaleUpperCase('cs')) : who);
 
 const KEEP = 12;     // lines kept in a stack (a longer talk: its first go, so it doesn't climb off the screen)
 const EDGE = 14;     // px kept clear round the screen
@@ -304,7 +300,7 @@ export class Bubbles {
     if (!sheet) sheet = this.sheet(at, crowd);
     const row = document.createElement('div');
     row.className = 'bb-line';
-    row.innerHTML = `<div class="bb-name">${esc(spoken(who))}:</div><div class="bb-text"><span class="un">${esc(text)}</span></div>`;
+    row.innerHTML = `<span class="bb-name">${esc(who)}:</span> "<span class="bb-text"><span class="un">${esc(text)}</span></span>"`;
     sheet.rows.appendChild(row);
     const b = { who, at, place, crowd, sheet, el: row };
     if (crowd) b.line = { start: -1e9, text, bubble: b };
@@ -397,12 +393,9 @@ export class Bubbles {
     let up = 0;
     const laid = [];
     stack.forEach((s, r) => {
-      // the speaker's name only where it changes (and on the top line)
-      let who = null;
-      for (const b of this.list) if (b.sheet === s && !b.el.classList.contains('going')) {
-        b.el.classList.toggle('noname', b.who === who);
-        who = b.who;
-      }
+      // the newest line in full ink, those before it faint
+      const said = this.list.filter((b) => b.sheet === s && !b.el.classList.contains('going'));
+      said.forEach((b, i) => b.el.classList.toggle('old', i < said.length - 1));
       const bottom = -18 - up + s.jitter[1];
       // no taller than the screen has room for above the roof (or, off
       // screen, between its edges): the oldest lines left out, as many as
@@ -413,7 +406,6 @@ export class Bubbles {
       for (const b of lines) b.el.hidden = false;
       for (let i = 0; i < lines.length - 1 && s.el.offsetHeight > room; i++) {
         lines[i].el.hidden = true;
-        lines[i + 1].el.classList.remove('noname'); // (the top line says who speaks)
       }
       const w = s.el.offsetWidth, h = s.el.offsetHeight;
       const tail = s.crowd || (r === 0 && s.dropAt == null);
@@ -446,8 +438,6 @@ export class Bubbles {
       }
       const going = s.dropAt != null && now >= s.dropAt;
       s.el.style.opacity = going ? 0 : fade;
-      // going: rubbed out round from where the pen set down (chatSprite's a0)
-      if (going && !s.rubbed) { s.rubbed = true; rubOut(s.el, { from: 202 }); }
       // (placed with `translate`, so its pop – a `transform` – grows round its own tail corner)
       s.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
       // the ink svg sits in the padding box, inside the border

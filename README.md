@@ -156,7 +156,7 @@ from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps it
 starts on `story/showcase/map.json` (a town exported from the game; without one, a map rolled
 from a fixed seed). It goes straight into the town, starting with three cottages. Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
-off it), and clicked, the villagers talk there, their lines written down one sheet over the house (the name before a line when the speaker changes; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet is rubbed out whole); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
+off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
 in the corner of a tile just opened (and on its tab, and on the Build button while folded) until
 it's picked, a tally stroke stands for each building still allowed, and with none left the tile

@@ -820,8 +820,8 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 /* ---------- The story: bubbles and the caption (src/ui/bubbles.js) ---------- */
 
 /* a house's talk: one drawn bubble sliced in nine (corners kept, edges
-   stretched), its lines written down it, the name before one ("Marie:", in
-   the same hand) when the speaker changes, the tail a drawing of its own */
+   stretched), its lines written down it as in a script (MARIE: "…", the
+   words that wrap set in under the words), the tail a drawing of its own */
 .story-bubbles { position: fixed; inset: 0; z-index: 11; pointer-events: none; overflow: hidden; }
 .story-bubbles .bb {
   position: absolute; left: 0; top: 0; width: max-content; max-width: 240px;
@@ -830,13 +830,13 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
   transform-origin: 50% 100%;
   isolation: isolate; /* (its tail's <svg> behind its letters, not behind the bubble) */
 }
-.story-bubbles .bb-line { font-size: 13.5px; line-height: 1.35; color: var(--fg); transition: opacity .35s; }
-.story-bubbles .bb-line + .bb-line { margin-top: 2px; }
-.story-bubbles .bb-line + .bb-line:not(.noname) { margin-top: 8px; }
+.story-bubbles .bb-line { font-size: 13.5px; line-height: 1.35; color: var(--fg); transition: opacity .35s, color .3s; padding-left: 16px; text-indent: -16px; }
+.story-bubbles .bb-line + .bb-line { margin-top: 6px; }
 .story-bubbles .bb-line[hidden] + .bb-line { margin-top: 0; } /* (the top one shown, older ones left out) */
-.story-bubbles .bb-line.noname .bb-name { display: none; }
+/* said before the newest: faint, as in pencil, so the eye goes to the new one */
+.story-bubbles .bb-line.old { color: color-mix(in srgb, var(--fg) 40%, var(--bg)); }
 .story-bubbles .bb-line.going { opacity: 0; }
-.story-bubbles .bb-name { white-space: nowrap; }
+.story-bubbles .bb-name { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .story-bubbles .bb-text { white-space: pre-line; }
 .story-bubbles .un, .story-cap .un { visibility: hidden; }
 .story-bubbles svg.ink { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: -1; pointer-events: none; }
@@ -1578,9 +1578,6 @@ body.touch .color-panel .hex { min-height: 36px; }
 .setting-row .ctl-icon path { stroke-width: calc(1.1px * var(--stroke, 1)); fill: none; }
 .setting-row .slot { flex: 1; min-width: 0; }
 .setting-row .value { flex: 0 0 44px; position: relative; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* rubbed out round its middle (motion.js rubOut): --rub how far the eraser has gone */
-@property --rub { syntax: '<angle>'; inherits: false; initial-value: 0turn; }
-.rubbing { mask-image: conic-gradient(from var(--rub-from, 0deg), transparent var(--rub), #000 calc(var(--rub) + 14deg)); }
 
 /* a value just picked, underlined for a moment (motion.js bump) */
 .setting-row .value .bump { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
