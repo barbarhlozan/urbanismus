@@ -14,13 +14,16 @@
 //   fields, field_area         crop fields (grain, potatoes, meadow): how many,
 //                              and how many grid squares sown in all
 //   largest_field              grid squares of the biggest one
+//   grain_area, potatoes_area, meadow_area   grid squares of each crop (a
+//                              wild meadow on a new map counts as a field,
+//                              but is no grain)
 //   walking, cycling, driving, trains, buses     out and about right now
 //   minutes                    how long the town has been running (game time)
 //   photos                     photographs taken
 
 import { STRUCTURE_TYPES, statsOf } from '../../structures/index.js';
 import { normalName } from './script.js';
-import { fieldsOf } from '../sim/fields.js';
+import { fieldsOf, CROPS } from '../sim/fields.js';
 
 export function townVariables(world, { agents = null, trains = null, photos = 0 } = {}) {
   const v = new Map();
@@ -62,6 +65,7 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   v.set('fields', fields.length);
   v.set('field_area', Math.round(fields.reduce((n, f) => n + f.area, 0)));
   v.set('largest_field', Math.round(Math.max(0, ...fields.map((f) => f.area))));
+  for (const crop of CROPS) v.set(`${crop}_area`, Math.round(fields.reduce((n, f) => n + (f.crop === crop ? f.area : 0), 0)));
 
   for (const a of agents?.visible?.() ?? []) {
     if (a.bus) add('buses');

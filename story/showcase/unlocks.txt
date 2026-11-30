@@ -6,9 +6,13 @@ lock all
 allow house 3
 
 # a visitor stays in the game: no new map, files, settings or way out to
-# the main menu (Ukázka, or ?showcase in the address, starts it again)
+# the main menu (Ukázka, or ?showcase in the address, starts it again);
+# the illustrations open by the church (story.txt)
 lock controls
-unlock photo
 
 # a village before cars
 lock vehicles
+
+# before dawn, with the morning mist; the first talk turns it to seven
+hour 5:30 hold
+weather mist hold

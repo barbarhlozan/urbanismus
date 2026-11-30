@@ -159,7 +159,8 @@ test('no cars: nobody drives; no trucks: industry keeps none', async () => {
 });
 
 // The showcase's own files (story/showcase/, docs/showcase-plan.md) read
-// without a mistake, and start with three cottages and the photo only.
+// without a mistake, and start with three cottages only (the illustrations
+// open by the church).
 test('the showcase starts with three cottages', async () => {
   const { readFileSync } = await import('node:fs');
   const read = (f) => readFileSync(new URL(`../story/showcase/${f}`, import.meta.url), 'utf8');
@@ -171,7 +172,7 @@ test('the showcase starts with three cottages', async () => {
   assert.equal(UNLOCKS.left('house'), 3);
   assert.equal(UNLOCKS.allows('church'), false);
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
-  assert.equal(UNLOCKS.allowsControl('photo'), true);
+  assert.equal(UNLOCKS.allowsControl('photo'), false);
   assert.equal(UNLOCKS.allowsControl('mainMenu'), false);
   assert.equal(UNLOCKS.allowsControl('newMap'), false);
 });
@@ -211,6 +212,8 @@ test('allow keeps a count of what may stand', async () => {
   const v = townVariables(f);
   assert.equal(v.get('fields'), 1);
   assert.ok(v.get('field_area') > 0 && v.get('largest_field') === v.get('field_area'));
+  assert.equal(v.get('grain_area'), v.get('field_area'));
+  assert.equal(v.get('meadow_area'), 0);
 });
 
 test("relock takes back what cmd opened or closed, not the story's", () => {

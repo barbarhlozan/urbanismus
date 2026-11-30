@@ -126,12 +126,10 @@ html, body {
   background: url("textures/paper.webp") 0 0 / 750px 750px repeat;
 }
 #gloom { position: fixed; inset: 0; pointer-events: none; background: var(--detail); opacity: 0; transition: opacity 4s; }
-/* mist in the valleys (src/render/mist.js): plain paper, on the map hiding
-   all that is under it, in a photo a little thin, so what is under it shows
-   faintly (MIST.paper); its heaps' tops, its far shore and the cuts round
-   what stands in it drawn in the pen */
+/* mist in the valleys (src/render/mist.js): plain paper, on the map and in
+   a photo hiding all that is under it; its heaps' tops, its far shore and
+   the cuts round what stands in it drawn in the pen */
 .mist { fill: var(--bg); stroke: none; }
-.mist-veil { opacity: 0.9; }
 .mist-line { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
 .mist-inner { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
 /* chimney smoke in a photo (particles.js smokeSVG; on the map it is the
@@ -148,10 +146,10 @@ html, body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-/* over a house being talked in: clicked, the talk goes on (main.js) */
-#input.talk-here { cursor: pointer; }
 }
 #input.panning { cursor: grabbing; }
+/* over a house being talked in: clicked, the talk goes on (main.js) */
+#input.talk-here { cursor: pointer; }
 
 /* Line widths stay about the same on screen at any zoom: every stroke
    width (one of the pens, --pen-1…5) and dash is multiplied by --stroke, which the renderer sets on the
@@ -833,9 +831,9 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 .story-bubbles { position: fixed; inset: 0; z-index: 11; pointer-events: none; overflow: hidden; }
 .story-bubbles .bb {
   position: absolute; left: 0; top: 0; width: max-content; max-width: 240px;
-  transform-origin: 50% 100%;
   border: 11px solid transparent; border-image: var(--chat-sprite) 26 fill / 26px stretch;
   padding: 1px 6px 2px; transition: opacity .35s; pointer-events: auto; cursor: pointer; user-select: none;
+  transform-origin: 50% 100%;
 }
 /* its paper: the map's sheet (textures/paper.webp) multiplied over it, as
    large as the map's now and lying where the map's would (--paper-size,
@@ -1599,12 +1597,12 @@ body.touch .color-panel .hex { min-height: 36px; }
 .setting-row .field-name { flex: 0 0 76px; display: flex; align-items: center; gap: 7px; color: var(--detail); }
 .setting-row .ctl-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--fg); }
 .setting-row .ctl-icon path { stroke-width: calc(1.1px * var(--stroke, 1)); fill: none; }
+.setting-row .slot { flex: 1; min-width: 0; }
+.setting-row .value { flex: 0 0 44px; position: relative; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* rubbed out round its middle (motion.js rubOut): --rub how far the eraser has gone */
 @property --rub { syntax: '<angle>'; inherits: false; initial-value: 0turn; }
 .rubbing { mask-image: conic-gradient(from var(--rub-from, 0deg), transparent var(--rub), #000 calc(var(--rub) + 14deg)); }
 
-.setting-row .slot { flex: 1; min-width: 0; }
-.setting-row .value { flex: 0 0 44px; position: relative; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* a value just picked, underlined for a moment (motion.js bump) */
 .setting-row .value .bump { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .setting-row .value .bump path { fill: none; stroke: var(--fg); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linecap: round; }
