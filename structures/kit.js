@@ -1020,6 +1020,31 @@ export function tractor(g, x, y, alongX = g.chance(0.5)) {
   });
 }
 
+// A lorry parked (the Škoda 706 valník the roads have, src/render/vehicles.js):
+// the tall cab-over at the front, the bed with its dropsides behind,
+// wheel rings; nose towards +u (along x, or along y).
+export function lorry(g, x, y, alongX = g.chance(0.5)) {
+  if (!g.isFree(x, y, 0.14)) return;
+  const [ux, uy] = alongX ? [1, 0] : [0, 1];
+  const [vx, vy] = [-uy, ux];
+  const box = (u0, u1, v0, v1, z0, z1) => g.box(
+    x + Math.min(u0 * ux + v0 * vx, u1 * ux + v1 * vx), y + Math.min(u0 * uy + v0 * vy, u1 * uy + v1 * vy), z0,
+    Math.abs((u1 - u0) * ux + (v1 - v0) * vx), Math.abs((u1 - u0) * uy + (v1 - v0) * vy), z1 - z0);
+  const wheel = (u, v, r) => {
+    const cx = x + u * ux + v * vx, cy = y + u * uy + v * vy;
+    g.line(Array.from({ length: 13 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return [cx + Math.cos(a) * r * ux, cy + Math.cos(a) * r * uy, r + Math.sin(a) * r];
+    }), FRAME);
+  };
+  g.detailed(1, () => {
+    box(-0.165, 0.165, -0.04, 0.04, 0.032, 0.05);    // the frame
+    box(-0.08, 0.165, -0.051, 0.051, 0.05, 0.085);    // the bed and its dropsides
+    box(0.08, 0.165, -0.05, 0.05, 0.039, 0.126);      // the cab
+    for (const v of [-0.045, 0.045]) for (const u of [-0.075, 0.115]) wheel(u, v, 0.023);
+  });
+}
+
 // Haystack: a rounded stack.
 export function haystack() {}
 
