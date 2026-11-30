@@ -41,11 +41,12 @@ to Dědina, and the summer cinema, playground, flower beds and forest park belon
 `story/unlocks.txt` locks them, and a sandbox can unlock them again.
 
 Shortcuts come in two steps that follow the Build menu: the **number row** opens a group
-(**1** Doprava, **2** Bydlení, **3** Občanská vybavenost, **4** Výroba, **5** Prostranství,
-**6** Památky – the numbers are on the tabs), and the **letter rows** pick a tool in the
+(**1** Stavby, **2** Hospodářství – the statek, the stodola, the JZD –, **3** Víra – the chapel,
+the wayside cross, the church –, **4** Cesty, **5** Pole a pastviny, **6** Parky a náměstí – the
+numbers are on the tabs), and the **letter rows** pick a tool in the
 group that's open, its tiles in reading order (**Q W E R T Y U I O**, then **A S D F G H J
-K**, then **Z X C V B N M , . /** – each tile shows its key). The group stays open, so **2**,
-**Q** builds houses and then **W** switches to apartments; pressing the key of the tool in
+K**, then **Z X C V B N M , . /** – each tile shows its key). The group stays open, so **1**,
+**W** builds the Stavení and then **E** switches to the Velké stavení; pressing the key of the tool in
 hand puts it down. A few keys are always the same: **P** photo, **Backspace** erase, and while building **Tab** rotate, **Space** another
 look. They go by where the key sits (a US keyboard), so they work the same on
 a Czech or German layout.

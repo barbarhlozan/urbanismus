@@ -72,10 +72,10 @@ drawing written in the code, the one each file was first exported from.
 | `tab-housing.svg` | Build menu tab: Bydlení / Housing (the cube house) |
 | `tab-amenities.svg` | Build menu tab: Občanská vybavenost / Amenities (the Jednota shop) |
 | `tab-work.svg` | Build menu tab: Výroba / Work (the textile mill's sawtooth roof) |
-| `tab-farming.svg` | Build menu tab: Zemědělství / Farming (the JZD cowshed and silo; not in the menu for now) |
+| `tab-farming.svg` | Build menu tab: Hospodářství / Farms (the barn and silo) |
 | `tab-fields.svg` | Build menu tab: Pole a pastviny / Fields and pastures (a few stalks of grain, an ear on each) |
 | `tab-spaces.svg` | Build menu tab: Prostranství / Spaces (a tree, a bush) |
-| `tab-heritage.svg` | Build menu tab: Památky / Heritage (the chapel) |
+| `tab-heritage.svg` | Build menu tab: Víra / Faith (the chapel) |
 | `tool-road.svg` | Build menu tile: Silnice / Road (a stretch of road, its middle dashed) |
 | `tool-lane.svg` | Build menu tile: Úzká silnice / Narrow road |
 | `tool-path.svg` | Build menu tile: Pěšina / Footpath (a path winding in short dashes) |

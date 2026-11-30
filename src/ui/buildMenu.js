@@ -60,13 +60,19 @@ import { sketchLine, seedOf } from '../render/sketch.js';
 
 // The menu's tabs. Few buildings are offered for now, so the groups
 // (structures/index.js CATEGORIES, still what story/unlocks.txt names) share
-// four tabs: every building, the ways (roads, paths, the railway), the
-// land worked (the fields and the meadow, the fence that closes a
-// pasture), and parks and squares.
-const TABS = [{ id: 'buildings', icon: 'housing' }, { id: 'roads', icon: 'transport' }, { id: 'fields', icon: 'fields' }, { id: 'parks', icon: 'spaces' }];
+// six tabs: the buildings, the farms (statek, stodola, JZD), the church
+// and what stands to the faith by the roads (the chapel, the wayside
+// cross), the ways (roads, paths, the railway), the land worked (the
+// fields and the meadow, the fence that closes a pasture), and parks and
+// squares.
+const TABS = [{ id: 'buildings', icon: 'housing' }, { id: 'farms', icon: 'farming' }, { id: 'faith', icon: 'heritage' },
+  { id: 'roads', icon: 'transport' }, { id: 'fields', icon: 'fields' }, { id: 'parks', icon: 'spaces' }];
+const FAITH = new Set(['church', 'chapel', 'wayside-cross']);
 const tabOf = (tool) => (!tool?.group ? null
   : !tool.def ? (tool.group === 'farming' ? 'fields' : 'roads')
-  : tool.group === 'spaces' ? 'parks' : 'buildings');
+  : tool.group === 'spaces' ? 'parks'
+  : tool.group === 'farming' ? 'farms'
+  : FAITH.has(tool.def.id) ? 'faith' : 'buildings');
 const groupName = (c) => t(`tab.${c.id}`);
 
 const FOLD_KEY = 'urbanismus.buildMenuFolded';
@@ -74,7 +80,7 @@ const GROUP_KEY = 'urbanismus.buildMenuGroup';
 
 // Each tab shows a group's sprite, icons/ui/tab-<icon>.svg; without one,
 // the drawing of the tool here
-const TAB_ICON = { buildings: 'build:house', roads: 'path', fields: 'grain', parks: 'build:green' };
+const TAB_ICON = { buildings: 'build:house', farms: 'build:statek', faith: 'build:chapel', roads: 'path', fields: 'grain', parks: 'build:green' };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

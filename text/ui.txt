@@ -413,6 +413,14 @@ tab.buildings
   cs: Stavby
   en: Buildings
 
+tab.farms
+  cs: Hospodářství
+  en: Farms
+
+tab.faith
+  cs: Víra
+  en: Faith
+
 tab.roads
   cs: Cesty
   en: Roads
