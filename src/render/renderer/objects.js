@@ -503,6 +503,8 @@ export class ObjectDrawing {
     const painter = new Painter(camera, { x, y, z: world.terrain.heightAt(x, y) }, 0, Math.imul(f.id, 2654435761) ^ f.node);
     painter.rigid = [x, y];
     painter.detail = detail;
+    // (on the map: each tree its own, to lean and boil on its own – swayTrees)
+    painter.sways = camera === this.camera;
     def.draw(painter, f);
     return { painter, x, y };
   }

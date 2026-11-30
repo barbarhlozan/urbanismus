@@ -74,17 +74,25 @@ export function boiled(shapes, hand, share = 0.03) {
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     return [x, y];
   });
-  const size = Math.max(x1 - x0, y1 - y0, 1e-6), amp = size * share, f = (Math.PI * 3) / size;
+  const size = Math.max(x1 - x0, y1 - y0, 1e-6);
+  return (hands[hand] = shapes.map((s) => ({ style: s.style, d: wobbled(s.d, hand, size * share, (size * 2) / 3) })));
+}
+
+// A path in another hand (0…): every point moved by up to `amp` along one
+// smooth sway whose waves are `wave` long, the same for every path in the
+// same place – so a point shared by two lines stays shared and a curve
+// stays a curve. (boiled; and the trees, Renderer.swayTrees.)
+export function wobbled(d, hand, amp, wave) {
+  const f = (Math.PI * 2) / wave;
   const p = [1.3, 4.1, 2.7, 5.9].map((k) => k * (hand + 1));
-  const sway = (x, y) => [
+  return eachPoint(d, (x, y) => [
     x + amp * 0.5 * (Math.sin(x * f + p[0]) + Math.sin(y * f * 1.3 + p[1])),
     y + amp * 0.5 * (Math.sin(y * f + p[2]) + Math.sin(x * f * 1.3 + p[3])),
-  ];
-  return (hands[hand] = shapes.map((s) => ({ style: s.style, d: eachPoint(s.d, sway) })));
+  ]);
 }
 
 // A path with each of its points through `fn` (an arc's radii left alone).
-function eachPoint(d, fn) {
+export function eachPoint(d, fn) {
   const r = (n) => Math.round(n * 100) / 100;
   return d.replace(/([MLCQA])([^MLCQAZz]*)/g, (all, cmd, args) => {
     const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
