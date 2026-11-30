@@ -1,7 +1,10 @@
 // The game's sound (Web Audio), all of it from recordings (sounds.js):
 // the birds (birds.js), as many as the weather and the hour of the day
 // bring; the rain in the woods and the wind in the trees before it (bed.js),
-// as hard as they are; the pencil when the player builds and a tap of wood
+// as hard as they are; the church bells at noon and in the evening
+// (bells.js), while a church stands; a song now and then from a radio in a
+// house or the village loudspeakers (radio.js); the murmur of whoever is
+// talking in the story or the kecy (voice.js); the pencil when the player builds and a tap of wood
 // on the buttons (effects.js). The weather's follow what is seen of it
 // (WeatherSystem.sky()), so they come and go as gradually as the rain and
 // the clouds on the map do.
@@ -11,11 +14,15 @@
 // is sound at all is the player's (the Menu's Sound button), remembered in
 // this browser; it's on unless they turned it off. How loud is theirs too
 // (the main menu's Settings, mainMenu.js): the whole of it, the nature (the
-// birds, the rain, the wind) and the pencil and the buttons, each 0 … 1,
+// birds, the rain, the wind, the bells, the radio) and the pencil, the buttons
+// and the voices, each 0 … 1,
 // remembered apart (SOUND.levels).
 
 import { Birds, birdsAt } from './birds.js';
 import { Bed } from './bed.js';
+import { Bells } from './bells.js';
+import { Radio } from './radio.js';
+import { Voice, voiceFor } from './voice.js';
 import { Effects } from './effects.js';
 import { load } from './sounds.js';
 
@@ -42,6 +49,8 @@ const SOUND = {
   // lower and duller, longer for a bigger field (s: at the least, for each
   // grid square's root, at most)
   brush: { piece: [0.3, 0.5], rate: 0.85, dull: 0.35, soft: 0.5 },
+  // the voices: how loud, and a crowd's (lines over each other) softer
+  voice: { volume: 0.45, crowd: 0.6 },
   rubOut: { length: [0.35, 0.12, 1.3], rate: 0.7, dull: 0.65, soft: 0.65 },
 };
 
@@ -68,6 +77,14 @@ export class Ambience {
     this.sky = { birds: 0, rain: 0, wind: 0 };
     this.hour = 12;
     this.changed = () => {};
+    // whether a church stands in the town (main.js), for the bells
+    this.church = () => false;
+    // …and for the radio: a home to play from, at random, and where a house
+    // is seen (main.js; radio.js says what)
+    this.home = () => null;
+    this.placeOf = () => null;
+    // …and who speaks in which voice (story/voices.txt, main.js)
+    this.voices = new Map();
     // the first click or key anywhere: the sound may start
     const first = () => {
       removeEventListener('pointerdown', first, true);
@@ -149,6 +166,8 @@ export class Ambience {
     this.birds.frame();
     this.rain.frame();
     this.wind.frame();
+    this.bells.frame(this.hour, this.church);
+    this.radio.frame(this.hour, this.home, this.placeOf);
   }
 
   build() {
@@ -171,12 +190,48 @@ export class Ambience {
     const woods = load(ctx, 'rain');
     this.rain = new Bed(ctx, this.nature, woods, SOUND.rain);
     this.wind = new Bed(ctx, this.nature, woods, SOUND.wind);
+    this.bells = new Bells(ctx, this.nature);
+    this.radio = new Radio(ctx, this.nature);
     this.effects = new Effects(ctx, this.fx);
+    load(ctx, 'voice').then((b) => { this.voice = new Voice(ctx, this.fx, b); }, (err) => console.warn('A sound is missing:', err));
   }
 
   // A button pressed (`knock`: one of the bigger ones), at screen x 0 … 1.
   tap(knock, x) {
     if (this.ctx && this.on) this.effects.tap(knock ? 'knock' : 'tick', x);
+  }
+
+  // The bells now (cmd.bells), if a peal isn't ringing already.
+  ring() {
+    return !!(this.ctx && this.on && this.bells.ring());
+  }
+
+  // The song from a radio in `house` (none: a home at random), from the
+  // village loudspeakers, or quiet (the dev menu, cmd.radio, the story).
+  playRadio(house = this.home()) {
+    return !!(this.ctx && this.on && this.radio.radio(house, this.placeOf));
+  }
+
+  announce() {
+    return !!(this.ctx && this.on && this.radio.announce());
+  }
+
+  quiet() {
+    return !!(this.ctx && this.radio.stop());
+  }
+
+  // Someone says `text` (the dialogue, ui/bubbles.js): their voice murmurs
+  // it; a crowd's line is softer and doesn't stop the one before.
+  speak(name, text, { crowd = false } = {}) {
+    if (!this.voice || !this.on || this.ctx.state !== 'running') return;
+    if (!crowd) this.voice.hush();
+    const v = SOUND.voice;
+    this.voice.say(text, voiceFor(this.voices, name), { volume: v.volume * (crowd ? v.crowd : 1) });
+  }
+
+  // The line was gone on from: the voice stops.
+  hush() {
+    this.voice?.hush();
   }
 
   // The player built or took away something (a step of core/history.js):

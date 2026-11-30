@@ -21,6 +21,9 @@
 //   await bubbles.choose(['…', '…'])           resolves with the index picked
 //   bubbles.close({ after })   the tail goes, `after` s later the sheet
 //   bubbles.frame()       every frame: the bubbles follow their buildings
+//   bubbles.onSpeak(speaker, text, { crowd }) / onHush()   a line begun by
+//                         someone (narration has nobody) and gone on from:
+//                         their voice murmurs it (main.js, audio/voice.js)
 //
 // Click a bubble or the caption (or Enter) to go on; a click while the line
 // is still being written shows all of it first. Choices: click, 1–9, or
@@ -94,6 +97,9 @@ export class Bubbles {
     this.last = null;       // (when the last frame was, for easing)
     this.pending = null;    // { kind: 'say' | 'choose', resolve }
     this.line = null;       // what's being written: { start, text, el?, cap? }
+    this.onSpeak = null;
+    this.onHush = null;
+    this.voiced = null;     // the line a voice is saying: 'line' or 'crowd'
 
     this.layer.addEventListener('click', (e) => {
       if (e.target.closest('.bb')) this.next();
@@ -117,6 +123,10 @@ export class Bubbles {
   say(speaker, text, { at = null, crowd = false, title = null, instant = false } = {}) {
     this.finish();
     this.flush();
+    if (speaker) {
+      this.voiced = crowd && at ? 'crowd' : 'line';
+      this.onSpeak?.(speaker, text, { crowd: crowd && !!at });
+    }
     if (!at) return this.caption(speaker ?? title, text, { narration: !speaker, instant });
     this.hideCaption();
     for (const b of this.list) b.dim = false;
@@ -259,6 +269,9 @@ export class Bubbles {
   finish() {
     const p = this.pending;
     this.pending = null;
+    // (a crowd's lines talk over each other: theirs runs on)
+    if (this.voiced === 'line') this.onHush?.();
+    this.voiced = null;
     if (p?.kind === 'say') p.resolve();
     if (p?.kind === 'choose') p.resolve(0);
   }

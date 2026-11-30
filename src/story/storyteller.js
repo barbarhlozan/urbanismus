@@ -345,6 +345,13 @@ export class Storyteller {
           if (s?.burning) this.world.history.aside(() => (this.fires ? this.fires.putOut(s) : this.world.extinguishStructure(s.id)));
           break;
         }
+        case 'radio':
+          if (step.off) this.onRadio?.('off');
+          else this.onRadio?.('radio', step.place ? this.standing(step.place) : null); // (main.js: audio/radio.js)
+          break;
+        case 'announce':
+          this.onRadio?.('announce');
+          break;
         case 'set':
           if (v.has(step.name) && !(step.name in this.state.vars)) console.warn(`${this.config.file} line ${step.line}: ${step.name} is one of the town's numbers, the story can't change it`);
           this.state.vars[step.name] = evaluate(step.expr, lookup, seen, exists);

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dědina – hlasy</title>
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <style>
+    :root { --bg: #ebe7dd; --main: #363eba; --soft: #555bb355; }
+    body { background: var(--bg); color: var(--main); font: 14px system-ui, sans-serif; margin: 0; padding: 20px; max-width: 980px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    h2 { font: 600 12px system-ui; text-transform: uppercase; letter-spacing: .05em; margin: 22px 0 8px; }
+    .note { margin: 0; opacity: .75; font-size: 13px; }
+    canvas { width: 100%; height: 120px; display: block; border: 1px solid var(--soft); cursor: pointer; }
+    button { font: inherit; color: var(--main); background: none; border: 1px solid var(--main); border-radius: 3px; padding: 4px 10px; cursor: pointer; }
+    button.on { background: var(--main); color: var(--bg); }
+    textarea, pre { width: 100%; box-sizing: border-box; font: inherit; color: var(--main); background: #fff6; border: 1px solid var(--soft); padding: 6px; }
+    pre { font: 12px ui-monospace, monospace; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+    .knobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 2px 24px; }
+    label.k { display: grid; grid-template-columns: 150px 1fr 52px; align-items: center; gap: 8px; }
+    label.k span { text-align: right; font-variant-numeric: tabular-nums; }
+    .script div { padding: 3px 0; cursor: pointer; }
+    .script b { display: inline-block; width: 90px; }
+    .script .now { background: #363eba18; }
+  </style>
+</head>
+<body>
+  <h1>Hlasy postav</h1>
+  <p class="note">One recording (sounds/voice.mp3) cut into pieces (src/audio/voice.js), played at random while a line is said, in the speaker's kind of voice (deep, old, regular, woman, kid). Every knob is remembered in this browser; „Kopírovat nastavení“ copies them all to send back.</p>
+
+  <h2>Kousky z nahrávky <span id="count"></span></h2>
+  <canvas id="wave" width="1880" height="240"></canvas>
+  <p class="note">A click on a piece plays it as it is.</p>
+  <div class="knobs" id="cutKnobs"></div>
+
+  <h2>Řeč – pro všechny</h2>
+  <div class="knobs" id="speechKnobs"></div>
+
+  <h2>Druh hlasu</h2>
+  <div class="row" id="presets"></div>
+  <div class="knobs" id="voiceKnobs"></div>
+
+  <h2>Věta</h2>
+  <textarea id="text" rows="2">Dobrý den, pane starosto. Kde bude stát ta nová škola? Já bych ji dal hned vedle kostela.</textarea>
+  <div class="row">
+    <button id="say">Mluv ▸</button>
+    <button id="hush">Ticho</button>
+    <button id="wav">Uložit WAV</button>
+    <span id="took" class="note"></span>
+  </div>
+
+  <h2>Rozhovor (každý svým hlasem; klik na řádek ho řekne)</h2>
+  <div class="script" id="script"></div>
+  <div class="row"><button id="talk">Přehrát rozhovor ▸</button></div>
+
+  <h2>Nastavení</h2>
+  <div class="row">
+    <button id="copy">Kopírovat nastavení</button>
+    <button id="reset">Vrátit výchozí</button>
+    <span id="copied" class="note"></span>
+  </div>
+  <pre id="json"></pre>
+
+  <script type="module">
+    import { syllables, Voice, VOICES, SPEECH, phrasing } from '../src/audio/voice.js';
+
+    const $ = (id) => document.getElementById(id);
+    const KEY = 'dedina.voiceLab.2'; // (.2: the voices are kinds now, not people)
+    const CUTS = { least: 0.36, most: 0.71, floor: 0.11 };
+    const fresh = () => ({ cuts: { ...CUTS }, speech: { ...SPEECH }, voices: structuredClone(VOICES) });
+    let set = fresh();
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+      if (saved) set = { cuts: { ...set.cuts, ...saved.cuts }, speech: { ...set.speech, ...saved.speech }, voices: { ...set.voices, ...saved.voices } };
+    } catch { /* garbled: the defaults */ }
+    const keep = () => {
+      localStorage.setItem(KEY, JSON.stringify(set));
+      $('json').textContent = JSON.stringify(set, null, 2);
+    };
+
+    const ctx = new AudioContext();
+    const out = ctx.createGain();
+    out.gain.value = 0.8;
+    out.connect(ctx.destination);
+    const buffer = await fetch('../sounds/voice.mp3').then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b));
+    let cuts, voice;
+
+    // A row of sliders for `obj`'s fields: [field, label, min, max, step].
+    const knobs = (el, obj, rows, changed) => {
+      el.innerHTML = '';
+      for (const [k, label, min, max, step] of rows) {
+        const l = document.createElement('label');
+        l.className = 'k';
+        l.innerHTML = `${label} <input type="range" min="${min}" max="${max}" step="${step}" value="${obj()[k]}"><span>${obj()[k]}</span>`;
+        const input = l.querySelector('input'), shown = l.querySelector('span');
+        input.addEventListener('input', () => { obj()[k] = +input.value; shown.textContent = input.value; keep(); changed?.(); });
+        el.append(l);
+      }
+    };
+
+    // ---- the pieces
+    const cutAgain = () => {
+      cuts = syllables(buffer, set.cuts);
+      voice = new Voice(ctx, out, buffer, cuts, set.speech);
+      const lengths = cuts.map((c) => c.to - c.from);
+      $('count').textContent = `(${cuts.length}, ${Math.min(...lengths).toFixed(2)}–${Math.max(...lengths).toFixed(2)} s)`;
+      draw();
+    };
+    const draw = () => {
+      const c = $('wave'), g = c.getContext('2d'), W = c.width, H = c.height, x = buffer.getChannelData(0);
+      g.clearRect(0, 0, W, H);
+      cuts.forEach((s, k) => {
+        g.fillStyle = k % 2 ? '#363eba22' : '#d9772a33';
+        g.fillRect(s.from / buffer.duration * W, 0, (s.to - s.from) / buffer.duration * W, H);
+      });
+      g.fillStyle = '#363eba';
+      const per = Math.floor(x.length / W);
+      for (let i = 0; i < W; i++) {
+        let m = 0;
+        for (let j = i * per; j < (i + 1) * per; j++) m = Math.max(m, Math.abs(x[j]));
+        g.fillRect(i, H / 2 - m * H / 2, 1, Math.max(1, m * H));
+      }
+    };
+    $('wave').addEventListener('click', (e) => {
+      ctx.resume();
+      const r = e.currentTarget.getBoundingClientRect();
+      const t = (e.clientX - r.left) / r.width * buffer.duration;
+      const s = cuts.find((c) => t >= c.from && t < c.to);
+      if (!s) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(out);
+      src.start(0, s.from, s.to - s.from);
+    });
+
+    // ---- the knobs
+    const showKnobs = () => {
+      knobs($('cutKnobs'), () => set.cuts, [
+        ['least', 'nejkratší kousek (s)', 0.05, 0.6, 0.01],
+        ['most', 'nejdelší kousek (s)', 0.15, 1.2, 0.01],
+        ['floor', 'práh ticha', 0.01, 0.3, 0.01],
+      ], cutAgain);
+      knobs($('speechKnobs'), () => set.speech, [
+        ['shift', 'všichni výš/níž (půltóny)', -12, 12, 0.5],
+        ['hold', 'délka kousku (× slabika)', 0.5, 4, 0.05],
+        ['fade', 'náběh a dozvuk (s)', 0.005, 0.15, 0.005],
+        ['rise', 'otázka stoupá (půltóny)', 0, 8, 0.1],
+        ['fall', 'věta klesá (půltóny)', 0, 6, 0.1],
+        ['breath', 'pauzy (×)', 0, 3, 0.05],
+      ]);
+      showVoice();
+    };
+    let who = 'regular';
+    const showVoice = () => {
+      for (const b of $('presets').children) b.classList.toggle('on', b.textContent === who);
+      knobs($('voiceKnobs'), () => set.voices[who], [
+        ['pitch', 'výška (půltóny)', -14, 18, 0.5],
+        ['speed', 'rychlost (slabik/s)', 2, 11, 0.1],
+        ['wander', 'kolísání (půltóny)', 0, 6, 0.1],
+        ['tone', 'barva (Hz)', 1500, 14000, 100],
+      ]);
+    };
+    for (const name of Object.keys(set.voices)) {
+      const b = document.createElement('button');
+      b.textContent = name;
+      b.onclick = () => { who = name; showVoice(); say(); };
+      $('presets').append(b);
+    }
+
+    const say = (text = $('text').value, name = who) => {
+      ctx.resume();
+      voice.hush();
+      const took = voice.say(text, set.voices[name]);
+      const n = phrasing(text).reduce((a, p) => a + p.n, 0);
+      $('took').textContent = `${name}: ${n} slabik, ${took.toFixed(1)} s`;
+      return took;
+    };
+    $('say').onclick = () => say();
+    $('hush').onclick = () => voice.hush();
+
+    // the same line rendered offline, saved as a WAV to pass around
+    $('wav').onclick = async () => {
+      const off = new OfflineAudioContext(1, 44100 * 30, 44100);
+      const o = off.createGain();
+      o.gain.value = 0.8;
+      o.connect(off.destination);
+      const took = new Voice(off, o, buffer, cuts, set.speech).say($('text').value, set.voices[who], { at: 0.2 });
+      const rendered = await off.startRendering();
+      const data = rendered.getChannelData(0).subarray(0, Math.ceil((took + 0.8) * 44100));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(wav(data, 44100));
+      a.download = `hlas-${who}.wav`;
+      a.click();
+    };
+    function wav(x, sr) {
+      const b = new DataView(new ArrayBuffer(44 + x.length * 2));
+      const str = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+      str(0, 'RIFF'); b.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt ');
+      b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+      b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+      str(36, 'data'); b.setUint32(40, x.length * 2, true);
+      x.forEach((s, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true));
+      return new Blob([b], { type: 'audio/wav' });
+    }
+
+    // ---- a talk between several of them
+    // [voice, who says it, line]
+    const SCRIPT = [
+      ['regular', 'starosta', 'Tak co, sousede, jak se daří?'],
+      ['deep', 'hospodský', 'Ale jo, nestěžuju si. Pivo teče.'],
+      ['old', 'babička', 'To vám povím, za mlada tady stál jen kostel a tři chalupy.'],
+      ['kid', 'kluk', 'Babi, můžu jít k rybníku?'],
+      ['old', 'babička', 'Jdi, ale ať jsi doma, než zazvoní.'],
+      ['woman', 'učitelka', 'Zítra začíná škola, ať nezapomeneš aktovku!'],
+    ];
+    $('script').innerHTML = SCRIPT.map(([v, w, l]) => `<div><b>${w}</b> ${l} <span class="note">(${v})</span></div>`).join('');
+    [...$('script').children].forEach((row, k) => { row.onclick = () => say(SCRIPT[k][2], SCRIPT[k][0]); });
+    let talking = 0;
+    $('talk').onclick = async () => {
+      const me = ++talking;
+      const rows = [...$('script').children];
+      for (const [k, [name, , line]] of SCRIPT.entries()) {
+        if (me !== talking) return;
+        rows.forEach((r, i) => r.classList.toggle('now', i === k));
+        const took = say(line, name);
+        await new Promise((r) => setTimeout(r, (took + 0.45) * 1000));
+      }
+      rows.forEach((r) => r.classList.remove('now'));
+    };
+
+    $('copy').onclick = async () => {
+      await navigator.clipboard.writeText(JSON.stringify(set, null, 2));
+      $('copied').textContent = 'zkopírováno';
+      setTimeout(() => { $('copied').textContent = ''; }, 1500);
+    };
+    $('reset').onclick = () => {
+      set = fresh();
+      keep();
+      cutAgain();
+      showKnobs();
+    };
+
+    keep();
+    cutAgain();
+    showKnobs();
+  </script>
+</body>
+</html>

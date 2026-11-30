@@ -14,6 +14,11 @@ const { pathToFileURL } = require('node:url');
 const ROOT = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.join(__dirname, '..');
 const DEV = process.argv.includes('--dev');
 
+// The app's files are named Dedina, without the ě: Electron finds its helper
+// apps by that name, and with the ě the Mac app crashed on start. Players
+// still see Dědina (the window, CFBundleDisplayName); the saves keep it too.
+app.setPath('userData', path.join(app.getPath('appData'), 'Dědina'));
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
@@ -55,4 +60,5 @@ app.whenReady().then(() => {
   open();
   app.on('activate', () => BrowserWindow.getAllWindows().length || open());
 });
-app.on('window-all-closed', () => process.platform === 'darwin' || app.quit());
+// a game: closing its window (or Ukončit hru in the main menu) ends it, on a Mac too
+app.on('window-all-closed', () => app.quit());

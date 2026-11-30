@@ -12,7 +12,7 @@ import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/
 
 const STEP = 0.5; // simulated seconds per step while jumping
 
-export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, growth, story, kecy = null, annotations, unlocks, renderer = null, save = exportCity, menu = null }) {
+export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, growth, story, kecy = null, annotations, unlocks, renderer = null, ambience = null, save = exportCity, menu = null }) {
   // What `cmd.spawn(name)` can make; each returns something truthy if it did.
   const SPAWN = {
     deer: () => deer.launch(),
@@ -343,6 +343,22 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     menu() {
       return menu ? menu() : fail("Can't open the menu", 'no menu here');
     },
+    // the song from a radio in č. p. `no` (none: a home at random), from the
+    // village loudspeakers, or quiet (audio/radio.js)
+    radio(no = null) {
+      const s = no == null ? undefined : world.structureByNo(no);
+      if (no != null && !s) return house(no);
+      return ambience?.playRadio(s) || fail('No radio', 'the sound is off or not started by a click yet, or no house to play from');
+    },
+    announce() {
+      return ambience?.announce() || fail('No loudspeakers', 'the sound is off or not started by a click yet');
+    },
+    quiet() {
+      return ambience?.quiet() || fail('Quiet already', 'nothing is playing');
+    },
+    bells() {
+      return ambience?.ring() || fail("The bells don't ring", 'the sound is off, not started by a click yet, or a peal is ringing');
+    },
     help() {
       console.log(helpLines().join('\n'));
     },
@@ -372,6 +388,9 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.tree(x, y)',
       'cmd.house(4)              the building č. p. 4; cmd.house() every one',
       'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
+      'cmd.bells()               the church bells ring now (the sound on, after a click)',
+      'cmd.radio(4)              the song from a radio in č. p. 4 (cmd.radio(): a home at random); cmd.quiet() stops it',
+      'cmd.announce()            the song from the village loudspeakers (obecní rozhlas)',
       'cmd.fire()                what burns, and who is there doing what',
       'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
       'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',

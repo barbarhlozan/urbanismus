@@ -42,6 +42,9 @@
 //   ignite <place> for <n> minutes   …or burns down when they're up
 //   put out <place>     the fire there is put out: it stays
 //   burn <place>        it burns down (now, burning or not)
+//   radio <place>       a song from a radio in it (`radio`: in a home at
+//                       random; `radio off`: quiet again)
+//   announce            the song from the village loudspeakers
 // A <place> is a house number or a name picked; exists(place) in a
 // condition is whether it stands (and isn't burnt).
 // '#' starts a comment (a whole line). {name} in a text is replaced by the
@@ -231,6 +234,8 @@ const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
+const RADIO = /^radio(?:\s+([^\s,]+))?\s*$/i;
+const ANNOUNCE = /^announce\s*$/i;
 
 // A building named in the story: { no } (a house number) or { name } (one
 // picked, normalName).
@@ -317,6 +322,11 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'ignite', place: placeRef(m[1]), text: m[1], minutes, line });
     } else if ((m = PUT_OUT.exec(t))) {
       branch.steps.push({ kind: 'putOut', place: placeRef(m[1]), text: m[1], line });
+    } else if ((m = RADIO.exec(t))) {
+      const off = m[1]?.toLowerCase() === 'off';
+      branch.steps.push({ kind: 'radio', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
+    } else if (ANNOUNCE.test(t)) {
+      branch.steps.push({ kind: 'announce', line });
     } else if ((m = JUMP_IF.exec(t))) {
       const expr = cond(m[1], line);
       if (expr) branch.steps.push({ kind: 'jump', expr, to: normalName(m[2]), target: m[2], line });
@@ -384,6 +394,7 @@ export function parseStory(text) {
       if (s.kind === 'jump') check(s.to, s.target, s.line);
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut') placeOk(s.place, s.text, s.line);
+      if (s.kind === 'radio' && s.place) placeOk(s.place, s.text, s.line);
       if (s.kind === 'at' && s.place) placeOk(s.place, s.text, s.line);
       if (s.kind === 'say' && s.place) placeOk(s.place, s.placeText, s.line);
       if (s.kind === 'pick' && s.which.to) placeOk(s.which.to, s.which.toText, s.line);

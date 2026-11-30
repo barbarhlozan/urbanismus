@@ -13,6 +13,9 @@ game, and the game needs nothing from here.
 `npm run dist` builds for the system it runs on: a `.dmg` on a Mac, an installer (`.exe`) on
 Windows, an AppImage on Linux. `npx electron-builder --dir` makes just the app folder, to try.
 
+- The app's files are named `Dedina`, without the ě: Electron finds its helper apps by that
+  name, and with the ě the Mac app crashed on start. Players still see Dědina (the window, the
+  Dock, the Windows shortcut), and the saves keep their `Dědina` folder.
 - The files are served under `app://dedina/` (`main.js`): Chromium won't load the game's
   modules from `file://`.
 - What goes into the app is the `extraResources` list in `package.json`: the game's own files,
@@ -21,10 +24,13 @@ Windows, an AppImage on Linux. `npx electron-builder --dir` makes just the app f
 - The saves live in the app's own data folder, apart from the browser's: a town played in the
   browser isn't in the app (Otevřít ze souboru brings one over).
 - Links out (the credits) open in the browser.
+- The main menu has **Ukončit hru** here (not in the browser); closing the window ends the
+  game too, on a Mac as well.
 - Not signed, as a basic Unity build isn't: the Mac app has only an ad-hoc signature
   (`mac.identity: "-"`, enough for it to run on Apple silicon), the Windows one none. Players
   see a warning on the first start: on a Mac, the app won't open until it's allowed in System
   Settings › Privacy & Security › Open Anyway; on Windows, SmartScreen's "Windows protected
   your PC" › More info › Run anyway. Signing for real takes an Apple Developer account
   (notarizing) and a Windows signing certificate; electron-builder does the rest.
-- Not done yet: the app's icon.
+- The app's icon is `build/icon.png`, the chalupa as the map draws it, Blue pen on paper;
+  `npm run icons` (in the repo) draws it again with the favicon, when the house changes.

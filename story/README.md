@@ -99,6 +99,8 @@ The wind blows over the meadow.
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |
 | `burn place` | the building burns down |
+| `radio place` / `radio` / `radio off` | a song from a radio in that building, heard near it (`radio`: in a home at random; `off`: quiet again) |
+| `announce` | the song from the village loudspeakers, heard everywhere |
 | `# …` | a comment |
 
 `{name}` in any line is replaced by that number, and `{town}` by the town's
@@ -141,6 +143,26 @@ the player, and goes by itself (a crowd at a fire); `~calm` waits again.
 The player clicks a bubble or the line at the bottom, or presses Enter, to
 go on. Choices are picked with a click, a number, or ↑ ↓ and Enter. The
 town keeps going underneath.
+
+### Voices
+
+Whoever speaks is heard: no words, a murmur of syllables as long as the
+line (a comma a short breath, a full stop a longer one, a question rising
+at its end), stopped when the player goes on. Narration has nobody and is
+silent. Who speaks in which voice is in `story/voices.txt`, for the story
+and the kecy alike, a line a speaker:
+
+```
+Mirek: kid
+Jarka: kid +2
+Wenzlová: old -2
+```
+
+The kinds are `deep`, `old`, `regular`, `woman` and `kid`; a number after
+it is semitones higher (or lower with `-`). Capitals and accents don't
+matter. Anyone not listed speaks a `regular` voice, a little higher or
+lower by their name. The voices themselves are tuned in
+`labs/voice-lab.html` (`VOICES` and `SPEECH` in `src/audio/voice.js`).
 
 ## Buildings
 

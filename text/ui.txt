@@ -106,6 +106,18 @@ credits.rain
   cs: Jarní déšť v lesích severních Čech
   en: Spring rain in the woods of northern Bohemia
 
+credits.bells
+  cs: Zvony kostela v Zádveřicích, poledne a večer
+  en: The church bells of Zádveřice, at noon and in the evening
+
+credits.song
+  cs: Písnička z rádia v domě a z obecního rozhlasu
+  en: A song from a radio in a house, and from the village loudspeakers
+
+credits.voice
+  cs: Hlas, ze kterého mluví postavy
+  en: The voice the characters speak in
+
 credits.pencil
   cs: Tužka na papíře, když se staví
   en: A pencil on paper, when building
@@ -623,6 +635,28 @@ dev.time
 dev.fire
   cs: Oheň
   en: Fire
+
+# the radio menu: the song from a radio in the building whose card was
+# opened last (or a home at random), from the village loudspeakers, quiet
+dev.radio
+  cs: Rádio
+  en: Radio
+
+dev.radio.house
+  cs: Rádio z domu
+  en: Radio from the house
+
+dev.radio.any
+  cs: Rádio z nějakého domu
+  en: Radio from some house
+
+dev.radio.announce
+  cs: Obecní rozhlas
+  en: Village loudspeakers
+
+dev.radio.quiet
+  cs: Ztišit
+  en: Quiet
 
 # the kecy menu beside them: a kec picked puts its dots over the building
 # whose card was opened last (else a house of its own); empty: no kecy
@@ -1162,6 +1196,10 @@ mainmenu.showcase
 mainmenu.settings
   cs: Nastavení
   en: Settings
+
+mainmenu.quit
+  cs: Ukončit hru
+  en: Quit
 
 # the Settings' groups
 mainmenu.sound

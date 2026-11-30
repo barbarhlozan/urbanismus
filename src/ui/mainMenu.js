@@ -13,6 +13,9 @@
 //                        (story/showcase.js), from its beginning
 //   Nastavení            the settings (settingsPanel.js), in the column's
 //                        place – the same panel the Menu opens in the town
+//   Ukončit hru          closes the game; only in the desktop app (served as
+//                        app://, desktop/main.js), a browser tab is closed
+//                        by the browser
 //   Poděkování           who made the sounds
 //
 // ↑ and ↓ go from one word to the next, Enter picks it; Esc goes back
@@ -33,6 +36,9 @@ import { reveal, isShown } from './motion.js';
 import { CONFIG } from '../config.js';
 import { t } from '../core/text.js';
 
+// in the desktop app's own window (desktop/main.js serves the game as app://)
+const DESKTOP = location.protocol === 'app:';
+
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // the pen's underline under the name, as on the cover (index.html .intro-pen)
@@ -46,6 +52,7 @@ const listHTML = (town) => `
   <button data-mm="open">${t('control.import')}</button>
   <button data-mm="showcase">${t('mainmenu.showcase')}</button>
   <button data-mm="settings">${t('mainmenu.settings')}</button>
+  ${DESKTOP ? `<button data-mm="quit">${t('mainmenu.quit')}</button>` : ''}
   <button data-mm="credits" class="mm-quiet">${t('credits')}</button>`;
 
 export class MainMenu {
@@ -74,6 +81,7 @@ export class MainMenu {
       const btn = e.target.closest('button[data-mm]');
       if (!btn) return;
       if (btn.dataset.mm === 'settings') this.openSettings();
+      else if (btn.dataset.mm === 'quit') window.close(); // the app goes with its window (desktop/main.js)
       else this.actions[btn.dataset.mm]?.(btn);
     });
   }

@@ -15,3 +15,6 @@ __pycache__/
 
 # Other clones of the repo
 .delta/
+
+# A song under copyright, kept only on this computer (sounds/README.md): without it the radio is quiet
+sounds/radio-song.mp3

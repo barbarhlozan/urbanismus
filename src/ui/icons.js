@@ -108,9 +108,10 @@ export function structureIcon(def, { seed = ICON_SEED, fresh = false, data = {},
 }
 
 // The same drawing close up in the map's own style (as gallery.html), not
-// the simplified icon line style.
-export function structureDrawing(def, { seed = ICON_SEED } = {}) {
-  const body = paint(def, seed, new Camera({ width: 1, height: 1 }, { tile: 64 }));
+// the simplified icon line style. (`data`, `plain`: as structureIcon's;
+// icons/make.html draws the app's icon and the favicon with it.)
+export function structureDrawing(def, { seed = ICON_SEED, data = {}, plain = 0 } = {}) {
+  const body = paint(def, seed, new Camera({ width: 1, height: 1 }, { tile: 64 }), plain, null, data);
   return fit(`<g class="scene layer-objects lod-0">${body}</g>`, 'drawing', 8);
 }
 

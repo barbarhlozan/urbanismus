@@ -27,6 +27,7 @@ import { Families } from './sim/families.js';
 import { SimClock } from './sim/clock.js';
 import { WeatherSystem, mistRisen } from './sim/weather.js';
 import { Ambience } from './audio/ambience.js';
+import { parseVoices } from './audio/voice.js';
 import { SOUNDS, LICENCES, sourceOf } from './audio/sounds.js';
 import { RainCanvas } from './render/rain.js';
 import { CloudShadows } from './render/cloudShadows.js';
@@ -67,7 +68,7 @@ import { attachInput } from './ui/input.js';
 import { exportCity, pickCity, putPrints, readCity } from './ui/saveFile.js';
 import { createCommands } from './dev/commands.js';
 import { DevConsole } from './dev/console.js';
-import { STRUCTURES, STRUCTURE_TYPES, REVIEWED, kindShown } from '../structures/index.js';
+import { STRUCTURES, STRUCTURE_TYPES, REVIEWED, kindShown, matches } from '../structures/index.js';
 import { keyOf } from './ui/keys.js';
 import { loadText, t, reasonText, language, saveLanguage, needsLanguage, LANGUAGES } from './core/text.js';
 
@@ -358,6 +359,19 @@ const livestock = new LivestockSystem(world, CONFIG);
 const weather = new WeatherSystem(world, CONFIG);
 const rain = new RainCanvas(document.getElementById('rain'));
 const ambience = new Ambience(); // (the weather's sound: the wind and the rain)
+ambience.church = () => { for (const o of world.structures.values()) if (o.type === 'church') return true; return false; };
+// (the radio: a home lived in, at random; where a house is on the screen)
+ambience.home = () => {
+  const homes = [...world.structures.values()].filter((o) => !o.ruin && !o.burning && matches(STRUCTURE_TYPES[o.type], 'residential'));
+  return homes[Math.floor(Math.random() * homes.length)] ?? null;
+};
+ambience.placeOf = (s) => {
+  if (world.structures.get(s.id) !== s || s.ruin) return null;
+  const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
+  const [x, y] = camera.project(cx, cy, world.terrain.heightAt(ax, ay), [cx, cy]);
+  const sx = x * camera.zoom + camera.panX, sy = y * camera.zoom + camera.panY;
+  return { x: sx / innerWidth, d: Math.hypot(sx - innerWidth / 2, sy - innerHeight / 2) / innerHeight, zoom: camera.zoom };
+};
 const cloudShadows = new CloudShadows(world.seed);
 const cloudsAbove = new CloudsAbove(document.getElementById('clouds-above'), cloudShadows); // (zoomed far out, the clouds themselves)
 const paper = new Paper(document.getElementById('paper')); // (the sheet under the drawing, fixed to the ground)
@@ -446,6 +460,17 @@ function glideDay(dt) {
   keepDay();
 }
 story.onWeather = (kind, hold) => weather.set(kind, hold);
+// the voices the story's and the kecy's people speak in (story/voices.txt):
+// heard as each line comes up, stopped when it's gone on from
+dialogue.onSpeak = (who, text, o) => ambience.speak(who, text, o);
+dialogue.onHush = () => ambience.hush();
+fetch(CONFIG.story.voices, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((text) => {
+  const { voices, errors } = parseVoices(text);
+  ambience.voices = voices;
+  for (const e of errors) console.warn(`${CONFIG.story.voices} line ${e.line}: ${e.msg}`);
+}, () => {});
+// (a place that isn't standing: a home at random)
+story.onRadio = (what, house) => (what === 'off' ? ambience.quiet() : what === 'announce' ? ambience.announce() : ambience.playRadio(house ?? undefined));
 if (world.story.day) {
   DAY.shift = world.story.day.shift;
   if (world.story.day.held != null) holdAt(world.story.day.held);
@@ -466,7 +491,7 @@ story.begins = () => { if (tools.active && tools.active.id !== tools.defaultId &
 // again (CONFIG.camera.talk)
 let talkAt = CONFIG.camera.talk.screenAt; // (where the house was put: stepped back from there)
 const lookAtTalk = async (s) => {
-  const { zoom, closer, lean, clear, near } = CONFIG.camera.talk;
+  const { zoom, closer, lean, near } = CONFIG.camera.talk;
   let { screenAt } = CONFIG.camera.talk;
   const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s), z = world.terrain.heightAt(ax, ay);
   // a house already near the spot (within `near` of it, an oval) stays where
@@ -477,9 +502,9 @@ const lookAtTalk = async (s) => {
   const d = [(hx * camera.zoom + camera.panX) / innerWidth - screenAt[0], (hy * camera.zoom + camera.panY) / innerHeight - screenAt[1]];
   const r = Math.hypot(d[0] / near[0], d[1] / near[1]), k = r > 1 ? 1 / r : 1;
   screenAt = [screenAt[0] + d[0] * k, screenAt[1] + d[1] * k];
-  // the Build menu open at the bottom: the house above it, not under it
-  const menu = uiRoot.querySelector('.build-menu')?.getBoundingClientRect();
-  if (menu?.height && menu.top < innerHeight * screenAt[1] + clear) screenAt = [screenAt[0], Math.max(0.35, (menu.top - clear) / innerHeight)];
+  // the Build menu folds away, so it doesn't cover the house (it opens
+  // again on its button, as ever)
+  if (!hud.buildMenu.folded) hud.buildMenu.fold(true, false);
   talkAt = screenAt;
   await camera.flyTo([cx, cy, z], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
 };
@@ -720,7 +745,7 @@ function showCredits(from = null) {
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const sounds = Object.values(SOUNDS).map((s) => ({
-    block: `<span class="credit"><b>${esc(t(s.what))}</b><span>${link(sourceOf(s), s.title)}, ${esc(s.author)}, ${link(LICENCES[s.licence], s.licence)}</span></span>`,
+    block: `<span class="credit"><b>${esc(t(s.what))}</b><span>${sourceOf(s) ? link(sourceOf(s), s.title) : esc(s.title)}, ${esc(s.author)}${s.licence ? `, ${link(LICENCES[s.licence], s.licence)}` : ''}</span></span>`,
   }));
   popup.show(from ? at.right + 16 : at.left, at.top, t('credits'), [{ section: t('credits.sounds') }, ...sounds]);
 }
@@ -1244,7 +1269,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // With ?dev, handy for debugging from the console: cmd.help() (src/dev/commands.js).
-if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, unlocks: UNLOCKS, menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole?.toggle(false); return ok; } });
+if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole?.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab (dev/console.js)
 const devConsole = dev ? new DevConsole(uiRoot, window.cmd) : null;
 // TEMPORARY: the time and the fires from two drawings beside the chronicle

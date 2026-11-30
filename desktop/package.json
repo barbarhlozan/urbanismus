@@ -1,6 +1,6 @@
 {
   "name": "dedina-desktop",
-  "productName": "Dědina",
+  "productName": "Dedina",
   "version": "0.2.0",
   "private": true,
   "description": "Dědina as a desktop app (Electron): the game's own files, wrapped.",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "cz.dedina.app",
-    "productName": "Dědina",
+    "productName": "Dedina",
     "files": [
       "main.js",
       "package.json"
@@ -47,7 +47,10 @@
     "mac": {
       "category": "public.app-category.simulation-games",
       "target": "dmg",
-      "identity": "-"
+      "identity": "-",
+      "extendInfo": {
+        "CFBundleDisplayName": "Dědina"
+      }
     },
     "win": {
       "target": "nsis"
@@ -56,6 +59,9 @@
       "target": "AppImage",
       "category": "Game",
       "executableName": "dedina"
+    },
+    "nsis": {
+      "shortcutName": "Dědina"
     }
   }
 }

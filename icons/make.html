@@ -21,12 +21,17 @@
     import { applyTheme } from '../src/theme.js';
     import { STRUCTURE_TYPES } from '../structures/index.js';
     import { drawTree } from '../features/trees.js';
-    import { structureIcon } from '../src/ui/icons.js';
+    import { structureIcon, structureDrawing } from '../src/ui/icons.js';
 
     applyTheme(new URLSearchParams(location.search).get('scheme') ?? 0);
 
     const building = (id, kind = null, opts = {}) => structureIcon(STRUCTURE_TYPES[id], { data: kind ? { kind } : {}, ...opts });
     const tree = (id, kind, size) => structureIcon({ id, draw: (g) => drawTree(g, 0, 0, kind, size) });
+    // as the map draws it – the roof hatched, the walls shaded – rather than
+    // the menu's doodle; `pen`: the pens' weight (the map's own, close up,
+    // is about 0.3), heavier the smaller it's to be seen
+    const drawn = (id, kind, pen, plain = 0) => structureDrawing(STRUCTURE_TYPES[id], { data: { kind }, plain })
+      .replace('<svg ', `<svg style="--stroke:${pen}" `);
 
     // name -> the tile's <svg> markup
     const ICONS = {
@@ -40,11 +45,15 @@
       'church': building('church'),
       'tree-spruce': tree('tree-spruce', 'spruce', 0.56),
       'tree-leafy': tree('tree-leafy', 'spreading', 0.5),
-      // the browser tab's (linked from index.html): the street house as
-      // plainly as the menu draws anything, so at 16 px the hatching and
-      // the facade's fine lines don't blur into a blob
-      'favicon': building('house', 'street', { plain: 2 }),
+      // the browser tab's (linked from index.html): the chalupa as the map
+      // draws it, but as plainly as the map does far out and in a heavy pen,
+      // so at 16 px the hatching doesn't blur into a blob
+      'favicon': drawn('house', 'street', 0.9, 1),
     };
+    // the desktop app's (make.js sets it on a sheet of paper, desktop/build/icon.png):
+    // the chalupa as the map draws it close up, its pen a little heavier to
+    // be seen in the Dock
+    const APP = drawn('house', 'street', 0.5);
 
     const SHAPES = new Set(['path', 'polygon', 'polyline', 'circle', 'ellipse', 'rect', 'line']);
     const PX = (v) => parseFloat(v) || 0;
@@ -112,6 +121,8 @@
     }
 
     window.icons = Object.fromEntries(Object.entries(ICONS).map(([name, markup]) => [name, bake(markup, name === 'favicon')]));
+    window.appIcon = bake(APP, true);
+    window.paper = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ebe7dd';
     // to look at
     document.getElementById('out').innerHTML = Object.entries(window.icons)
       .map(([name, svg]) => `<figure style="display:inline-block;margin:8px;width:140px;text-align:center">${svg}<figcaption>${name}</figcaption></figure>`).join('');

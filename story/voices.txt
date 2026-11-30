@@ -1,0 +1,22 @@
+# Who speaks in which voice (src/audio/voice.js), for the story and the kecy alike.
+# A line a speaker: "Name: kind", or "Name: kind +2" for that many semitones
+# higher (−2 lower). Kinds: deep, old, regular, woman, kid. Capitals and
+# accents don't matter (MIREK is Mirek). Anyone not here speaks a regular voice,
+# a little higher or lower by their name.
+
+Mirek: kid
+Jarka: kid
+Marie: old
+Babička: old
+Wenzlová: old
+Farář: regular -1
+Kubíček: regular -1
+Hospodský: deep
+Bartoš: deep
+Hudák: deep -1
+Lukáč: regular
+Pavel: regular
+František: regular +1
+Lukáčová: woman
+Jiřina: woman
+Anička: woman +1

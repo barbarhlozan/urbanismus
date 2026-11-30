@@ -16,7 +16,7 @@ which drifts slowly behind it – the saved town (nothing is built and nothing b
 up; its people go about as ever), or on a first visit a little village with a church put up for
 the picture (never saved). **Pokračovat** goes back into the saved town (its name written under
 it), **Nová hra** opens the New map dialog, **Otevřít ze souboru** opens a town from a file,
-**Ukázka** starts the showcase (below), **Nastavení** opens the Settings in the column's place, and **Poděkování** the credits. **↑ ↓**
+**Ukázka** starts the showcase (below), **Nastavení** opens the Settings in the column's place, **Ukončit hru** (only in the desktop app) closes the game, and **Poděkování** the credits. **↑ ↓**
 go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡), or
 **Esc** with nothing left to put away, goes back to it. A new map, a town opened from a file and
 another language picked in the town go straight into the town; another language picked in the
@@ -33,7 +33,7 @@ what was typed before. A player without it meets none of them.
 
 **Settings** (`src/ui/settingsPanel.js`) is one panel, in the main menu or under the Menu's
 Nastavení in the town: the sound's three levels (all of it – down to nothing, the sound off –
-the nature, the pencil and buttons; pen-drawn sliders, as in New map), the language, the colour
+the nature (the bells and the radio with it), the pencil, buttons and voices; pen-drawn sliders, as in New map), the language, the colour
 schemes, the drawing (Ostrá, Vyvážená, Rychlá: on a sharp screen the map drawn at 2, 1.5 or 1
 device px per px – softer, but less for a weak GPU to fill; kept per computer) and full screen.
 
@@ -126,6 +126,15 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
 - More live in the trees – the forests', the town's and those in gardens and yards: a few together in a crown, unseen, then
   off together in a short hop to a tree near by – the more trees, the more birds (`birds.trees`;
   `cmd.spawn('treeBirds')` sends them all off now).
+- While a church stands, its bells ring at noon and at six in the evening, a minute and a half
+  of the peal (`src/audio/bells.js`, under the nature's level; `cmd.bells()` rings them now).
+- Now and then a song plays from a radio in a house – heard only near it, from its side of
+  the screen – or, rarely, from the village loudspeakers, everywhere with their echo
+  (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the
+  story's `radio` and `announce`).
+- Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own
+  kind of voice (deep, old, regular, woman, kid: `story/voices.txt`, `src/audio/voice.js`;
+  tuned in `labs/voice-lab.html`), under the pencil and buttons' level.
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
   dead end and leave the map. See `buses` in `src/config.js`.
 - Cars slow down on crowded roads (`traffic` in `src/config.js`). Pedestrians and cyclists
@@ -261,7 +270,7 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `tests/` – see Tests above
 - `docs/` – design notes and plans (the pen sketch, WebGL, weather, reviews)
 - `labs/` – dev pages that each try out one part of the drawing live, with knobs (the pencil,
-  houses, people in photos, the street lamps)
+  houses, people in photos, the street lamps, the speakers' voices)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
 - `desktop/` – the game as a desktop app (Electron), see its README
 
