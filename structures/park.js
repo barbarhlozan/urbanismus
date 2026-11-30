@@ -844,8 +844,8 @@ export const lavicka = {
 
 // Studna: the well where the cottages round it draw their water, people
 // stopping by it a moment. A rumpál, a concrete ring with a pump on it, or
-// a pump over the shaft with a trough – stepped with Space, on a trodden
-// patch. A small thing (def.small), not a park: it goes right by a house
+// a pump over the shaft with a trough – stepped with Space, standing on
+// the bare ground. A small thing (def.small), not a park: it goes right by a house
 // or a road; the linden and the bench round it are the player's to add.
 export const well = {
   id: 'well',
@@ -864,7 +864,6 @@ export const well = {
   kinds: ['rumpal', 'ring-pump', 'slab-pump'],
   draw(g, s) {
     const kind = kindOf(g, s, this.kinds);
-    g.groundCircle(0, 0, 0.1, { dash: '1 2', lod: 1 });
     if (kind === 'rumpal') rumpal(g, 0, 0);
     else if (kind === 'ring-pump') ringPump(g, 0, 0);
     else slabPump(g, 0, 0);
