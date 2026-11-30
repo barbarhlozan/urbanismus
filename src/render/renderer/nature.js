@@ -4,7 +4,7 @@
 import { MIST, mistLevel, mistSurface, mistSVG, coverSVG, mistIn, mistOut } from '../mist.js';
 import { drawEnabled } from '../draw.js';
 import { SVGNS, VIEW_SETTLE, r2, detailRank, TREE_SWAY, TREE_BOIL } from './shared.js';
-import { wobbled } from '../agentCanvas.js';
+import { wobbled, eachPoint as movePoints } from '../agentCanvas.js';
 
 export class NatureDrawing {
   // Hide the objects (and their ground drawing) that lie outside the drawn
@@ -38,9 +38,13 @@ export class NatureDrawing {
     const on = B.sway && strength > 0 && close, boil = B.on && close;
     const leanDue = on ? !(time >= this.swayTime && time - this.swayTime < 1 / S.fps) : !this.swayIdle;
     const step = boil ? Math.floor((performance.now() / 1000) * B.rate) : -1;
-    const amp = Math.round((B.calm + (B.amp - B.calm) * Math.min(1, strength / B.gust)) / B.snap) * B.snap;
-    const boilDue = step !== this.boilStep || amp !== this.boilAmp;
+    const wind = Math.min(1.5, strength / B.gust);
+    const amp = Math.round((B.calm + (B.amp - B.calm) * Math.min(1, wind)) / B.snap) * B.snap;
+    // (bent in steps too, each its own hands drawn)
+    const bend = Math.round((B.bend * wind) / B.snap) * B.snap;
+    const boilDue = step !== this.boilStep || amp !== this.boilAmp || bend !== this.boilBend;
     this.boilAmp = amp;
+    this.boilBend = bend;
     if (!leanDue && !boilDue) return;
     if (leanDue) this.swayTime = time;
     this.boilStep = step;
@@ -52,7 +56,10 @@ export class NatureDrawing {
     }
     const share = Math.min(1, S.most / Math.max(1, units.length));
     for (const u of units) {
-      if (boilDue) this.boilUnit(u, amp, boil && amp > 0 && u.h < Math.min(share, B.share) ? (step + Math.floor(u.h * 997)) % B.hands : -1);
+      if (boilDue) {
+        const on = boil && amp > 0 && u.h < Math.min(share, B.share);
+        this.boilUnit(u, amp, bend, on ? (step + Math.floor(u.h * 997)) % B.hands : -1, on && bend ? this.gustAt(u.foot, step / B.rate) : 0);
+      }
       if (!leanDue) continue;
       let k = 0;
       if (on && u.h < share) {
@@ -69,16 +76,39 @@ export class NatureDrawing {
     if (leanDue) this.swayIdle = !on;
   }
 
-  // A tree's lines in hand `hand` (-1: as drawn), moved by up to `amp`;
-  // each hand made once for each amp and wave.
-  boilUnit(u, amp, hand) {
-    const B = TREE_BOIL, key = `${amp}|${B.wave}`;
-    if (hand === u.hand && (hand < 0 || key === u.handsKey)) return;
-    u.hand = hand;
+  // How much of a gust is over a tree at `foot` at `t` seconds, in steps
+  // 0…TREE_BOIL.levels: waves running across the screen the way the wind
+  // blows (to the left, as the smoke), uneven so they come in bursts.
+  gustAt(foot, t) {
+    const B = TREE_BOIL;
+    const a = ((foot[0] + foot[1] * 0.4 + B.speed * t) / B.stretch) * Math.PI * 2;
+    const g = (Math.sin(a) + 0.6 * Math.sin(a * 0.43 + 1.9) + 0.4) / 2;
+    return Math.round(Math.min(1, Math.max(0, g)) * B.levels);
+  }
+
+  // A tree's lines in hand `hand` (-1: as drawn), moved by up to `amp` and
+  // bent over by `gust` levels of `bend`; each made once for each amp,
+  // bend and wave.
+  boilUnit(u, amp, bend, hand, gust) {
+    const B = TREE_BOIL, key = `${amp}|${bend}|${B.wave}|${B.levels}`;
+    const which = hand < 0 ? -1 : hand * (B.levels + 1) + gust;
+    if (which === u.hand && (which < 0 || key === u.handsKey)) return;
+    u.hand = which;
     // (its crown: the trunk stands still)
-    u.paths ??= [...u.el.querySelectorAll('path:not(.trunk)')].map((el) => ({ el, d: el.getAttribute('d') }));
+    if (!u.paths) {
+      u.paths = [...u.el.querySelectorAll('path:not(.trunk)')].map((el) => ({ el, d: el.getAttribute('d') }));
+      // (how tall: the top bends furthest, the foot not at all)
+      let top = u.foot[1];
+      for (const p of u.paths) movePoints(p.d, (x, y) => [x, (top = Math.min(top, y))]);
+      u.tall = Math.max(1, u.foot[1] - top);
+    }
     if (u.handsKey !== key) [u.hands, u.handsKey] = [[], key];
-    const ds = hand < 0 ? null : (u.hands[hand] ??= u.paths.map((p) => wobbled(p.d, hand, amp, B.wave)));
+    const lean = (bend * gust) / B.levels;
+    const bent = (d) => (lean ? movePoints(d, (x, y) => {
+      const k = Math.max(0, (u.foot[1] - y) / u.tall);
+      return [x - lean * k * k, y + lean * 0.15 * k * k];
+    }) : d);
+    const ds = which < 0 ? null : (u.hands[which] ??= u.paths.map((p) => bent(wobbled(p.d, hand, amp, B.wave))));
     u.paths.forEach((p, i) => p.el.setAttribute('d', ds ? ds[i] : p.d));
   }
 

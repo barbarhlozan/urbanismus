@@ -92,7 +92,7 @@ export function wobbled(d, hand, amp, wave) {
 }
 
 // A path with each of its points through `fn` (an arc's radii left alone).
-function eachPoint(d, fn) {
+export function eachPoint(d, fn) {
   const r = (n) => Math.round(n * 100) / 100;
   return d.replace(/([MLCQA])([^MLCQAZz]*)/g, (all, cmd, args) => {
     const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);

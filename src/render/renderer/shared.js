@@ -64,13 +64,16 @@ export const TREE_SWAY = { most: 60, minZoom: 1.2, fps: 12 };
 
 // Trees boiling as the movers do (Renderer.swayTrees, within TREE_SWAY's
 // budget): `share` of them, their crowns (not the trunk); `rate` times a
-// second each of those is drawn anew in the next of
-// `hands`, every point moved along waves `wave` px long (agentCanvas.js
-// wobbled): by up to `calm` scene px with no wind, more as it blows, `amp`
-// in a wind of `gust` (config.weather.wind) and more – in steps of `snap`,
-// each its own hands drawn. `sway`: lean in the wind as well. Tried out
-// live with cmd.trees({ … }) and cmd.wind(…).
-export const TREE_BOIL = { on: true, sway: false, share: 0.4, rate: 4, hands: 4, calm: 0.1, amp: 0.4, gust: 0.14, snap: 0.05, wave: 14 };
+// second each of those is drawn anew in the next of `hands`, every point
+// moved along waves `wave` px long (agentCanvas.js wobbled): by up to `calm`
+// scene px with no wind, more as it blows, `amp` in a wind of `gust`
+// (config.weather.wind) and more – in steps of `snap`, each its own hands
+// drawn. In the wind gusts go over the trees too, waves `stretch` px apart
+// running `speed` px a second across the screen: where one is, the crowns
+// bend over by up to `bend` px at the top (at a wind of `gust`), in
+// `levels` steps. `sway`: lean in the wind as well. Tried out live with
+// cmd.trees({ … }) and cmd.wind(…).
+export const TREE_BOIL = { on: true, sway: false, share: 1, rate: 4, hands: 4, calm: 0.05, amp: 0.25, gust: 0.14, snap: 0.05, wave: 14, bend: 1.2, levels: 3, stretch: 260, speed: 60 };
 
 // Half-size of a building's ground area around each of its dots.
 export const STRUCTURE_PAD = 0.45;
