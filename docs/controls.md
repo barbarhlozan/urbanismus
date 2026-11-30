@@ -34,14 +34,16 @@ The Build menu offers what the story of Dědina needs and nothing more: the hous
 houses, the výměnek (a farmer's little cottage to retire to, as Wenzlová's above the
 church: a room and a kitchen, gable or eaves to the street, a fenced yard), the pub, the penzion, the statek
 (a farmer's courtyard on four dots: the farmhouse at the street, the stables behind it, the barn
-across the back, apart from them or down the far side, a wall or a plank fence with the vrata) and the stodola standing on its own on two, the JZD (the long kravín, silage towers, a machine
+across the back, apart from them or down the far side, a wall or a plank fence with the vrata), the velký statek on six (four-sided: the long house
+with its eaves to the street, the gateway, a granary on some, the long barn across the back) and
+the stodola standing on its own on two, the JZD (the long kravín, silage towers, a machine
 shed, the office by the road), the chapel and the church, the bus stop, the roads and footpaths, the fields,
 meadow, fence and churchyard wall, trees, benches, the pitch, the village pond, the well and the saint or kašna on the náves. No train comes
 to Dědina, and the summer cinema, playground, flower beds and forest park belong to a town:
 `story/unlocks.txt` locks them, and a sandbox can unlock them again.
 
 Shortcuts come in two steps that follow the Build menu: the **number row** opens a group
-(**1** Stavby, **2** Hospodářství – the statek, the stodola, the JZD –, **3** Víra – the chapel,
+(**1** Stavby, **2** Hospodářství – the statek and velký statek, the stodola, the JZD –, **3** Víra – the chapel,
 the wayside cross, the church –, **4** Cesty, **5** Pole a pastviny, **6** Parky a náměstí – the
 numbers are on the tabs), and the **letter rows** pick a tool in the
 group that's open, its tiles in reading order (**Q W E R T Y U I O**, then **A S D F G H J

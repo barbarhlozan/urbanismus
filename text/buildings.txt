@@ -361,6 +361,14 @@ statek.blurb
   cs: Selský dvůr se stájemi a stodolou
   en: A farmer's courtyard with stables and a barn
 
+statek-large.name
+  cs: Velký statek
+  en: Large farmstead
+
+statek-large.blurb
+  cs: Čtyřstranný dvůr s bránou a sýpkou
+  en: A four-sided courtyard with a gateway and a granary
+
 stodola
   cs: Stodola
   en: Barn

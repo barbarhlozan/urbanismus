@@ -118,15 +118,17 @@ function chalupa(g) {
 
 // A long house with its eaves to the street (okapem do ulice), as in the
 // Haná and the Moravian lowlands: half-hipped, one storey, a row of windows
-// and the entrance in a gabled porch (žudro) on the street front.
-function longHouse(g) {
-  const w = g.range(0.5, 0.58), d = g.range(0.28, 0.32), h = 0.17, r = g.range(0.18, 0.22);
-  const x0 = -w / 2, y = -d / 2;
-  g.body = { x0, y0: y, x1: -x0, y1: d / 2 };
+// and the entrance in a gabled porch (žudro) on the street front. The big
+// statek (structures/farm.js) has a longer one at its street front: (cx,
+// front) its front's middle, `wide` its length, three windows each side.
+export function longHouse(g, cx = 0, front = null, wide = null) {
+  const w = wide ?? g.range(0.5, 0.58), d = g.range(0.28, 0.32), h = 0.17, r = g.range(0.18, 0.22);
+  const x0 = cx - w / 2, x1 = cx + w / 2, y = front ?? -d / 2;
+  g.body = { x0, y0: y, x1, y1: y + d };
   g.roofed(x0, y, 0, w, d, h, { h: r, hip: 0.06 }); // half-hipped
   g.windows(x0, y, w, d, 0, h, h, 0.11, { h: 0.4, skip: ['front'] });
-  // the porch, off the middle, and two windows each side of it
-  const xp = g.pick([-1, 1]) * g.range(0.04, 0.08), pw = 0.1, pd = 0.07, ph = 0.13;
+  // the porch, off the middle, and windows each side of it
+  const xp = cx + g.pick([-1, 1]) * g.range(0.04, 0.08), pw = 0.1, pd = 0.07, ph = 0.13;
   g.roofed(xp - pw / 2, y - pd, 0, pw, pd, ph, { h: 0.06, ridge: 'y' });
   const arch = [];
   for (let i = 0; i <= 6; i++) {
@@ -134,11 +136,13 @@ function longHouse(g) {
     arch.push([xp + Math.cos(t) * 0.03, y - pd, 0.075 + Math.sin(t) * 0.022]);
   }
   g.line([[xp - 0.03, y - pd, 0], ...arch, [xp + 0.03, y - pd, 0]], { facing: FRONT });
-  for (const k of [-1, 1]) for (const f of [0.35, 0.75]) {
-    const cx = xp + k * (pw / 2 + (w / 2 - pw / 2) * f) * (k * xp > 0 ? 0.85 : 1);
-    if (cx > x0 + 0.05 && cx < -x0 - 0.05) frontWindow(g, cx, y, h * 0.35, 0.04, 0.065);
+  const fs = wide ? [0.25, 0.55, 0.85] : [0.35, 0.75];
+  for (const k of [-1, 1]) for (const f of fs) {
+    const off = xp - cx, wx = xp + k * (pw / 2 + (w / 2 - pw / 2) * f) * (k * off > 0 ? 0.85 : 1);
+    if (wx > x0 + 0.05 && wx < x1 - 0.05) frontWindow(g, wx, y, h * 0.35, 0.04, 0.065);
   }
-  chimney(g, g.range(-0.1, 0.1), 0.02, h + r * 0.5, r * 0.65);
+  chimney(g, cx + g.range(-0.1, 0.1), y + d / 2 + 0.02, h + r * 0.5, r * 0.65);
+  if (wide) chimney(g, cx + g.pick([-1, 1]) * w * 0.32, y + d / 2 + 0.02, h + r * 0.5, r * 0.65);
 }
 
 // Village houses (stavení): a chalupa with its gable to the street, a

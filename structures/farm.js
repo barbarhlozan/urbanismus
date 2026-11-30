@@ -9,7 +9,7 @@
 import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile, fence, chimney } from './kit.js';
 import { LOOK } from '../src/render/painter.js';
 import { steps, wallX, wallY, gate } from './courts.js';
-import { farmstead as farmhouseOfHouse, barn } from './residential.js';
+import { farmstead as farmhouseOfHouse, longHouse as farmLongHouse, barn } from './residential.js';
 
 const FRONT = [0, -1, 0];
 
@@ -283,6 +283,79 @@ export const statek = {
   yards: [],
   draw(g) {
     statekYard(g);
+  },
+};
+
+// A velký statek (3×2): a four-sided courtyard farm, as the big farms of
+// Central Bohemia and the Haná stood. At the street the long farmhouse
+// with its eaves to it, half-hipped, its porch (žudro), and beside it the
+// gateway (brána) – a wall raised over the arch of the vrata, the branka
+// beside them; at the far corner, on some, the two-storey granary
+// (sýpka) with its gable to the street. The stables down the one side,
+// the side range down the other, the long barn across the whole back with
+// two pairs of doors; a big tree in the yard. Its copies differ a little,
+// as the statek's do: the roofs' paint, the barn half-hipped, the
+// granary or a wall in its place, the gateway further along.
+// Local x from about -0.4 to 2.4, y -0.4 to 1.4, front -y.
+function bigStatekYard(g) {
+  const paint = g.paint, F = -0.25, W = -0.27, xr = 2.32, by = 0.9, B = 1.3;
+  // the farmhouse, its eaves to the street
+  const hw = g.range(0.95, 1.05), hcx = -0.29 + hw / 2;
+  on(g, -0.29, F - 0.07, -0.29 + hw, F + 0.32);
+  farmLongHouse(g, hcx, F, hw);
+  const house = g.body;
+  // the stables down the left, from the house to the barn
+  g.paint = g.chance(0.6) ? paint : g.int(0, 11);
+  const sx0 = house.x0 + 0.01, sx1 = sx0 + 0.28, sh = g.range(0.12, 0.14);
+  on(g, sx0, house.y1, sx1, by - 0.03);
+  g.roofed(sx0, house.y1, 0, sx1 - sx0, by - 0.03 - house.y1, sh, { h: g.range(0.14, 0.17), ridge: 'y' });
+  g.windows(sx0, house.y1, sx1 - sx0, by - 0.03 - house.y1, 0, sh, sh, 0.11, { skip: ['front', 'back', 'left'], w: 0.3, h: 0.32 });
+  // the granary at the far corner, or the side range runs to the street
+  const granary = g.chance(0.6), rx0 = xr - 0.3;
+  let ry0 = W;
+  if (granary) {
+    g.paint = g.int(0, 11);
+    const gy1 = W + 0.4, gh = 0.27;
+    on(g, rx0 - 0.04, W, xr, gy1);
+    g.roofed(rx0 - 0.04, W, 0, xr - rx0 + 0.04, gy1 - W, gh, { h: g.range(0.2, 0.24), ridge: 'y' });
+    g.windows(rx0 - 0.04, W, xr - rx0 + 0.04, gy1 - W, 0, gh, gh / 2, 0.1, { w: 0.28, h: 0.3 });
+    door(g, (rx0 - 0.04 + xr) / 2, W, 0.05, 0.1);
+    ry0 = gy1;
+  }
+  // the side range down the right, small windows to the yard
+  g.paint = g.chance(0.5) ? paint : g.int(0, 11);
+  const rh = g.range(0.12, 0.14);
+  on(g, rx0, ry0, xr, by - 0.03);
+  g.roofed(rx0, ry0, 0, xr - rx0, by - 0.03 - ry0, rh, { h: g.range(0.13, 0.16), ridge: 'y' });
+  g.windows(rx0, ry0, xr - rx0, by - 0.03 - ry0, 0, rh, rh, 0.11, { skip: ['front', 'back', 'right'], w: 0.3, h: 0.32 });
+  // the barn across the whole back, two pairs of doors to the yard
+  g.paint = g.int(0, 11);
+  on(g, house.x0 - 0.02, by, xr, B);
+  barn(g, house.x0 - 0.02, xr, by, B - by, g.range(0.16, 0.18), g.range(0.21, 0.24),
+    [g.range(0.5, 0.7), g.range(1.4, 1.6)], g.chance(0.4) ? { hip: 0.08 } : {});
+  g.paint = paint;
+  // the gateway beside the house, the wall on to the far side
+  const ga = house.x1 + g.range(0, 0.2), gb = ga + 0.5, end = granary ? rx0 - 0.04 : rx0;
+  if (ga - house.x1 > 0.01) wallX(g, house.x1, ga, W + 0.02);
+  gateway(g, ga, gb, W, 0.21);
+  wallX(g, gb, end, W + 0.02);
+  // the yard's tree, a woodpile by the stables
+  const tx = (sx1 + rx0) / 2 + g.range(-0.15, 0.15), ty = (house.y1 + by) / 2 + g.range(-0.05, 0.05);
+  on(g, tx, ty);
+  tree(g, tx, ty, 1.2, 'spreading');
+  on(g, sx1 + 0.05, by - 0.2);
+  woodpile(g, sx1 + 0.05, by - 0.2, false);
+}
+
+export const statekLarge = {
+  ...statek,
+  id: 'statek-large',
+  size: 'Large',
+  footprint: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
+  stats: { jobs: 8 },
+  agents: 2,
+  draw(g) {
+    bigStatekYard(g);
   },
 };
 
