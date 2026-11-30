@@ -62,6 +62,13 @@ export function detailRank(key) {
 // (on twos, as drawn animation: each step repaints the objects whole).
 export const TREE_SWAY = { most: 60, minZoom: 1.2, fps: 12 };
 
+// Trees boiling as the movers do (Renderer.swayTrees, within TREE_SWAY's
+// budget): `rate` times a second each of them is drawn anew in the next of
+// `hands`, every point moved by up to `amp` scene px along waves `wave`
+// px long (agentCanvas.js wobbled). `sway`: lean in the wind as well. Tried
+// out live with cmd.trees({ … }).
+export const TREE_BOIL = { on: true, sway: true, rate: 6, hands: 4, amp: 0.6, wave: 14 };
+
 // Half-size of a building's ground area around each of its dots.
 export const STRUCTURE_PAD = 0.45;
 
