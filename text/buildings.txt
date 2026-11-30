@@ -86,8 +86,8 @@ stop.blurb
   en: A platform and a waiting room
 
 bus_stop
-  cs: Zastávka ČSAD
-  en: ČSAD bus stop
+  cs: Zastávka
+  en: Bus stop
 
 bus_stop.blurb
   cs: Přístřešek u silnice

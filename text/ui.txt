@@ -1065,8 +1065,8 @@ ledger.kind.bus-station
   en: bus station | {n:w} bus stations
 
 ledger.kind.bus-stop
-  cs: zastávka ČSAD | {n:f} zastávky ČSAD | {n:f} zastávek ČSAD
-  en: ČSAD bus stop | {n:w} ČSAD bus stops
+  cs: zastávka | {n:f} zastávky | {n:f} zastávek
+  en: bus stop | {n:w} bus stops
 
 ledger.kind.benzina
   cs: benzinová pumpa | {n:f} benzinové pumpy | {n:f} benzinových pump
