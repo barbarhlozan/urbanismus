@@ -79,6 +79,6 @@ test('someone coming near sends them running back', () => {
 
 test('every kind draws in every pose', () => {
   for (const kind of Object.keys(DEER_KINDS)) {
-    for (const pose of ['stand', 'step', 'graze']) assert.match(deerSVG(kind, pose, 3), /fig-body/);
+    for (const pose of ['stand', 'step', 'graze']) assert.match(deerSVG(kind, pose, 3), /fig-fill.*fig-side/);
   }
 });

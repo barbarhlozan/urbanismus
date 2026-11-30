@@ -1,8 +1,8 @@
-// Deer close up: toy pen figures after the deer sketch sheet (deer.html,
-// style C), drawn freehand in the walkers' hand (people.js smooth,
-// lumpyRound) – a lumpy rounded body on four thin legs, the hind ones
-// bent at the hock, a rough round head floating in front of the shoulders
-// (open or inked in, no neck, as the sheep's), two ears, and a bob of a tail. A stag has one antler
+// Deer close up: sketched as the walkers are (beast.js quadruped) – a
+// body of open lines, paper inside, on four long thin legs, the hind ones
+// bent at the hock, a dark hoof under each; a rough round head inked in,
+// floating in front of the shoulders (no neck, as the sheep's), two ears,
+// and a bob of a tail. A stag has one antler
 // beam with two tines, a roe buck a spike with one tine; fawns are smaller
 // and leggier. Seen from the side, facing right; the renderer mirrors them
 // to face the way they go, like the walkers (people.js).
@@ -14,6 +14,7 @@
 
 import { mulberry32 } from '../core/random.js';
 import { PEOPLE, smooth, lumpyRound } from './people.js';
+import { hand, quadruped } from './beast.js';
 
 export const DEER = {
   bodies: 8,     // small variations per kind (size, head inked or open, wobble)
@@ -32,8 +33,6 @@ export const DEER_KINDS = {
 };
 
 const r2 = (n) => Math.round(n * 100) / 100;
-// legs drawn steadier than the body: thin strokes show every wobble
-const LEG_WOBBLE = 0.3;
 const turn = (o, a) => ([x, y]) => {
   const dx = x - o[0], dy = y - o[1], c = Math.cos(a), s = Math.sin(a);
   return [o[0] + dx * c - dy * s, o[1] + dx * s + dy * c];
@@ -80,22 +79,10 @@ function deerParts(kind, pose, variant) {
   };
   const parts = [];
 
-  // four legs: the near and far one of each pair, apart when stepping
-  const spread = pose === 'step' ? 0.09 : 0;
-  let legs = '';
-  for (const [x, foot] of [[rear + 0.1, spread], [rear + 0.2, -spread], [chest - 0.22, -spread], [chest - 0.12, spread]]) {
-    const pts = x < 0
-      ? [[x, bot + 0.02], [x - 0.07 + foot / 2, bot * 0.45], [x - 0.02 + foot, 0]]  // hind: bent at the hock
-      : [[x, bot + 0.02], [x + 0.01 + foot / 2, bot * 0.5], [x + foot, 0]];
-    legs += smooth(sp(pts, LEG_WOBBLE), false);
-  }
-  parts.push(['fig-line', legs]);
-  // the body round from the rump: the back dipping to the withers, the
-  // chest, a belly
-  parts.push(['fig-body', smooth(sp([
-    [rear + 0.02, top + 0.08], [rear + 0.25, top], [chest - 0.25, top + 0.01], [chest - 0.06, top + 0.02],
-    [chest + 0.01, (top + bot) / 2], [chest - 0.1, bot + 0.04], [(rear + chest) / 2, bot + 0.03], [rear + 0.06, bot + 0.01], [rear - 0.03, (top + bot) / 2],
-  ]), true)]);
+  // the body and legs sketched as the walkers are (beast.js): long thin
+  // legs, the hind ones bent at the hock, the back dipping to the withers
+  parts.push(...quadruped(hand(rnd, s), { rear, chest, top, bot, hind: rear + 0.18, fore: chest - 0.14, leg: fawn ? 0.05 : 0.06,
+    hock: 0.07, far: 0.1, spread: pose === 'step' ? 0.09 : 0, rump: 0.02, withers: -0.01 }));
   // no neck: the head floats in front of the shoulders, as the sheep's,
   // brought in towards them from where a neck would hold it (less when
   // grazing, so the muzzle stays down by the grass)
@@ -104,7 +91,7 @@ function deerParts(kind, pose, variant) {
   const by = ([x, y]) => [x + moved[0] - head[0], y + moved[1] - head[1]];
   const hc = S(moved);
   parts.push(['fig-line', [...ears, ...antlers].map((l) => stroke(l.map(by))).join('')]);
-  parts.push([rnd() < 0.5 ? 'fig-ink' : 'fig-body', lumpyRound(rnd, hc[0], hc[1], 0.14 * s, 0.12 * s, PEOPLE.lumpy, 6)]);
+  parts.push(['fig-ink', lumpyRound(rnd, hc[0], hc[1], 0.14 * s, 0.12 * s, PEOPLE.lumpy, 6)]); // (inked in, as the walkers' heads)
   // a bob of a tail
   const [tx, ty] = S([rear - 0.03, top + 0.12]);
   parts.push(['fig-ink', lumpyRound(rnd, tx, ty, 0.055 * s, 0.065 * s, 0.2, 5)]);

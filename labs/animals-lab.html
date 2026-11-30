@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dědina – zvířata</title>
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    html, body { margin: 0; overflow: auto; height: auto; }
+    :root { --bg: #ebe7dd; --main: #363eba; --detail: #555bb3; --fg: #363eba; }
+    body { background: var(--bg); padding: 16px; font: 13px system-ui, sans-serif; color: var(--main); }
+    h2 { font: 600 12px system-ui; text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 0; }
+    svg { display: block; }
+  </style>
+</head>
+<body>
+  <div id="sheet"></div>
+  <script type="module">
+    // Dev page: the walkers and the animals side by side at one size, as
+    // they are drawn close up on the map (people.js, deer.js,
+    // livestock.js), every pose – to see that they are one hand.
+    // ?zoom=N how many times the map's scene px (default 20).
+    import { walkerSVG } from '../src/render/people.js';
+    import { deerSVG } from '../src/render/deer.js';
+    import { livestockSVG } from '../src/render/livestock.js';
+
+    const zoom = +(new URLSearchParams(location.search).get('zoom') ?? 20);
+    const cell = 7; // scene px between figures
+    const rows = [
+      ['Lidé', [0, 1, 2, 3, 4, 5, 6, 11].map((v) => walkerSVG(v))],
+      ['Krávy', [['stand', 1], ['step', 2], ['graze', 3], ['lie', 4], ['stand', 0], ['graze', 5]].map(([p, v]) => livestockSVG('cow', p, v))],
+      ['Ovce', [['stand', 1], ['step', 2], ['graze', 3], ['lie', 4], ['stand', 0], ['graze', 5]].map(([p, v]) => livestockSVG('sheep', p, v))],
+      ['Jeleni', [['stag', 'stand'], ['stag', 'graze'], ['hind', 'step'], ['hind', 'graze'], ['buck', 'stand'], ['doe', 'step'], ['doe', 'graze'], ['fawn', 'stand']].map(([k, p], i) => deerSVG(k, p, i))],
+    ];
+    const sheet = document.getElementById('sheet');
+    sheet.style.setProperty('--stroke', String(1 / zoom * 1.6));
+    for (const [name, figs] of rows) {
+      const h = document.createElement('h2');
+      h.textContent = name;
+      sheet.append(h);
+      const w = (figs.length + 0.5) * cell, ht = 5.2;
+      sheet.insertAdjacentHTML('beforeend', `<svg width="${w * zoom}" height="${ht * zoom}" viewBox="0 ${-ht + 0.6} ${w} ${ht}">${
+        figs.map((f, i) => `<g transform="translate(${(i + 0.75) * cell} 0)"><line x1="-2.6" x2="2.6" y1="0" y2="0" class="fig-line" style="opacity:.25"/>${f}</g>`).join('')}</svg>`);
+    }
+  </script>
+</body>
+</html>
