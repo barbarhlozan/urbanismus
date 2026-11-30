@@ -46,7 +46,8 @@
     },
     "mac": {
       "category": "public.app-category.simulation-games",
-      "target": "dmg"
+      "target": "dmg",
+      "identity": "-"
     },
     "win": {
       "target": "nsis"

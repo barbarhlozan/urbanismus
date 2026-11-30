@@ -21,5 +21,10 @@ Windows, an AppImage on Linux. `npx electron-builder --dir` makes just the app f
 - The saves live in the app's own data folder, apart from the browser's: a town played in the
   browser isn't in the app (Otevřít ze souboru brings one over).
 - Links out (the credits) open in the browser.
-- Not done yet: the app's icon, and signing (without it macOS and Windows warn on the first
-  start).
+- Not signed, as a basic Unity build isn't: the Mac app has only an ad-hoc signature
+  (`mac.identity: "-"`, enough for it to run on Apple silicon), the Windows one none. Players
+  see a warning on the first start: on a Mac, the app won't open until it's allowed in System
+  Settings › Privacy & Security › Open Anyway; on Windows, SmartScreen's "Windows protected
+  your PC" › More info › Run anyway. Signing for real takes an Apple Developer account
+  (notarizing) and a Windows signing certificate; electron-builder does the rest.
+- Not done yet: the app's icon.
