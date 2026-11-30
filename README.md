@@ -34,7 +34,8 @@ what was typed before. A player without it meets none of them.
 **Settings** (`src/ui/settingsPanel.js`) is one panel, in the main menu or under the Menu's
 Nastavení in the town: the sound's three levels (all of it – down to nothing, the sound off –
 the nature, the pencil and buttons; pen-drawn sliders, as in New map), the language, the colour
-schemes and full screen.
+schemes, the drawing (Ostrá, Vyvážená, Rychlá: on a sharp screen the map drawn at 2, 1.5 or 1
+device px per px – softer, but less for a weak GPU to fill; kept per computer) and full screen.
 
 The UI's boxes and controls are built from shared pieces, so a change in one place reaches them
 all: boxes come and go with `src/ui/motion.js`, have pen frames from `sketchFrame.js` and marks

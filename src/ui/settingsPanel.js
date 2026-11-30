@@ -11,6 +11,10 @@
 //                loads the game again: main.js switchLanguage)
 //   Barvy        the colour schemes (the custom one's colours are set in
 //                the Colours panel)
+//   Kresba       how finely the map is drawn on a sharp screen: sharp,
+//                balanced or fast (render/dpr.js) – fewer pixels to fill
+//                for a GPU that can't keep up; not shown where it changes
+//                nothing
 //   Obrazovka    full screen, where the browser has it
 //
 // Built of the shared pieces: a .panel with .setting-row rows, .choice
@@ -30,6 +34,7 @@ import { SketchSlider } from './sketchSlider.js';
 import { schemeChoices } from './colorMenu.js';
 import { schemeChoice } from '../theme.js';
 import { t, language, LANGUAGES } from '../core/text.js';
+import { QUALITIES, drawingQuality, setDrawingQuality, qualityMatters } from '../render/dpr.js';
 
 // the sound's levels: a slider of STOPS stops each, silent to the loudest
 const LEVELS = ['all', 'nature', 'effects'];
@@ -70,6 +75,11 @@ export class SettingsPanel {
           <span class="group-name">${t('control.colors')}</span>
           <div class="choices st-schemes"></div>
         </div>
+        <div class="panel-group st-drawing">
+          <span class="group-name">${t('mainmenu.drawing')}</span>
+          <div class="choices">${Object.keys(QUALITIES).map((q) =>
+            `<button class="choice" data-quality="${q}">${t(`mainmenu.drawing.${q}`)}</button>`).join('')}</div>
+        </div>
         <div class="panel-group st-screen">
           <span class="group-name">${t('mainmenu.screen')}</span>
           <button class="toggle" data-st="fullscreen" aria-pressed="false">${t('fullscreen')}</button>
@@ -83,6 +93,10 @@ export class SettingsPanel {
       if (!btn) return;
       if (btn.matches('.close, .done')) return this.hide();
       if (btn.dataset.st === 'fullscreen') return this.actions.fullscreen();
+      if (btn.dataset.quality) {
+        setDrawingQuality(btn.dataset.quality);
+        return this.refresh();
+      }
       if (btn.dataset.lang) {
         if (btn.dataset.lang !== language()) this.actions.language(btn.dataset.lang);
         return;
@@ -143,6 +157,7 @@ export class SettingsPanel {
     this.onClose = onClose;
     this.opener?.classList.add('on');
     this.el.querySelector('.st-screen').hidden = !this.fullscreen.can();
+    this.el.querySelector('.st-drawing').hidden = !qualityMatters();
     this.refresh();
     reveal(this.el, true, { from: into ? [-6, 0] : [0, 4], rows: '.panel-group' });
     this.drawSliders();
@@ -170,7 +185,7 @@ export class SettingsPanel {
     for (const s of Object.values(this.sliders)) s.draw();
   }
 
-  // everything showing what's set now: the levels, the scheme, full screen
+  // everything showing what's set now: the levels, the scheme, the drawing, full screen
   refresh() {
     for (const k of LEVELS) {
       const i = k === 'all' && !this.ambience.on ? 0 : Math.round(this.ambience.volume[k] * (STOPS - 1));
@@ -181,6 +196,11 @@ export class SettingsPanel {
       this.el.querySelector(`[data-level="${k}"] .value`).textContent = percent(i);
     }
     this.el.querySelector('.st-schemes').innerHTML = schemeChoices(schemeChoice, 'choice');
+    for (const b of this.el.querySelectorAll('[data-quality]')) {
+      const on = b.dataset.quality === drawingQuality();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
     this.el.querySelector('[data-st="fullscreen"]').setAttribute('aria-pressed', String(this.fullscreen.on()));
   }
 }
