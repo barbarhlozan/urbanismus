@@ -970,7 +970,14 @@ function vehicles(renderer, cam, seen) {
 // Deer, cows and sheep as they are at the moment of the photo: the map's
 // figures (deer.js, livestock.js) stood up on the ground, as large as they
 // are on the map against the land round them (scaled by how far they are),
-// turned the way they face across the picture.
+// turned the way they face across the picture – sketched as the map has
+// them, in the photo's pencil, as the people are (PHOTO_FIG).
+// The map figures' parts drawn as a person's in the photo.
+const PHOTO_FIG = {
+  'fig-fill': 'photo-person-fill', 'fig-side': 'photo-person-line', 'fig-line': 'photo-person-line',
+  'fig-foot': 'photo-person-foot', 'fig-ink': 'photo-person-ink', 'fig-body': 'photo-person',
+};
+
 function animals(renderer, cam, seen) {
   const { terrain } = renderer.world;
   const base = renderer.camera;
@@ -986,7 +993,8 @@ function animals(renderer, cam, seen) {
       const [sx, sy] = cam.project(d.x, d.y, z);
       const k = Math.abs(cam.project(d.x, d.y, z + px)[1] - sy);
       const [fx] = cam.project(d.x + Math.cos(d.facing) * 0.1, d.y + Math.sin(d.facing) * 0.1, z);
-      const svg = farm ? livestockSVG(d.kind, pose, d.variant) : deerSVG(d.kind, pose, d.variant);
+      const svg = (farm ? livestockSVG(d.kind, pose, d.variant) : deerSVG(d.kind, pose, d.variant))
+        .replace(/class="(fig-[a-z]+)"/g, (m, c) => `class="${PHOTO_FIG[c] ?? c}"`);
       out.push({
         depth: -cam.ahead(d.x, d.y),
         svg: `<g class="photo-figure" transform="translate(${r2(sx)} ${r2(sy)}) scale(${fx < sx ? -r2(k) : r2(k)} ${r2(k)})">${svg}</g>`,

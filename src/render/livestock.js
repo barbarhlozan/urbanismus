@@ -25,24 +25,35 @@ const r2 = (n) => Math.round(n * 100) / 100;
 const mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 // a fleece: round bumps of their own sizes all along a box (corners
-// clockwise from top left), the box's edge itself not ruled
+// clockwise from top left), the box's edge itself not ruled – as
+// { fill: the whole fleece, line: its bumps over the top and round the
+// ends, left open underneath where the legs come out, as the walkers' }
 function cloud(pts, bumps, rnd, s) {
   const segs = pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
   const lens = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])), total = lens.reduce((a, b) => a + b);
-  const at = (u) => {
+  const side = (u) => {
     let d = u * total, i = 0;
     while (d > lens[i] && i < lens.length - 1) d -= lens[i++];
-    return mid(...segs[i], d / lens[i]);
+    return [mid(...segs[i], d / lens[i]), i];
   };
   const off = () => PEOPLE.wobble * 2.5 * s * (rnd() * 2 - 1);
-  const ring = Array.from({ length: bumps }, (_, i) => at((i + 0.3 + (rnd() - 0.5) * 0.35) / bumps)).map(([x, y]) => [x + off(), y + off()]);
-  let d = `M${r2(ring[0][0])} ${r2(ring[0][1])}`;
+  const ring = Array.from({ length: bumps }, (_, i) => side((i + 0.3 + (rnd() - 0.5) * 0.35) / bumps))
+    .map(([[x, y], edge]) => ({ x: x + off(), y: y + off(), under: edge === 2 }));
+  const P = (p) => `${r2(p.x)} ${r2(p.y)}`;
+  let fill = `M${P(ring[0])}`, line = '', pen = false;
   for (let i = 1; i <= bumps; i++) {
-    const r = (total / bumps) * (0.5 + rnd() * 0.3);
-    const [x, y] = ring[i % bumps];
-    d += `A${r2(r)} ${r2(r * (0.85 + rnd() * 0.3))} 0 0 1 ${r2(x)} ${r2(y)}`;
+    const r = (total / bumps) * (0.5 + rnd() * 0.3), from = ring[i - 1], to = ring[i % bumps];
+    const arc = `A${r2(r)} ${r2(r * (0.85 + rnd() * 0.3))} 0 0 1 ${P(to)}`;
+    fill += arc;
+    // (a bump between two points underneath is left out)
+    if (from.under && to.under) pen = false;
+    else {
+      if (!pen) line += `M${P(from)}`;
+      line += arc;
+      pen = true;
+    }
   }
-  return `${d}Z`;
+  return { fill: `${fill}Z`, line };
 }
 
 // a sheep's four short legs (x positions, back to front), apart when
@@ -96,7 +107,8 @@ function sheep(pose, variant) {
   const bot = -legH, top = bot - depth;
   const parts = [];
   if (!lying) parts.push(...sheepLegs(h, [rear + 0.14, rear + 0.24, front - 0.24, front - 0.14], bot, pose === 'step' ? 0.06 : 0));
-  parts.push([black ? 'fig-ink' : 'fig-body', cloud(h.sp([[rear, top], [front, top], [front, bot], [rear, bot]]), 11 + Math.floor(rnd() * 3), rnd, s)]);
+  const fleece = cloud(h.sp([[rear, top], [front, top], [front, bot], [rear, bot]]), 11 + Math.floor(rnd() * 3), rnd, s);
+  parts.push([black ? 'fig-ink' : 'fig-fill', fleece.fill], ['fig-side', fleece.line]);
   // the head, tucked in against the front of the fleece, an ear up and back
   const hc = pose === 'graze' ? [front + 0.1, -0.15] : lying ? [front + 0.06, top + 0.1] : [front + 0.1, top + 0.08];
   if (pose !== 'graze') parts.push(['fig-line', h.stroke([[hc[0] - 0.04, hc[1] - 0.08], [hc[0] - 0.16, hc[1] - 0.2]])]); // (head down: no ear to see)

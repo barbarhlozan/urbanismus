@@ -1,7 +1,7 @@
 // Deer close up: sketched as the walkers are (beast.js quadruped) – a
 // body of open lines, paper inside, on four long thin legs, the hind ones
 // bent at the hock, a dark hoof under each; a rough round head inked in,
-// floating in front of the shoulders (no neck, as the sheep's), two ears,
+// sitting on the front of the shoulders (no neck, as a walker's), two ears,
 // and a bob of a tail. A stag has one antler
 // beam with two tines, a roe buck a spike with one tine; fawns are smaller
 // and leggier. Seen from the side, facing right; the renderer mirrors them
@@ -83,10 +83,10 @@ function deerParts(kind, pose, variant) {
   // legs, the hind ones bent at the hock, the back dipping to the withers
   parts.push(...quadruped(hand(rnd, s), { rear, chest, top, bot, hind: rear + 0.18, fore: chest - 0.14, leg: fawn ? 0.05 : 0.06,
     hock: 0.07, far: 0.1, spread: pose === 'step' ? 0.09 : 0, rump: 0.02, withers: -0.01 }));
-  // no neck: the head floats in front of the shoulders, as the sheep's,
-  // brought in towards them from where a neck would hold it (less when
+  // no neck: the head sits on the front of the shoulders, as a walker's
+  // on theirs, brought in from where a neck would hold it (less when
   // grazing, so the muzzle stays down by the grass)
-  const base = [chest - 0.1, top + 0.1], pull = pose === 'graze' ? 0.75 : 0.45;
+  const base = [chest - 0.1, top + 0.1], pull = pose === 'graze' ? 0.6 : 0.3;
   const moved = [base[0] + (head[0] - base[0]) * pull, base[1] + (head[1] - base[1]) * pull];
   const by = ([x, y]) => [x + moved[0] - head[0], y + moved[1] - head[1]];
   const hc = S(moved);
