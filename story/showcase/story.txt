@@ -1,98 +1,153 @@
 # The showcase's story (docs/showcase-plan.md). How to write it:
-# story/README.md. Nobody tells it: three dots come up over a cottage
+# story/README.md. Nobody tells it: three dots come up over a building
 # (`dots`), and clicked, the villagers talk there in bubbles; when a talk
 # has been clicked through, it opens what may be built next. The Build menu
 # shows what's new (a dot) and how many are left (tally strokes), so nothing
 # here tells the player what to do.
 #
-# One day in 1966: Lukáč's dog is gone, and the search goes from house to
-# house as the village is built. The lines are placeholders, only the shape
-# is meant: what's built, where each talk happens, who speaks. Each talk
-# turns the day on to its hour as its dots come up, and holds it there, so
-# the day goes on only with the story.
+# Dvanáctka. One September day in 1966 Milada, the postwoman, carries a
+# letter from Germany addressed to house no. 12, and there is no no. 12. She
+# goes from house to house asking, and the village is built as she goes.
+#
+# What the player should piece together, and nobody says outright: no. 12
+# was the Weiss farm up by the well, emptied in 1946. Václav ploughed it
+# under and built his barn of its stones; the JZD cowshed stands on its
+# yard. The letter is from Josef Weiss, saying he'd come – but the post was
+# late, and he came the day before: Hynek poured him a beer, he asked after
+# the well, and there Jiřina, who was a girl with him, knew him by his voice.
+# The clues that don't agree are the point: Hynek's "a man of forty" and
+# the farář's "christened in '21"; Jiřina's "there's no no. 12" in the
+# morning and "he was here" at night.
+#
+# Each talk turns the day on to its hour as its dots come up, and holds it
+# there, so the day goes on only with the story.
 
 if house >= 3 trigger Rano
-if seen(Rano) and grain_area >= 3 trigger Poledne
-if seen(Poledne) and house >= 5 trigger Odpoledne
-if seen(Odpoledne) and church >= 1 trigger Kostel
-if seen(Kostel) and photos >= 1 trigger Obrazek
-if seen(Obrazek) and vymenek >= 1 and footpaths >= 2 and photos >= 2 trigger Vecer
+if seen(Rano) and grain_area >= 3 trigger Pole
+if seen(Pole) and stodola >= 1 and house >= 5 trigger Stodola
+if seen(Stodola) and hospoda >= 1 trigger Hospoda
+if seen(Hospoda) and church >= 1 trigger Kostel
+if seen(Kostel) and jzd >= 1 and photos >= 1 trigger Druzstvo
+if seen(Druzstvo) and well >= 1 and footpaths >= 2 trigger Studna
 
-# three cottages: in the morning Lukáč comes to Marie, asking after his dog
+# three cottages: in the morning mist Milada brings Jiřina the post
 ::Rano::
-pick chalupa = oldest house
-pick lukac = nearest house to chalupa
-at chalupa
+pick jirina = oldest house
+pick vaclav = nearest house to jirina
+at jirina
 hour 7 hold
 weather mist
 dots
-Lukáč: [ptá se Marie, jestli neviděla psa]
-Marie: [neviděla, v noci vyl]
-Lukáč: [řetěz i obojek jsou na místě]
-Lukáč @lukac: [jde domů]
+Milada: Dobrý ráno, Jiřino. Mám tu něco divnýho.
+Jiřina: Jestli je to složenka, tak nejsem doma.
+Milada: Dopis. Z Německa. Na číslo dvanáct.
+Jiřina: Dvanáctka tu není.
+Milada: Já vím. Proto se ptám.
+Jiřina: Tak se neptej. Ještě se mi srazí mlíko.
+chronicle: Pošta přinesla dopis na číslo popisné, které v obci není.
 unlock grain
 ::
 
-# a bit of grain sown: at noon Marie asks Mirek, at another cottage
-::Poledne::
-pick mirek = newest house
-at mirek
-hour 12 hold
+# a bit of grain sown: Václav, at the cottage next door, knows where it stood
+::Pole::
+at vaclav
+hour 10 hold
 weather fair
 dots
-Marie: [ptá se Mirka na psa]
-Mirek: [Jarka říká, že ho Lukáč bil]
-Marie: [to se neříká]
-Mirek: [ráno hrabal v obilí]
+Václav: Co mi neseš, Milado? Zase daně?
+Milada: Kde stávala dvanáctka, Václave?
+Václav: ...
+Václav: Tam, co je teď pole. Proč?
+Milada: Někdo jim píše.
+Václav: Tak ať píše. Pole je družstevní.
+Václav: Zoral jsem to v padesátým. Bylo tam jen kamení.
 allow house 5
+allow stodola 1
 ::
 
-# five cottages: in the afternoon Jarka and Lukáčová at the newest
-::Odpoledne::
-pick nova = newest house
-at nova
-hour 15:30 hold
+# five cottages and a barn: at noon, by Václav's barn
+::Stodola::
+pick stodola = newest stodola
+at stodola
+hour 12 hold
 dots
-Jarka: [v poli je díra, v ní lžíce]
-Lukáčová: [dej ji Marii]
-Jarka: [je na ní cizí jméno]
-allow church 1
-::
-
-# the church built: by it the illustrations open (the drawing button at
-# the top); the story counts how many the player draws
-::Kostel::
-pick kostel = newest church
-at kostel
-hour 17 hold
-weather cloudy hold
-dots
-Farář: [ptá se po psovi, Lukáč u kostela]
-Marie: [odpověď]
-unlock photo
-::
-
-# the first illustration drawn: on with the search, up to the výměnek
-::Obrazek::
-at chalupa
-hour 18:30 hold
-dots
-Marie: [reakce na kresbu / další stopa]
-Mirek: [psa viděli nahoru k výměnku]
-allow vymenek 1
+Václav: Ta vydrží. Postavil jsem ji z dobrýho kamene.
+Milada: Z jakýho kamene, Václave?
+Václav: Z kamene. Kámen je kámen.
+Milada: Tenhle má na sobě písmena. J. W. 1898.
+Václav: Tak ho otoč.
+allow hospoda 1
 unlock footpath
 ::
 
-# the výměnek, a path up to it, and a second illustration: in the evening
-# the dog is there
-::Vecer::
-pick nahore = newest vymenek
-at nahore
+# the pub built: in the afternoon Hynek remembers yesterday's guest
+::Hospoda::
+pick hospoda = newest hospoda
+at hospoda
+hour 14 hold
+dots
+Hynek: Milado! Pivo, nebo jen drby?
+Milada: Byl tu včera někdo cizí?
+Hynek: Byl. Kravata, kufřík, boty jak z výlohy.
+Hynek: Mluvil česky, ale jako z rádia. Moc pěkně.
+Milada: Ptal se na něco?
+Hynek: Na studnu. Jestli ještě je.
+Hynek: Takovej čtyřicátník. Nechal mi korunu navíc a pivo nedopil.
+allow church 1
+::
+
+# the church built: the farář looks in the old register; by the church the
+# illustrations open (the drawing button at the top)
+::Kostel::
+pick kostel = newest church
+at kostel
+hour 16:30 hold
+weather cloudy hold
+dots
+Farář: Paní Milado. Na mši vás nevídám, tak jdete pro něco.
+Milada: Pro číslo dvanáct, pane faráři.
+Farář: Dvanáct… Weissovi. Statek nahoře u studny.
+Farář: Josef Weiss, pokřtěn tady v jednadvacátým.
+Milada: A pak?
+Farář: Pak už nic. Pak to psal někdo jiný, jinou rukou.
+Milada: On to psal, ten dopis. Že přijede.
+Farář: Pošta jde pomalu, paní Milado. Pomaleji než lidi.
+chronicle: Do matriky nahlédnuto na žádost poštovní doručovatelky.
+unlock photo
+allow jzd 1
+::
+
+# the JZD built and the first illustration drawn: Václav at the cowshed
+::Druzstvo::
+pick jzd = newest jzd
+at jzd
+hour 18 hold
+dots
+Václav: Tady je kravín, Milado. Tady byl vždycky kravín.
+Milada: Farář říká, že tu byl statek. Weissovi.
+Václav: Farář toho říká.
+Václav: Dostal jsem práci, dostal jsem chalupu. Nikomu jsem nic nebral.
+Milada: To nikdo neříká.
+Václav: Tak proč se ptáš.
+allow well 1
+::
+
+# the well, and a path up to it: at night Jiřina is there
+::Studna::
+pick studna = newest well
+at studna
 hour 20:30 hold
 weather mist hold
 dots
-Wenzlová: [pes přišel sám]
-Marie: [Lukáč ho hledá celý den]
-Wenzlová: [ví to; ať ho tu nechají, v poli se nekope]
-end: [závěrečná věta]
+Jiřina: To jsi ty, Milado? Já po tmě už nevidím.
+Milada: Co tu děláte takhle pozdě?
+Jiřina: Byl tu. Včera večer. Pil odsud z dlaní, jako kluk.
+Jiřina: On mě poznal hned. Já jeho až po hlase.
+Milada: Mám tu ten dopis, Jiřino. Od něj.
+Jiřina: Tak ho nečti.
+Jiřina: Napiš mu, že na dvanáctce nikdo nebydlí.
+Milada: To je pravda.
+Jiřina: No vidíš. Tak to napiš.
+chronicle: Dopis na č. p. 12 vrácen odesílateli. Adresát neznámý.
+end: Číslo dvanáct se v {town} už nikdy nikomu nepřidělilo.
 ::

@@ -3,20 +3,44 @@
 Kecy, které se objevují v ukázce (docs/showcase-plan.md). Formát jako
 story/kecy.md: `## Název`, pod ním řádky `KDO: co říká`.
 
+Ukázka je den, kdy Milada nese dopis na číslo dvanáct (story.txt). Kecy jsou
+to, co si ves říká mezitím: nikdo v nich nic nevysvětlí, každý jen kousek.
+
 ---
 
-## Hudák a voda 
-[mirek_a_jarka]
+## Turista
+[hospoda]
 
-MIREK: ten Hudák je debil
-JARKA: nemluv o něm tak, má jen trochu jinej... temperament
-MIREK: ale o to mi nejde, dělá jako by mu to tu patřilo
-MIREK: ať si jede zpátky na Slovensko jestli chce ty pole takhle drancovat
-JARKA: ...
-MIREK: vždyť nám tu vyschne studna, už teď si pražáci vozej vodu v kanistrech, kdyby náhodou vyschla
-MIREK: my nemáme kam jít Jarko, vyschne to a co pak budeme dělat
-JARKA: však ona nevyschne Mirku
-JARKA: nevyschla tu celejch 50 let co tu bydlela mamka
-MIREK: protože tu nebyl ten debil Hudák
-JARKA: nech toho a pojď se najíst
-MIREK: ...
+VÁCLAV: Prej tu byl nějakej Němec.
+HYNEK: Turista.
+VÁCLAV: Sem turisti nejezděj.
+HYNEK: Tak teď už jo.
+VÁCLAV: ...
+HYNEK: Dáš si ještě jedno, nebo půjdeš počítat kameny?
+
+## Knedlíky
+[hospoda]
+
+HYNEK: Jiřino, vy jste tu nejdýl. Pamatujete Weissovy?
+JIŘINA: Já si nepamatuju ani, co jsem měla k obědu.
+HYNEK: Knedlíky.
+JIŘINA: No vidíš. A ty to víš.
+
+## Mlčení
+
+JIŘINA: Pane faráři, je hřích něco nepovědět?
+FARÁŘ: Záleží komu.
+JIŘINA: Nikomu.
+FARÁŘ: Tak to je asi jen mlčení, Jiřino.
+
+## Kameny
+
+FARÁŘ: Ten kámen ve stodole, Václave…
+VÁCLAV: Kámen je kámen, velebníčku.
+FARÁŘ: Na hřbitově taky.
+
+## Kostelní
+[hospoda]
+
+FARÁŘ: Kdyby lidi chodili do kostela, jako chodí k vám…
+HYNEK: Já nalejvám dřív, pane faráři.
