@@ -5,19 +5,20 @@
 # shows what's new (a dot) and how many are left (tally strokes), so nothing
 # here tells the player what to do.
 #
-# Dvanáctka. One September day in 1966 Milada, the postwoman, carries a
-# letter from Germany addressed to house no. 12, and there is no no. 12. She
-# goes from house to house asking, and the village is built as she goes.
+# Antonín. One September day in 1966 the little wooden St Anthony – patron
+# of lost things – is gone from the church: lime wood, woodworm, no nose,
+# worth nothing to anyone and missed by everyone. Milada, the postwoman,
+# hears about it at every door she knocks on, and the village is built as
+# she goes. Each one suspects someone, and whom they suspect says who they
+# are: pious Jiřina blames the publican, Václav of the JZD the priest, Hynek
+# the old woman (and takes bets), the farář suspects everyone and is
+# ashamed of it. Milada suspects no one.
 #
-# What the player should piece together, and nobody says outright: no. 12
-# was the Weiss farm up by the well, emptied in 1946. Václav ploughed it
-# under and built his barn of its stones; the JZD cowshed stands on its
-# yard. The letter is from Josef Weiss, saying he'd come – but the post was
-# late, and he came the day before: Hynek poured him a beer, he asked after
-# the well, and there Jiřina, who was a girl with him, knew him by his voice.
-# The clues that don't agree are the point: Hynek's "a man of forty" and
-# the farář's "christened in '21"; Jiřina's "there's no no. 12" in the
-# morning and "he was here" at night.
+# What the player can piece together, and nobody says outright: Václav took
+# it, to carve it a new nose out of pear wood. The clues: his cut finger,
+# the barn smelling of varnish, Hynek's little knife he borrowed, and that
+# he knows the woodworm is in its back. In the evening the saint is back,
+# with a nose, and Jiřina calls it a miracle. Milada says nothing.
 #
 # Each talk turns the day on to its hour as its dots come up, and holds it
 # there, so the day goes on only with the story.
@@ -30,7 +31,7 @@ if seen(Hospoda) and church >= 1 trigger Kostel
 if seen(Kostel) and jzd >= 1 and photos >= 1 trigger Druzstvo
 if seen(Druzstvo) and well >= 1 and footpaths >= 2 trigger Studna
 
-# three cottages: in the morning mist Milada brings Jiřina the post
+# three cottages: in the morning mist Jiřina has news before Milada has post
 ::Rano::
 pick jirina = oldest house
 pick vaclav = nearest house to jirina
@@ -38,66 +39,68 @@ at jirina
 hour 7 hold
 weather mist
 dots
-Milada: Dobrý ráno, Jiřino. Mám tu něco divnýho.
-Jiřina: Jestli je to složenka, tak nejsem doma.
-Milada: Dopis. Z Německa. Na číslo dvanáct.
-Jiřina: Dvanáctka tu není.
-Milada: Já vím. Proto se ptám.
-Jiřina: Tak se neptej. Ještě se mi srazí mlíko.
-chronicle: Pošta přinesla dopis na číslo popisné, které v obci není.
+Jiřina: Milado! Antonín je pryč.
+Milada: Jakej Antonín?
+Jiřina: Svatej! Z kostela, z toho výklenku vlevo.
+Jiřina: Já vím, kdo to byl. Hynek.
+Milada: Hynek do kostela nechodí.
+Jiřina: No právě. Kdo nechodí, neví, co je hřích.
+Jiřina: A kdo mi teď najde brejle?
+chronicle: Z kostela zmizela soška sv. Antonína Paduánského.
 unlock grain
 ::
 
-# a bit of grain sown: Václav, at the cottage next door, knows where it stood
+# a bit of grain sown: Václav, next door, has a cut finger and a theory
 ::Pole::
 at vaclav
 hour 10 hold
 weather fair
 dots
 Václav: Co mi neseš, Milado? Zase daně?
-Milada: Kde stávala dvanáctka, Václave?
-Václav: ...
-Václav: Tam, co je teď pole. Proč?
-Milada: Někdo jim píše.
-Václav: Tak ať píše. Pole je družstevní.
-Václav: Zoral jsem to v padesátým. Bylo tam jen kamení.
+Milada: Slyšels o Antonínovi?
+Václav: Kus dřeva. Celá ves je z toho na nohou.
+Václav: Prodal ho farář. Do Prahy, pánům. Koupí si za to motorku.
+Milada: Co máš s rukou?
+Václav: Kosa.
 allow house 5
 allow stodola 1
 ::
 
-# five cottages and a barn: at noon, by Václav's barn
+# five cottages and a barn: at noon, Václav's barn smells wrong
 ::Stodola::
 pick stodola = newest stodola
 at stodola
 hour 12 hold
 dots
-Václav: Ta vydrží. Postavil jsem ji z dobrýho kamene.
-Milada: Z jakýho kamene, Václave?
-Václav: Z kamene. Kámen je kámen.
-Milada: Tenhle má na sobě písmena. J. W. 1898.
-Václav: Tak ho otoč.
+Milada: Voní to tu jako v truhlárně.
+Václav: To je seno.
+Milada: Seno nevoní fermeží, Václave.
+Václav: Tak je to fermež. Mažu vidle.
+Milada: Vidle.
+Václav: Vidle. Nemáš roznášet?
 allow hospoda 1
 unlock footpath
 ::
 
-# the pub built: in the afternoon Hynek remembers yesterday's guest
+# the pub built: Hynek has a suspect and a book of bets
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
 hour 14 hold
 dots
 Hynek: Milado! Pivo, nebo jen drby?
-Milada: Byl tu včera někdo cizí?
-Hynek: Byl. Kravata, kufřík, boty jak z výlohy.
-Hynek: Mluvil česky, ale jako z rádia. Moc pěkně.
-Milada: Ptal se na něco?
-Hynek: Na studnu. Jestli ještě je.
-Hynek: Takovej čtyřicátník. Nechal mi korunu navíc a pivo nedopil.
+Milada: Jiřina říká, žes vzal Antonína.
+Hynek: Já? Jiřina ho má doma. Mluví s ním víc než s lidma.
+Hynek: Sázky beru. Na faráře dva ku jedný.
+Hynek: Na Jiřinu tři. Na mě nesázej, to by byl podvod.
+Milada: A na Václava?
+Hynek: Ten si ode mě minulej tejden půjčil nožík. Ten malej.
+Hynek: Na Václava nesází nikdo. Ten by svatýho nevzal ani do ruky.
 allow church 1
 ::
 
-# the church built: the farář looks in the old register; by the church the
-# illustrations open (the drawing button at the top)
+# the church built: the empty niche, and the farář ashamed of what he thinks;
+# by the church the illustrations open (the drawing button at the top)
 ::Kostel::
 pick kostel = newest church
 at kostel
@@ -105,49 +108,46 @@ hour 16:30 hold
 weather cloudy hold
 dots
 Farář: Paní Milado. Na mši vás nevídám, tak jdete pro něco.
-Milada: Pro číslo dvanáct, pane faráři.
-Farář: Dvanáct… Weissovi. Statek nahoře u studny.
-Farář: Josef Weiss, pokřtěn tady v jednadvacátým.
-Milada: A pak?
-Farář: Pak už nic. Pak to psal někdo jiný, jinou rukou.
-Milada: On to psal, ten dopis. Že přijede.
-Farář: Pošta jde pomalu, paní Milado. Pomaleji než lidi.
-chronicle: Do matriky nahlédnuto na žádost poštovní doručovatelky.
+Milada: Prej vám chybí svatej.
+Farář: Lipový dřevo, nos mu upad už za války. Nikdo by za něj nedal ani korunu.
+Farář: A přece je ten výklenek prázdnější než celej kostel.
+Farář: Celej den podezírám celou vesnici.
+Farář: A za to se stydím víc, než by se měl stydět ten, kdo ho vzal.
 unlock photo
 allow jzd 1
 ::
 
-# the JZD built and the first illustration drawn: Václav at the cowshed
+# the JZD built and the first illustration drawn: Václav says one thing too many
 ::Druzstvo::
 pick jzd = newest jzd
 at jzd
 hour 18 hold
 dots
-Václav: Tady je kravín, Milado. Tady byl vždycky kravín.
-Milada: Farář říká, že tu byl statek. Weissovi.
-Václav: Farář toho říká.
-Václav: Dostal jsem práci, dostal jsem chalupu. Nikomu jsem nic nebral.
-Milada: To nikdo neříká.
-Václav: Tak proč se ptáš.
+Václav: Tak co, už ho někdo zavřel? Toho faráře?
+Milada: Každej podezírá někoho jinýho.
+Václav: A ty?
+Milada: Nikoho. Já jen nosím poštu.
+Václav: Kus dřeva, Milado. Červotoč by ho stejně sežral. Má ho v zádech, celou díru.
+Milada: Jak to víš, Václave?
+Václav: ...
+Václav: Dojím. Jdi.
 allow well 1
 ::
 
-# the well, and a path up to it: at night Jiřina is there
+# the well, and a path up to it: in the evening the saint is back
 ::Studna::
 pick studna = newest well
 at studna
 hour 20:30 hold
 weather mist hold
 dots
-Jiřina: To jsi ty, Milado? Já po tmě už nevidím.
-Milada: Co tu děláte takhle pozdě?
-Jiřina: Byl tu. Včera večer. Pil odsud z dlaní, jako kluk.
-Jiřina: On mě poznal hned. Já jeho až po hlase.
-Milada: Mám tu ten dopis, Jiřino. Od něj.
-Jiřina: Tak ho nečti.
-Jiřina: Napiš mu, že na dvanáctce nikdo nebydlí.
-Milada: To je pravda.
-Jiřina: No vidíš. Tak to napiš.
-chronicle: Dopis na č. p. 12 vrácen odesílateli. Adresát neznámý.
-end: Číslo dvanáct se v {town} už nikdy nikomu nepřidělilo.
+Jiřina: Milado! Je zpátky! Stojí ve výklenku, jako by nikdy nebyl pryč!
+Jiřina: A má nos! Novej nos!
+Václav: Tak vidíte, Jiřino. Zázrak.
+Jiřina: Já věděla, že to ten Hynek vrátí. Svědomí.
+Milada: ...
+Václav: Dobrou noc, Milado.
+Milada: Dobrou, Václave. Ať se ruka hojí.
+chronicle: Soška sv. Antonína nalezena na svém místě. Pachatel nezjištěn.
+end: V neděli byl kostel plný. Václav stál vzadu u dveří.
 ::

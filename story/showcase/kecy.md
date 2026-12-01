@@ -3,44 +3,45 @@
 Kecy, které se objevují v ukázce (docs/showcase-plan.md). Formát jako
 story/kecy.md: `## Název`, pod ním řádky `KDO: co říká`.
 
-Ukázka je den, kdy Milada nese dopis na číslo dvanáct (story.txt). Kecy jsou
-to, co si ves říká mezitím: nikdo v nich nic nevysvětlí, každý jen kousek.
+Ukázka je den, kdy z kostela zmizel svatý Antonín (story.txt). Kecy jsou to,
+co si ves říká mezitím: každý podezírá někoho a nikdo nic nevysvětlí.
 
 ---
 
-## Turista
+## Sázky
 [hospoda]
 
-VÁCLAV: Prej tu byl nějakej Němec.
-HYNEK: Turista.
-VÁCLAV: Sem turisti nejezděj.
-HYNEK: Tak teď už jo.
-VÁCLAV: ...
-HYNEK: Dáš si ještě jedno, nebo půjdeš počítat kameny?
+VÁCLAV: Na koho to dneska stojí?
+HYNEK: Na faráře dva ku jedný.
+VÁCLAV: Dej mi korunu na faráře.
+HYNEK: Ty sázíš? Ty, co nevěříš ani na počasí?
+VÁCLAV: Na faráře věřím.
 
-## Knedlíky
+## Brejle
 [hospoda]
 
-HYNEK: Jiřino, vy jste tu nejdýl. Pamatujete Weissovy?
-JIŘINA: Já si nepamatuju ani, co jsem měla k obědu.
-HYNEK: Knedlíky.
-JIŘINA: No vidíš. A ty to víš.
+JIŘINA: Hynku, neviděls moje brejle?
+HYNEK: Máte je na hlavě, Jiřino.
+JIŘINA: To je Antonín. I odtamtud, kde je.
 
-## Mlčení
+## Kýbl
 
-JIŘINA: Pane faráři, je hřích něco nepovědět?
-FARÁŘ: Záleží komu.
-JIŘINA: Nikomu.
-FARÁŘ: Tak to je asi jen mlčení, Jiřino.
+HYNEK: Prej se ztratil i kýbl od studny.
+JIŘINA: Ten se našel.
+HYNEK: Kde?
+JIŘINA: Ve studni.
+HYNEK: No, aspoň někdo je tam, kde má bejt.
 
-## Kameny
+## Nos
 
-FARÁŘ: Ten kámen ve stodole, Václave…
-VÁCLAV: Kámen je kámen, velebníčku.
-FARÁŘ: Na hřbitově taky.
+FARÁŘ: Václave, nevíte, kdo tady umí vyřezávat?
+VÁCLAV: Truhláři jsou v Kutný Hoře, velebníčku.
+FARÁŘ: To je daleko.
+VÁCLAV: Tak vidíte.
 
-## Kostelní
-[hospoda]
+## Zpověď
 
-FARÁŘ: Kdyby lidi chodili do kostela, jako chodí k vám…
-HYNEK: Já nalejvám dřív, pane faráři.
+JIŘINA: Pane faráři, je hřích někoho podezírat?
+FARÁŘ: Záleží, jak moc.
+JIŘINA: Jenom trochu. Hynka.
+FARÁŘ: Tak to jen trochu, Jiřino.
