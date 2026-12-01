@@ -14,11 +14,17 @@
 # the old woman (and takes bets), the farář suspects everyone and is
 # ashamed of it. Milada suspects no one.
 #
+# At noon the farář's bicycle is gone too, and someone was seen riding it
+# to town with a sack on the rack: the thief has fled, says everyone, and
+# for the afternoon the suspect is a stranger.
+#
 # What the player can piece together, and nobody says outright: Václav took
-# it, to carve it a new nose out of pear wood. The clues: his cut finger,
-# the barn smelling of varnish, Hynek's little knife he borrowed, and that
-# he knows the woodworm is in its back. In the evening the saint is back,
-# with a nose, and Jiřina calls it a miracle. Milada says nothing.
+# it, to give it a new nose. He tried to carve one himself (the cut finger,
+# the barn smelling of varnish, Hynek's little knife), gave up, and rode the
+# farář's bicycle to the carpenter in town with the saint in a sack. He
+# knows the woodworm is in its back. In the evening the saint is back with
+# a pear-wood nose, the bicycle leans by the church with its tyres pumped,
+# and Jiřina calls it a miracle. Milada says nothing.
 #
 # Each talk turns the day on to its hour as its dots come up, and holds it
 # there, so the day goes on only with the story.
@@ -78,6 +84,9 @@ Milada: Seno nevoní fermeží, Václave.
 Václav: Tak je to fermež. Mažu vidle.
 Milada: Vidle.
 Václav: Vidle. Nemáš roznášet?
+Václav: Já musím do města. Pro díl na traktor.
+Milada: Pěšky? Autobus jel v šest.
+Václav: Nějak.
 allow hospoda 1
 unlock footpath
 ::
@@ -95,7 +104,13 @@ Hynek: Sázky beru. Na faráře dva ku jedný.
 Hynek: Na Jiřinu tři. Na mě nesázej, to by byl podvod.
 Milada: A na Václava?
 Hynek: Ten si ode mě minulej tejden půjčil nožík. Ten malej.
-Hynek: Na Václava nesází nikdo. Ten by svatýho nevzal ani do ruky.
+Hynek: Ale to už je jedno. Zloděj je pryč.
+Milada: Jak pryč?
+Hynek: Farářovi zmizelo kolo. Před hodinou jel někdo po silnici k městu.
+Hynek: Šlapal jak o život a na nosiči pytel. Takhle velkej.
+Milada: Kdo to byl?
+Hynek: Prach, Milado. Viděl jsem jenom prach. Nějakej cizí.
+chronicle: Farářovi odcizeno jízdní kolo značky Favorit.
 allow church 1
 ::
 
@@ -113,6 +128,8 @@ Farář: Lipový dřevo, nos mu upad už za války. Nikdo by za něj nedal ani k
 Farář: A přece je ten výklenek prázdnější než celej kostel.
 Farář: Celej den podezírám celou vesnici.
 Farář: A za to se stydím víc, než by se měl stydět ten, kdo ho vzal.
+Milada: A kolo?
+Farář: Kolo… Bože, odpusť mi. Kolo mě mrzí víc než svatej.
 unlock photo
 allow jzd 1
 ::
@@ -123,7 +140,11 @@ pick jzd = newest jzd
 at jzd
 hour 18 hold
 dots
-Václav: Tak co, už ho někdo zavřel? Toho faráře?
+Václav: Tak co, už ho chytli? Toho cizího na kole?
+Milada: Nechytli. Sehnals ten díl?
+Václav: Nesehnal.
+Milada: Máš kolomaz na kalhotách, Václave.
+Václav: Dělám u traktorů.
 Milada: Každej podezírá někoho jinýho.
 Václav: A ty?
 Milada: Nikoho. Já jen nosím poštu.
@@ -144,6 +165,8 @@ dots
 Jiřina: Milado! Je zpátky! Stojí ve výklenku, jako by nikdy nebyl pryč!
 Jiřina: A má nos! Novej nos!
 Václav: Tak vidíte, Jiřino. Zázrak.
+Farář @kostel: A kolo stojí u zdi. S nafouknutejma gumama.
+Farář @kostel: Já je nikdy nafouknutý neměl.
 Jiřina: Já věděla, že to ten Hynek vrátí. Svědomí.
 Milada: ...
 Václav: Dobrou noc, Milado.

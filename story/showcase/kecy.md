@@ -45,3 +45,18 @@ JIŘINA: Pane faráři, je hřích někoho podezírat?
 FARÁŘ: Záleží, jak moc.
 JIŘINA: Jenom trochu. Hynka.
 FARÁŘ: Tak to jen trochu, Jiřino.
+
+## Favorit
+[hospoda]
+
+HYNEK: Na cizího s kolem už to stojí jedna ku jedný.
+JIŘINA: Žádnej cizí. To byl ďábel. Ten jezdí rychle.
+HYNEK: Na kole, Jiřino?
+JIŘINA: Na farářově. Aby to bolelo.
+
+## Pumpička
+
+FARÁŘ: Václave, vy jste u strojů. Mohl by se zloděj vrátit s kolem?
+VÁCLAV: Zloději se nevracej, velebníčku.
+FARÁŘ: Ani svatí ne?
+VÁCLAV: O svatejch já nic nevím.
