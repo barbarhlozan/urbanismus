@@ -75,6 +75,12 @@ export class Storyteller {
       if (weather && this.kinds.includes(weather.weather)) this.onWeather?.(weather.weather, weather.hold);
     }
     this.state.started ??= Date.now();
+    // a branch cut off by a reload (the game loaded again mid-talk): as if
+    // never told, so it's told again from its start, with all it opens
+    if (this.state.telling) {
+      this.state.seen = this.state.seen.slice(0, this.state.telling.before);
+      delete this.state.telling;
+    }
     const problems = [...this.script.errors.map((e) => `${this.config.file} line ${e.line}: ${e.msg}`), ...unlockErrors];
     for (const b of this.script.branches.values()) {
       for (const s of b.steps) if (s.kind === 'scheme' && !resolveScheme(s.value)) problems.push(`${this.config.file} line ${s.line}: "${s.value}" is no colour scheme`);
@@ -119,6 +125,7 @@ export class Storyteller {
   // marked new, the times kept): as it stood when the town began.
   reset() {
     Object.assign(this.state, { seen: [], vars: {}, places: {}, spots: {}, unlocks: [], times: [], started: Date.now() });
+    delete this.state.telling;
     delete this.state.offered;
     delete this.state.ended;
     delete this.state.day;
@@ -455,6 +462,8 @@ export class Storyteller {
     const key = normalName(name);
     if (!this.script?.branches.has(key) || this.telling) return;
     this.telling = true;
+    // (kept with the town till it's over: a reload meanwhile tells it again, load)
+    if (key !== 'run') this.state.telling = { branch: key, before: this.state.seen.length };
     this.mark('begins', key);
     this.scene = null; // (where the lines are said: `at`)
     this.crowd = false;
@@ -465,6 +474,8 @@ export class Storyteller {
       console.error('Story failed:', err);
     } finally {
       this.telling = false;
+      delete this.state.telling;
+      this.world.events.emit('story:changed'); // (saved: told to the end)
       this.mark('ends', key);
       if (this.looked) this.over?.(); // (main.js: the view steps back)
       this.dialogue.close();

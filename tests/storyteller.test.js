@@ -243,3 +243,25 @@ test('the ways to a spot do not cross', async () => {
     teller.unstage(true);
   }
 });
+
+// A reload in the middle of a talk: the branch is told again from its
+// start (what it opens after the cut included), not taken as told.
+test('a branch cut off by a reload is told again', async () => {
+  const w = flatWorld();
+  road(w, [2, 5], [10, 5]);
+  for (const x of [3, 4, 5]) w.placeStructure('house', w.grid.index(x, 6));
+  let cut;
+  const dialogue = { say: () => new Promise((r) => { cut = r; }), choose: async () => 0, close() {} };
+  const { story } = await teller(w, dialogue);
+  story.update(CONFIG.story.check);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(w.story.seen, ['introdialogue']); // begun…
+  const saved = World.fromJSON(JSON.parse(JSON.stringify(w.toJSON()))); // …and the page goes
+  const again = fakeDialogue([1]);
+  const { story: story2 } = await teller(saved, again);
+  assert.deepEqual(saved.story.seen, []);
+  await tick(story2);
+  assert.equal(again.said[0], 'Grandma: So in this village there were 3 houses and not much else.');
+  assert.equal(saved.story.telling, undefined);
+  cut();
+});
