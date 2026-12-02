@@ -25,6 +25,49 @@
 # Each scene's heading says what starts it and what it opens.
 # The meadow and the pond are spots (`spot`): there the speakers walk up
 # and stand out on the map, bubbles over their heads.
+#
+# ---------- Tón: jak psát repliky ----------
+#
+# Inspirace: Olga Tokarczuková (Svůj vůz i pluh veď přes kosti mrtvých –
+# vesnice, zvířata, zlo, které všichni znají a nikdo nepojmenuje; Pravěk a
+# jiné časy – vesnice jako celý svět), Stanislav Biller (Destrukce – česká
+# vesnice, kde se pod klidem drží staré křivdy). Hráč si příběh skládá
+# sám z útržků, jako u stolu s vypravěčem: slyší, co lidi říkají, ne co
+# se stalo.
+#
+# - Krátce. Bublina má nejvýš dva řádky, scéna 4–8 replik. Radši o
+#   repliku míň.
+# - Nikdo nic nevysvětluje. Postavy vědí víc, než řeknou; to podstatné je
+#   v tom, co zamlčí, čím odbydou, kam stočí řeč („Ale já nic neřek.“).
+# - Mluví se obecnou češtinou, jak se mluví na vsi: „neřek“, „takovej“,
+#   „von“ jen občas. Žádné spisovné vysvětlování, žádná slova pro diváka.
+# - Konkrétní věci místo pocitů: drát, oko, tlak, sklenice, kamna, srní
+#   stopy. Co kdo cítí, ukáže to, co dělá s rukama.
+# - Opakující se motivy nesou příběh: drát „po vojácích“ (výmluva), oka,
+#   srny, louka, mlčení. Ať se vracejí, pokaždé trochu jinak.
+# - Scéna končí replikou, která visí ve vzduchu, ne shrnutím.
+# - Kronika mluví úředně a suše – tak, jak to ves chce mít zapsané. Je
+#   to protiváha k tomu, co hráč slyšel.
+# - Humor je suchý a krátký (Hynek), nikdy ne vtip pro vtip.
+#
+# Postavy, jak mluví:
+# - Milada (50, zdravotnice): věcná, ptá se krátce, víc poslouchá; ruce
+#   má pořád v práci (tlak, obvaz, umývání). Na konci mlčí i ona.
+# - Jiřina (75): ironická, pověrčivá, všechno vidí; mluví v náznacích a
+#   příslovích. Ví o louce víc, než přizná. Stopu nikdy nepotvrdit.
+# - Václav (60, ze statku): nadává, bojí se, je praktický. Řekne pravdu a
+#   hned ji vezme zpátky.
+# - Hynek (hospodský): vtipkuje, nalévá, počítá. Výmluvy má po ruce
+#   dřív než ostatní; nalévá i tomu, koho se bojí.
+# - Farář: mluví v obrazech a o odpuštění; ví ze zpovědi a nesmí.
+#   Pochybuje tiše, ne nahlas.
+# - Bohouš (Dvořák): skoro nemluví. Když, tak krátce, opile a výhrůžně.
+#   Žádné vysvětlování, proč je zlý.
+#
+# Hotové repliky, které drží tón: „To je po vojácích.“ / „To bude
+# Bohouš. Ale já nic neřek.“ / „Louku znám líp než on.“ / „Vrať mi ho.
+# Nebo si dej pozor, kudy chodíš.“ / „Mrtvej je lehčí než živej.“ /
+# „Utonul.“ / „Letos přijdou srny až k plotu.“
 
 # Act 1: Nález
 if house >= 3 trigger Rano
