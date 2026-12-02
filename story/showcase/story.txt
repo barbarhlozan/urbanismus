@@ -5,42 +5,44 @@
 # shows what's new (a dot) and how many are left (tally strokes), so nothing
 # here tells the player what to do.
 #
-# Poklad, after Erben's ballad in Kytice. There a mother, on Good Friday
-# while the Passion is read, finds a hill opened full of gold; she sets her
-# child down to carry the gold away, the hill closes on the child, the gold
-# turns to dust, and a year later the child sits there unharmed, holding a
-# red apple. Here it is the feast of St Wenceslas, 1966 – Václav's name day.
-# Old Jiřina tells the tale in the morning; by ten half the village is up on
-# the hill behind the JZD digging, and the church is empty. Milada, the
-# postwoman, goes up only to look, ties her dog Azor by the hole, climbs
-# down into it – and the rope is empty when she comes up.
+# Oka. Autumn 1966. Wire snares turn up on the meadow. Everyone knows who
+# sets them – Bohouš Dvořák, who drinks and was given the farm in '52 and
+# lets it rot – and everyone has a reason to say nothing, and an excuse
+# ready: last year's army manoeuvres left telephone wire all over. Milada,
+# the nurse, goes from house to house and wants the truth; what she learns
+# is that the village doesn't, and in the end neither does she.
 #
-# The rest is her going from house to house, and whom each one suspects
-# says who they are: Jiřina the Polednice, or the dog-catcher who came
-# through with his cart; Hynek knows the dog-catcher pays twenty crowns a
-# dog, and that the one man who wasn't digging (Václav) was seen riding off
-# on the farář's bicycle with a sack that moved; the farář blames his own
-# sermon; Václav no one; Milada only herself.
+# Three acts, about ten minutes: Nález (the dead doe), Mlčení (each one's
+# reason, the dog in the snare, Bohouš's threat), Rybník (Bohouš dead in
+# the reeds, Milada washing the body, the funeral, back at Jiřina's).
+# Left open on purpose: hoof-shaped bruises on his chest, a shiny new
+# snare on his ankle, deer tracks all round the pond, and Jiřina, who
+# "knows the meadow better than he does".
 #
-# What the player can piece together, and nobody says outright: Azor fell
-# into another hole and hurt a paw; Václav found him at noon and rode him in
-# a sack on the farář's bicycle to the vet in town. In the evening the dog
-# is tied to the well's crank with a bandaged paw and a red apple by him.
-# And Jiřina was the child in her grandmother's tale: she was three, and
-# they gave her an apple too. The hill gave up fourteen buttons.
-#
-# Each talk turns the day on to its hour as its dots come up, and holds it
-# there, so the day goes on only with the story.
+# The lines in [brackets] are what a line has to do, waiting for the words.
+# Scenes marked "venku" are meant to be spoken by people standing out on the
+# map (meadow, pond), which the game can't do yet: until it can, their
+# bubbles hang over the nearest cottage.
 
+# Act 1: Nález
 if house >= 3 trigger Rano
 if seen(Rano) and grain_area >= 3 trigger Pole
-if seen(Pole) and stodola >= 1 and house >= 5 trigger Poledne
-if seen(Poledne) and hospoda >= 1 trigger Hospoda
+if seen(Pole) and meadow_area >= 3 trigger Srna
+# Act 2: Mlčení
+if seen(Srna) and statek >= 1 trigger Statek
+if seen(Statek) and hospoda >= 1 trigger Hospoda
 if seen(Hospoda) and church >= 1 trigger Kostel
-if seen(Kostel) and jzd >= 1 and photos >= 1 trigger Druzstvo
-if seen(Druzstvo) and well >= 1 and footpaths >= 2 trigger Studna
+if seen(Kostel) and meadow_area >= 6 trigger Zofka
+if seen(Zofka) trigger Vecer
+# Act 3: Rybník
+if seen(Vecer) and footpaths >= 4 trigger Rybnik
+if seen(Rybnik) trigger Umyvani
+if seen(Umyvani) and cemetery >= 1 trigger Pohreb
+if seen(Pohreb) trigger Konec
 
-# three cottages: in the morning mist Jiřina tells Milada the old tale
+# ---------- Act 1: Nález ----------
+
+# 1. three cottages: the village as it is; Milada takes Jiřina's blood pressure
 ::Rano::
 pick jirina = oldest house
 pick vaclav = nearest house to jirina
@@ -48,114 +50,155 @@ at jirina
 hour 7 hold
 weather mist
 dots
-Milada: Dobrý ráno, Jiřino. Azore, sedni! Dneska nic nenesu, je pouť.
-Jiřina: Svatýho Václava. Víš, co se za pouti děje na kopci za družstvem?
-Milada: Kopou tam brambory.
-Jiřina: Když farář čte evangelium, otevře se tam skála. A v ní zlato.
-Jiřina: Babička to viděla. Nechala tam víc, než si odnesla.
-Milada: A co tam nechala?
-Jiřina: To ti neřeknu. Nechoď tam. A se psem už vůbec ne.
+Milada: [měří Jiřině tlak, všední ráno]
+Jiřina: [Žofka, pes, se jí plete pod nohy]
+Jiřina: [v noci zas někdo chodil po louce s baterkou]
+Milada: [nevšímá si toho]
 unlock grain
 ::
 
-# a bit of grain sown: Václav, next door, has his name day and a warning
+# 2. a field sown: Václav, from the farm, curses Bohouš and the manoeuvres
 ::Pole::
 at vaclav
 hour 10 hold
 weather fair
 dots
-Milada: Všechno nejlepší, Václave. K svátku.
-Václav: Díky. Slyšelas? Půl vsi je na kopci s lopatama.
-Václav: Hynek kope od šesti. Farář bude kázat lavicím.
-Milada: Já se tam jen kouknu. S Azorem.
-Václav: Kdo se jde jen kouknout, ten tam většinou něco nechá.
-allow house 5
-allow stodola 1
+Václav: [Bohouš zas nepřišel do práce, chlastal]
+Václav: [po manévrech leží drát všude, krávy se do něj motaj]
+Milada: [...]
+unlock meadow
 ::
 
-# five cottages and a barn: the noon bell, and the dog is gone
-::Poledne::
-pick stodola = newest stodola
-at stodola
+# 3. venku, on the meadow: the dead doe; the excuse, then the name
+::Srna::
+at vaclav
 hour 12 hold
 dots
-Jiřina: Milado, co hledáš? Bledá jsi jak stěna.
-Milada: Azora. Uvázala jsem ho u tý díry a slezla dolů. Jen na chvilku.
-Milada: Když jsem vylezla, byl provaz prázdnej.
-Jiřina: Poledne. Co necháš v poledne bez dozoru, to si vezme Polednice.
-Milada: Jiřino…
-Jiřina: Nebo pohodný. Jezdil ráno vsí s vozem.
-allow hospoda 1
-unlock footpath
+Milada: [najde srnu v oku, mrtvou]
+Václav: To je po vojácích.
+Milada: [drát vojáků je zrezlej, tohle je lesklý, čerstvě utažený]
+Václav: To bude Bohouš.
+Václav: Ale já nic neřek.
+Milada: [oko si nechá]
+chronicle: Na louce nalezeny zbytky drátu po vojenském cvičení.
+allow statek 1
 ::
 
-# the pub built: Hynek, muddy from the hill, knows prices and takes bets
+# ---------- Act 2: Mlčení ----------
+
+# 4. the farm built: run down, a hungry dog on a chain, Bohouš asleep inside
+::Statek::
+pick statek = newest statek
+at statek
+hour 14 hold
+dots
+Václav: [pojď pryč, než se vzbudí]
+Milada: [v kůlně kotouče drátu, čistě smotané]
+Václav: [statek dostal v 52., když odvezli Kubíčkovy; má známý na národním výboru]
+Václav: [jedno jeho slovo a člověk nemá práci]
+allow hospoda 1
+::
+
+# 5. the pub built: Hynek pours for him on tick, and holds to the excuse
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
-hour 14 hold
+hour 15:30 hold
 dots
-Hynek: Milado! Pivo, nebo jen drby?
-Milada: Byls na kopci. Neviděls Azora?
-Hynek: Viděl jsem díru, hlínu a čtrnáct knoflíků. Z uniforem.
-Hynek: Pohodný platí za psa dvacet korun. To je dvacet piv.
-Hynek: Na kopci byli všichni. Jenom jeden ne.
-Milada: Václav.
-Hynek: A pak jel někdo po silnici na farářově kole. S pytlem na zádech.
-Hynek: A ten pytel se hejbal, Milado.
-chronicle: Farářovi odcizeno jízdní kolo značky Favorit.
+Milada: [...]
+Hynek: [po vojácích tu toho zůstalo, do toho se chytne všechno]
+Hynek: [Bohouš mi dluží za půl roku a já mu nalejvám dál]
+Hynek: [aby mi nechodil za barák]
 allow church 1
 ::
 
-# the church built: the farář read the Gospel to empty pews, and blames
-# himself; by the church the illustrations open (the drawing button at the top)
+# 6. the church built: the farář knows more, from confession, and may not
+# say; by the church the illustrations open (the drawing button at the top)
 ::Kostel::
 pick kostel = newest church
 at kostel
-hour 16:30 hold
+hour 17 hold
 weather cloudy hold
 dots
-Farář: Paní Milado. Na mši vás nevídám, tak jdete pro něco.
-Milada: Pro psa. A prej vám zmizelo kolo.
-Farář: Kázal jsem dneska o pokladech, co je mol nežere.
-Farář: Lavice byly prázdný. Všichni šli hledat ty, co je mol žere.
-Farář: Jestli se vám něco ztratilo, poslal jsem vás tam já.
-Milada: Tam jsem šla sama, pane faráři.
-Farář: Psi se vracej, paní Milado. To kola ne. Bože, odpusť mi.
+Milada: [...]
+Farář: [mluví o odpuštění]
+Farář: [ví víc, než smí říct]
+Farář: [sám tomu, co říká, nevěří]
 unlock photo
-allow jzd 1
 ::
 
-# the JZD built and the first illustration drawn: Václav comes in late
-::Druzstvo::
-pick jzd = newest jzd
-at jzd
-hour 18 hold
+# 7. venku, more meadow sown: Žofka in a snare, alive; Milada stitches the leg
+::Zofka::
+at jirina
+hour 18:30 hold
 dots
-Václav: Krávy řvou, Milado. Ještě jsem nedojil.
-Milada: Kdes byl celej den? Na svátek?
-Václav: Po kopcích. A ve městě.
-Milada: Voníš jak od doktora, Václave. A máš kolomaz na kalhotách.
-Václav: Dělám u traktorů.
-Milada: Hynek říká, žes vezl pytel. Co se hejbal.
-Václav: Hynek toho říká. Běž se podívat ke studni.
-allow well 1
+Jiřina: [Žofka! křičí]
+Milada: [ošetří a sešije nohu na místě]
+Jiřina: Louku znám líp než on.
 ::
 
-# the well, and a path up to it: in the evening Azor is tied to the crank
-::Studna::
-pick studna = newest well
-at studna
-hour 20:30 hold
+# 8. that evening at the pub: Bohouš's one scene; nobody speaks up
+::Vecer::
+at hospoda
+hour 21 hold
+weather fair hold
+dots
+Bohouš: [opilý; ví, že Milada má jeho drát]
+Bohouš: Vrať mi ho. Nebo si dej pozor, kudy chodíš.
+Milada: [...]
+Hynek: [leští sklenice, nic]
+unlock footpath
+::
+
+# ---------- Act 3: Rybník ----------
+
+# 9. a path down to the pond: venku, next morning; Bohouš in the reeds
+::Rybnik::
+at vaclav
+hour 6 hold
 weather mist hold
 dots
-Jiřina: Milado! Je tady. Uvázanej u rumpálu.
-Jiřina: Tlapu má obvázanou. Obvaz jak z nemocnice.
-Milada: A vedle něj jablko.
-Jiřina: Červený. Z Václavovy zahrady.
-Milada: Co tam babička tehdy nechala, Jiřino?
-Jiřina: Mě. Byly mi tři.
-Jiřina: Za rok mě tam našla. A taky jsem měla jablko.
-chronicle: Na sv. Václava kopáno na kopci za družstvem. Nalezeno 14 knoflíků.
-end: Skála na kopci se otevírá jednou za rok. Azor od té doby na kopec nechodí.
+Václav: [našel ho v rákosí, zamotanýho v drátu]
+Hynek: Opilej. Zamotal se do drátu po vojácích.
+Václav: [přikyvuje]
+Milada: [všude kolem srní stopy, jako by tu stálo celý stádo]
+Václav: Milado, tys tu něco viděla?
+Milada: [...]
+allow cemetery 1
+::
+
+# 10. at the farm, noon: Milada and Jiřina wash the body; Milada's choice
+::Umyvani::
+at statek
+hour 12 hold
+weather cloudy hold
+dots
+Milada: [věcně, jako sestra]
+Milada: [na hrudi modřiny jako od kopyt]
+Milada: [na kotníku lesklý, čerstvě utažený oko]
+Jiřina: Mrtvej je lehčí než živej.
+Milada: [doktor se ptá, co viděla; oko sundá]
+Milada: Utonul.
+::
+
+# 11. the cemetery built: the funeral, short; the farář says the words
+::Pohreb::
+at kostel
+hour 15 hold
+dots
+Farář: [o nešťastné náhodě]
+Farář: [zpovědní tajemství nese dál, tentokrát mu nevadí]
+chronicle: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost.
+::
+
+# 12. back at Jiřina's, the next morning, in the same mist as the first
+::Konec::
+at jirina
+hour 7 hold
+weather mist hold
+dots
+Milada: [měří tlak, jako na začátku]
+Jiřina: Letos přijdou srny až k plotu.
+Milada: [hodí obě oka do kamen]
+end: Na statku se od toho podzimu nesvítí. Louka zarostla.
 ::

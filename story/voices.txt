@@ -22,4 +22,5 @@ Jiřina: old +1
 Milada: woman -1
 Václav: regular -2
 Hynek: deep +1
+Bohouš: deep -2
 Anička: woman +1
