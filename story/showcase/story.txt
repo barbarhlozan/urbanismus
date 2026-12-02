@@ -29,12 +29,14 @@
 # Act 1: Nález
 if house >= 3 trigger Rano
 if seen(Rano) and grain_area >= 3 trigger Pole
-if seen(Pole) and meadow_area >= 3 trigger Srna
+# (meadow the player sowed: the map has a wild one already – counted from
+# when the meadow opens, `louka_bylo`)
+if seen(Pole) and meadow_area >= louka_bylo + 3 trigger Srna
 # Act 2: Mlčení
 if seen(Srna) and statek >= 1 trigger Statek
 if seen(Statek) and hospoda >= 1 trigger Hospoda
 if seen(Hospoda) and church >= 1 trigger Kostel
-if seen(Kostel) and meadow_area >= 6 trigger Zofka
+if seen(Kostel) and meadow_area >= louka_bylo + 6 trigger Zofka
 if seen(Zofka) trigger Vecer
 # Act 3: Rybník
 if seen(Vecer) and footpaths >= 4 trigger Rybnik
@@ -72,6 +74,7 @@ Milada: [ptá se, kdo je Bohouš]
 Václav: [mávne rukou: ten ze statku]
 Václav: [po manévrech leží drát všude, krávy se do něj motaj]
 Milada: [slíbí, že se zastaví podívat na krávu, co se pořezala]
+set louka_bylo = meadow_area
 unlock meadow
 ::
 
