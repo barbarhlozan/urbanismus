@@ -5,10 +5,11 @@ the time used: Doprava (transport), Bydlení (housing), Výroba (industry, mines
 Občanská vybavenost (civic amenities: shops, pubs, offices, services, school, culture – none of
 it private, so there's no separate "business"), Prostranství (parks and squares) and Památky
 (landmarks). Along its bottom (under the rail on a computer) stand, in this order, Zpět and
-Znovu (undo, redo), Erase, Terrain and photo mode. Every building is its own thing to build: nothing upgrades into
+Znovu (undo, redo), Erase, photo mode and Terrain. Every building is its own thing to build: nothing upgrades into
 something else. Open a group to see its tools; click a tool to pick it up and click it
-again (or close its group, or **Esc**) to put it down. The **–** folds the menu into a single
-Build button; picking a tool folds it too, out of the way, and it comes back when you put the
+again (or close its group, or **Esc**) to put it down. A group's drawer shows only its tiles,
+no name over them: the tab's drawing says which group it is. On a computer, its tab clicked
+again folds the drawer; on a phone the **–** folds the menu into a single Build button; picking a tool folds it too, out of the way, and it comes back when you put the
 tool down. A bigger size of a thing is a building of its own, beside the smaller one (the
 Stavení and the Velké stavení, the pond and the big one…). While a tool is in hand, it sits in
 the dock at the bottom edge with its options (rotate, another look, bend…) beside it and an

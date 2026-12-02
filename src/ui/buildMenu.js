@@ -146,11 +146,9 @@ export class BuildMenu {
           <div class="bm-tabs" role="tablist">${this.groups.map((c) => `
             <button class="bm-tab" role="tab" data-tab="${c.id}" title="${esc(groupName(c))}" aria-label="${esc(groupName(c))}">${tabIcon(c)}<span class="key"></span></button>`).join('')}
           </div>
-          <span class="bm-title"></span>
           <button class="close bm-fold" aria-label="${t('build.fold')}">–</button>
         </div>
         <div class="bm-body">
-          <div class="bm-caption"></div>
           ${this.groups.map((c) => `
             <div class="bm-tools hidden" data-group="${c.id}">${shown.filter((t) => tabOf(t) === c.id).map(tile).join('')}</div>`).join('')}
         </div>
@@ -185,8 +183,6 @@ export class BuildMenu {
     this.terrainEl = this.el.querySelector('.bm-loose [data-act="terrain"]');
     this.looseUndoEl = this.el.querySelector('.bm-loose [data-act="undo"]');
     this.looseRedoEl = this.el.querySelector('.bm-loose [data-act="redo"]');
-    this.captionEl = this.el.querySelector('.bm-caption');
-    this.titleEl = this.el.querySelector('.bm-title');
     this.bodyEl = this.el.querySelector('.bm-body');
     this.railEl = this.el.querySelector('.bm-rail');
     this.headEl = this.el.querySelector('.bm-head');
@@ -535,7 +531,9 @@ export class BuildMenu {
       g.classList.toggle('hidden', g.dataset.group !== id);
       if (g.dataset.group === id) shown = g;
     }
-    this.captionEl.textContent = this.titleEl.textContent = (id ? groupName({ id }) : '');
+    // (no group name over the tiles: the tab's drawing says which it is;
+    // the name is there for a screen reader)
+    this.bodyEl.setAttribute('aria-label', id ? groupName({ id }) : '');
     this.place();
     // the tiles of the group come in one by one
     if (animate && shown) cascade(shown.querySelectorAll('.bm-tool'));

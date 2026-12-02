@@ -274,7 +274,7 @@ export function corner(el, show, [w, h], at = 'right') {
   const frames = [{ clipPath: small, opacity: 0.4 }, { clipPath: 'inset(0px 0px 0px 0px)', opacity: 1 }];
   const anims = [el.animate(show ? frames : frames.reverse(),
     { duration: show ? MOTION.resize : MOTION.out, easing: show ? MOTION.easeIn : 'cubic-bezier(0.5, 0, 0.8, 0.4)', fill: show ? 'none' : 'forwards' })];
-  if (show) anims.push(...follow(el.querySelectorAll('.bm-head, .bm-caption, .bm-tools:not(.hidden) .bm-tool, .bm-loose')));
+  if (show) anims.push(...follow(el.querySelectorAll('.bm-head, .bm-tools:not(.hidden) .bm-tool, .bm-loose')));
   const frame = frameOf(el);
   if (show && frame) {
     anims.push(frame.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }],
