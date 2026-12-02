@@ -294,3 +294,13 @@ test('a spot by the newest pond (no house number)', () => {
   const [cx, cy] = w.centerOf(pond);
   assert.ok(Math.hypot(x - cx, y - cy) < 2.5, `${x},${y} by ${cx},${cy}`);
 });
+
+test('water near footpath: where a path comes down to a pond', async () => {
+  const { pathsToWater } = await import('../src/story/variables.js');
+  const s = parseStory(`::A::\nspot breh = water near footpath\n::`);
+  assert.deepEqual(s.errors, []);
+  const step = s.branches.get('a').steps[0];
+  assert.equal(step.toPath, true);
+  const w = flatWorld(30, 30);
+  assert.deepEqual(pathsToWater(w), []); // no path, no water
+});

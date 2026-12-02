@@ -29,6 +29,7 @@ import { townVariables } from './variables.js';
 import { UNLOCKS, loadUnlocks, resolveScheme, applyScheme } from './unlocks.js';
 import { STRUCTURE_TYPES, REVIEWED, isNumbered } from '../../structures/index.js';
 import { fieldsOf } from '../sim/fields.js';
+import { pathsToWater } from './variables.js';
 
 // The people of a scene out on the map stand this far (grid units) from
 // its middle, round it, facing in – a ring the wider the more of them.
@@ -182,7 +183,7 @@ export class Storyteller {
     for (const step of branch.steps) {
       if (step.kind === 'unlock') UNLOCKS.apply(step.unlock, step.name, step.cap);
       else if (step.kind === 'pick') this.state.places[step.name] = this.pick(step.name, step.which);
-      else if (step.kind === 'spot') (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType);
+      else if (step.kind === 'spot') (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType, step.toPath);
       else if (step.kind === 'set') this.state.vars[step.name] = evaluate(step.expr, lookup, (k) => this.seen(k), (ref) => !!this.standing(ref));
     }
   }
@@ -262,11 +263,13 @@ export class Storyteller {
   // among trees).
   // `by` a building: the open dot nearest it, outside it (none standing:
   // null); `byType`, the newest of that type or tag standing, numbered or not.
-  spotAt(what, near, byType) {
+  // `toPath` (water near footpath): the bank where a footpath comes down to it.
+  spotAt(what, near, byType, toPath = false) {
     const w = this.world;
     const newest = byType && [...w.structures.values()].filter((s) => !s.ruin && [STRUCTURE_TYPES[s.type]?.id, ...(STRUCTURE_TYPES[s.type]?.tags ?? [])].some((n) => normalName(n) === byType)).at(-1);
     const from = near ? this.standing(near) : newest ?? null;
-    const [fx, fy] = from ? w.centerOf(from) : [w.grid.width / 2, w.grid.height / 2];
+    const path = toPath ? pathsToWater(w).at(-1) : null;
+    const [fx, fy] = path ?? (from ? w.centerOf(from) : [w.grid.width / 2, w.grid.height / 2]);
     const far = ([x, y]) => (x - fx) ** 2 + (y - fy) ** 2;
     if (what === 'by') {
       if (!from) return null;
@@ -566,7 +569,7 @@ export class Storyteller {
           }
           break;
         case 'spot':
-          (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType);
+          (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType, step.toPath);
           this.world.events.emit('story:changed');
           break;
         case 'dots': {

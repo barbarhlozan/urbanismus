@@ -39,7 +39,7 @@ if seen(Hospoda) and church >= 1 trigger Kostel
 if seen(Kostel) and meadow_area >= louka_bylo + 6 trigger Zofka
 if seen(Zofka) trigger Vecer
 # Act 3: Rybník
-if seen(Vecer) and pond >= 1 trigger Rybnik
+if seen(Vecer) and footpath_water >= 1 trigger Rybnik
 if seen(Rybnik) trigger Umyvani
 if seen(Umyvani) and wayside_cross >= 1 trigger Pohreb
 if seen(Pohreb) trigger Konec
@@ -155,7 +155,7 @@ Jiřina: [děkuje, hladí psa]
 Jiřina: Louku znám líp než on.
 ::
 
-# 8. Večer v hospodě – straight after Žofka – opens: the pond, and footpaths
+# 8. Večer v hospodě – straight after Žofka – opens: footpaths
 ::Vecer::
 at hospoda
 hour 21 hold
@@ -168,16 +168,16 @@ Milada: [neodpoví]
 Bohouš: [nebo si dej pozor, kudy chodíš]
 Hynek: [leští sklenice, nic neřekne]
 sound
-allow only pond 1
 unlock footpath
 ::
 
 # ---------- Act 3: Rybník ----------
 
-# 9. U rybníka (venku), ráno – starts: the pond built – opens: the cross
+# 9. U rybníka (venku), ráno – starts: a footpath drawn down to the map's
+# pond – opens: the cross
 # (from here all is quiet, till the end: only the bells at the funeral)
 ::Rybnik::
-spot breh = by pond
+spot breh = water near footpath
 at breh
 hour 6 hold
 weather mist hold

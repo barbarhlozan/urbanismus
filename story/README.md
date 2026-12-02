@@ -53,6 +53,7 @@ one name.
 | `ruins` | buildings burnt down and not cleared away (a burnt house counts as no `house`) |
 | `roads`, `lanes`, `streets`, `footpaths`, `railways` | how long, in dots |
 | `bridges` | crossings over water |
+| `footpath_water` | footpath dots that come down to a pond or a lake (not the river): a path drawn to the water |
 | `trees` | trees and other nature on the map |
 | `fields`, `field_area`, `largest_field` | crop fields (grain, potatoes, meadow): how many, grid squares sown in all, and in the biggest |
 | `grain_area`, `potatoes_area`, `meadow_area` | grid squares of each crop (a new map may have a wild meadow already; a dab of the brush is about one square) |
@@ -97,7 +98,7 @@ The wind blows over the meadow.
 | `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
-| `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well). `at name` then has the speakers stand there (see below) |
+| `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well); `water near footpath`: the bank where a footpath comes down to a pond or a lake. `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |

@@ -331,9 +331,12 @@ export function parseStory(text) {
       // `meadow`, `meadow near farm`, `by farm`
       const src = m[2].trim(), by = /^by\s+(\S+)$/i.exec(src);
       const w = by ? [src, 'by', by[1]] : /^(\S+)(?:\s+(?:near|to)\s+(\S+))?$/i.exec(src);
+      // (`water near footpath`: where a footpath comes down to it)
+      const toPath = !by && /^(footpath|path)s?$/i.test(w?.[2] ?? '');
+      if (toPath) w[2] = undefined;
       const what = w && normalName(w[1]);
       if (!what || !SPOT_KINDS.includes(what) || (what === 'by' && !by)) fail(line, `a spot is ${SPOT_KINDS.filter((k) => k !== 'by').join(', ')}, maybe near a place (spot louka = meadow near farm), or by one (spot breh = by pond), not "${src}"`);
-      else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), line });
+      else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), ...(toPath && { toPath: true }), line });
     } else if ((m = PICK.exec(t))) {
       try {
         branch.steps.push({ kind: 'pick', name: normalName(m[1]), which: parseWhich(m[2]), line });

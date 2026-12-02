@@ -10,6 +10,7 @@
 //   ruins                      buildings burnt down and not cleared away
 //   roads, lanes, streets, footpaths, railways   how many dots long
 //   bridges                    crossings over water (any network)
+//   footpath_water             footpath dots that come down to a pond or a lake
 //   trees                      trees and other nature on the map
 //   fields, field_area         crop fields (grain, potatoes, meadow): how many,
 //                              and how many grid squares sown in all
@@ -59,6 +60,7 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   v.set('footpaths', length(world.networks.path));
   v.set('railways', length(world.networks.rail));
   v.set('bridges', countBridges(world));
+  v.set('footpath_water', pathsToWater(world).length);
   v.set('trees', world.features.size);
   // (a crumb of crop left by the brush's wavering edge is no field)
   const fields = world.crops ? fieldsOf(world).list.filter((f) => f.area >= 1) : [];
@@ -76,6 +78,28 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   v.set('minutes', Math.floor((world.time ?? 0) / 60));
   v.set('photos', photos);
   return v;
+}
+
+// The footpath dots (as [x, y], world units) that come down to still water
+// – a pond or a lake, not the river – within a dot of its edge: where a
+// path leads to the water (the story's `footpath_water`, and its spot
+// `water near footpath`).
+export function pathsToWater(world) {
+  const layer = world.networks.path, scale = layer.scale ?? 1, t = world.terrain, g = world.grid;
+  const still = (x, y) => {
+    const n = g.nodeAt(x, y);
+    return n >= 0 && t.isWater(n) && !t.isRiver(n);
+  };
+  const seen = new Set(), out = [];
+  for (const [a, b] of layer.graph.edges()) {
+    for (const f of [a, b]) {
+      if (seen.has(f)) continue;
+      seen.add(f);
+      const [fx, fy] = layer.grid.xy(f), x = fx * scale, y = fy * scale;
+      if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => still(x + dx, y + dy))) out.push([x, y]);
+    }
+  }
+  return out;
 }
 
 // Runs of a network over water (as render/bridges.js finds them, without
