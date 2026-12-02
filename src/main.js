@@ -13,7 +13,7 @@ import { Chronicle } from './sim/chronicle.js';
 import { Storyteller } from './story/storyteller.js';
 import { Kecy } from './story/kecy.js';
 import { UNLOCKS, applyScheme } from './story/unlocks.js';
-import { SHOWCASE, showcaseMode, showcaseMap, startShowcase, leaveShowcase, whenLeftAlone } from './story/showcase.js';
+import { SHOWCASE, showcaseMode, showcaseMap, startShowcase, continueShowcase, showcaseBegun, leaveShowcase, whenLeftAlone } from './story/showcase.js';
 import { EndSheet } from './ui/endSheet.js';
 import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
@@ -187,12 +187,13 @@ const entering = (() => {
 })();
 // ?dev in the address: the tools for making the game, not playing it – the
 // console's cmd, the time, fire and kecy menus, the Catalogue (\) and
-// ?testing – so a player never meets them
+// ?testing – so a player never meets them. `cmd.devmode()` puts it on and
+// off while the game runs (setDev)
 const flag = (name) => {
   const v = new URLSearchParams(location.search).get(name);
   return v !== null && v !== '0' && v !== 'false';
 };
-const dev = flag('dev');
+let dev = flag('dev');
 // ?dev&testing: never the main menu, the town straight away – for trying
 // things out quickly
 const testing = dev && flag('testing');
@@ -293,7 +294,7 @@ let atMenu = toMenu;
 document.body.classList.toggle('at-menu', atMenu);
 // No town to go back into: the main menu stands over a little village put
 // up for the picture – the church and a few cottages round it, as on the
-// game's cover – on the map just made, which is never saved (Nová hra
+// game's cover – on the map just made, which is never saved (Sandbox
 // makes the real one).
 if (toMenu && !hasSave) {
   stopAutosave();
@@ -778,7 +779,6 @@ const assetsPage = new AssetsPage(uiRoot);
 const newMapMenu = new NewMapMenu(uiRoot, uiRoot.querySelector('[data-act="newMap"]'), {
   onCreate: newMap,
   onExport: () => exportCity(world),
-  onClose: () => { if (atMenu) mainMenu.list.querySelector('[data-mm="newGame"]')?.focus({ preventScroll: true }); },
 });
 // The main menu (ui/mainMenu.js): what the game opens on, and where the
 // Menu's Hlavní menu (and Esc, with nothing else to put away) goes back to.
@@ -796,40 +796,52 @@ const settingsPanel = new SettingsPanel(uiRoot, {
   },
 });
 const mainMenu = new MainMenu(uiRoot, {
-  hasSave,
+  begun: showcaseBegun(),
   town: hasSave ? world.name : null,
   settings: settingsPanel,
   actions: {
-    play: () => enterTown(),
-    newGame: (btn) => newMapMenu.openFrom(btn, { ask: mainMenu.hasSave }),
+    resume: () => playShowcase({ from: continueShowcase }),
+    play: () => playShowcase(),
+    sandbox: () => (hasSave || mainMenu.back ? enterTown() : rollSandbox()),
     open: (btn) => importCity(btn.getBoundingClientRect()),
     credits: (btn) => showCredits(btn.getBoundingClientRect()),
-    showcase: () => playShowcase(),
   },
 });
 
-// Ukázka (story/showcase.js): the showcase from its beginning, the
-// player's own town saved and left as it is (in the showcase itself:
+// Hrát (story/showcase.js): the story from its beginning, or (Pokračovat)
+// from where it was left; the player's own town saved and left as it is (in the showcase itself:
 // again from the beginning, for the next visitor).
-function playShowcase() {
+function playShowcase({ from = startShowcase, stand = showcase.stand } = {}) {
   if (autosave && hasSave && !showcase.on) saveNow();
   stopAutosave();
-  startShowcase();
+  from();
+  const url = new URL(location.href);
+  if (stand) url.searchParams.set('showcase', '');
+  else url.searchParams.delete('showcase');
+  location.replace(url);
+}
+
+// Sandbox with no town yet: a map rolled at random, everything else as the
+// New map menu has it at first.
+function rollSandbox() {
+  stopAutosave();
+  try { localStorage.setItem(PENDING_KEY, '{}'); } catch { /* storage unavailable: the main menu again */ }
   location.reload();
 }
 
 // The story's `end` (story/README.md): the closing sheet (ui/endSheet.js).
-// In the showcase it starts again for the next visitor – from its button,
+// At the stand it starts again for the next visitor – from its button,
 // left a while, or the whole stand left alone once the story has begun.
-const endSheet = new EndSheet(uiRoot, { again: showcase.on ? playShowcase : null });
+const endSheet = new EndSheet(uiRoot, { again: showcase.stand ? playShowcase : null, menu: showcase.on ? leaveForSandbox : null });
 story.onEnd = (line) => {
   tools.use(tools.defaultId);
   endSheet.show(world.name, line, { after: SHOWCASE.endFor });
 };
 // The showcase ended before a reload: its sheet again.
 if (showcase.on && world.story.ended != null) setTimeout(() => endSheet.show(world.name, world.story.ended, { after: SHOWCASE.endFor }), 2500);
-// Out of the showcase, for the free game: the main menu, the player's own
-// town (Ctrl+Alt+S, below).
+// Out of the showcase to the main menu, the story kept where it was (the
+// Menu's Hlavní menu; at the stand Ctrl+Alt+S, below).
+  if (autosave) saveNow();
 function leaveForSandbox() {
   stopAutosave();
   leaveShowcase();
@@ -837,7 +849,8 @@ function leaveForSandbox() {
   url.searchParams.delete('showcase');
   location.replace(url);
 }
-if (showcase.on) {
+if (showcase.on && !showcase.stand) UNLOCKS.kept.add('mainMenu');
+if (showcase.stand) {
   whenLeftAlone(SHOWCASE.idle, () => {
     if (world.story.seen.length || endSheet.shown) playShowcase();
   });
@@ -860,6 +873,7 @@ function enterTown() {
 function backToMenu({ always = false } = {}) {
   // (not while main_menu is locked: a visitor at the showcase stays in it;
   // `always`: cmd.menu() while making the game)
+  if (showcase.on) return leaveForSandbox();
   if (atMenu || opening || (!always && !UNLOCKS.allowsControl('mainMenu'))) return false;
   if (autosave) saveNow();
   popup.hide();
@@ -869,7 +883,7 @@ function backToMenu({ always = false } = {}) {
   if (newMapMenu.open) newMapMenu.toggle(false);
   settingsPanel.hide();
   tools.use(tools.defaultId);
-  if (world.structures.size) mainMenu.setTown(world.name);
+  mainMenu.setTown(world.name);
   atMenu = true;
   document.body.classList.add('at-menu');
   mainMenu.show();
@@ -1031,14 +1045,14 @@ attachInput(inputEl, {
 });
 
 window.addEventListener('keydown', (e) => {
-  // with ?dev, the key above Tab: the game's console (dev/console.js)
-  if (devConsole && !e.target.closest?.('input, textarea') && devConsole.key(e)) return;
+  // the key above Tab (without ?dev held): the game's console (dev/console.js)
+  if (!e.target.closest?.('input, textarea') && devConsole.key(e)) return;
   // the stand's own keys, which a visitor won't hit by chance (by place:
   // the same on any layout): Ctrl+Alt+R the showcase from its start,
   // Ctrl+Alt+S out of it to the main menu, for the free game
   if (e.ctrlKey && e.altKey && !e.metaKey && (e.code === 'KeyR' || (e.code === 'KeyS' && showcase.on))) {
     e.preventDefault();
-    if (e.code === 'KeyR') playShowcase();
+    if (e.code === 'KeyR') playShowcase({ stand: true });
     else leaveForSandbox();
     return;
   }
@@ -1297,15 +1311,35 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-// With ?dev, handy for debugging from the console: cmd.help() (src/dev/commands.js).
-if (dev) window.cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole?.toggle(false); return ok; } });
-// …and typed in the game's own console, the key above Tab (dev/console.js)
-const devConsole = dev ? new DevConsole(uiRoot, window.cmd) : null;
+// Handy for debugging, with ?dev from the browser's console: cmd.help() (src/dev/commands.js).
+const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
+// …and typed in the game's own console, the key above Tab, without ?dev held (dev/console.js)
+const devConsole = new DevConsole(uiRoot, cmd, { hold: () => !dev });
 // TEMPORARY: the time and the fires from two drawings beside the chronicle
 // (the fires act on the building whose card was opened last)
-if (dev) {
-  const devMenus = new DevMenus(uiRoot, { world, cmd: window.cmd, popup });
-  ctx.onPick = (s) => devMenus.pick(s);
+let devMenus = null;
+ctx.onPick = (s) => devMenus?.pick(s);
+function showDev() {
+  if (dev) {
+    window.cmd = cmd;
+    devMenus ??= new DevMenus(uiRoot, { world, cmd, popup });
+  } else {
+    delete window.cmd;
+    devMenus?.remove();
+    devMenus = null;
+    if (assetsPage.open) assetsPage.toggle(false);
+  }
+}
+// On or off without loading again; the address keeps it for the next load.
+function setDev(on) {
+  dev = on;
+  const url = new URL(location.href);
+  if (on) url.searchParams.set('dev', '');
+  else for (const name of ['dev', 'testing']) url.searchParams.delete(name);
+  history.replaceState(null, '', url);
+  showDev();
+  return dev;
+showDev();
 }
 // a house being talked in: clicking it goes on a line (src/story/kecy.js;
 // the story's talks too, its sheet over the house, ui/bubbles.js)

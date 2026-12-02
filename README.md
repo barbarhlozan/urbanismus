@@ -14,9 +14,9 @@ The game opens on the **main menu** (`src/ui/mainMenu.js`): the game's name unde
 pen, as on the cover, and a column of words at the left (at the bottom on a phone) over the map,
 which drifts slowly behind it – the saved town (nothing is built and nothing burns while it's
 up; its people go about as ever), or on a first visit a little village with a church put up for
-the picture (never saved). **Pokračovat** goes back into the saved town (its name written under
-it), **Nová hra** opens the New map dialog, **Otevřít ze souboru** opens a town from a file,
-**Ukázka** starts the showcase (below), **Nastavení** opens the Settings in the column's place, **Ukončit hru** (only in the desktop app) closes the game, and **Poděkování** the credits. **↑ ↓**
+the picture (never saved). **Pokračovat** (once it's begun) goes on with the story, **Hrát** starts it from its beginning (the
+showcase, below), **Sandbox** is the free game: the saved town (its name written under it), or the
+first time a map rolled at random (another is made with New map in the Menu), **Otevřít ze souboru** opens a town from a file, **Nastavení** opens the Settings in the column's place, **Ukončit hru** (only in the desktop app) closes the game, and **Poděkování** the credits. **↑ ↓**
 go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡), or
 **Esc** with nothing left to put away, goes back to it. A new map, a town opened from a file and
 another language picked in the town go straight into the town; another language picked in the
@@ -30,7 +30,9 @@ English keyboard, `;` on a Czech one; `src/dev/console.js`): cmd's commands type
 `cmd.` (`story.goto('Vecer')`, `weather('rain')`, a bare `story.times` does it), or without
 the brackets (`weather.rain`, `place house 20 20`), what fits
 offered as you type with its line of the help (Tab takes it), `help` / `help story`, ↑ ↓ for
-what was typed before. A player without it meets none of them.
+what was typed before. A player without it meets none of them. Without `?dev` the console opens
+when its key is held for 3 s; `devmode` typed there turns the rest on (and puts `?dev` in the
+address), and `devmode` again, or the last drawing beside the chronicle, off.
 
 **Settings** (`src/ui/settingsPanel.js`) is one panel, in the main menu or under the Menu's
 Nastavení in the town: the sound's three levels (all of it – down to nothing, the sound off –
@@ -169,7 +171,9 @@ Grandma: So in this village there were five houses and not much else.
 How to write it, and everything a rule can count, is in [`story/README.md`](story/README.md).
 
 **The showcase** (`src/story/showcase.js`, plan in `docs/showcase-plan.md`) is a short game for
-a laptop at a stand: **Ukázka** in the main menu, or **`?showcase`** in the address. It is told
+a laptop at a stand: **`?showcase`** in the address. **Hrát** in the main menu plays the same story off the stand: the
+Menu and Esc lead back to the main menu (its place kept), nothing starts again by itself, and the
+closing sheet's button goes to the main menu. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json` (a town exported from the game; without one, a map rolled
 from a fixed seed). It goes straight into the town, starting with three cottages. Nobody
@@ -188,7 +192,7 @@ last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, s
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
 `src/story/showcase.js`).
 
-In the showcase the Menu (≡) holds one thing, **Začít znovu**: the showcase from its beginning.
+At the stand the Menu (≡) holds one thing, **Začít znovu**: the showcase from its beginning.
 At the stand: **Ctrl+Alt+R** starts the showcase again from the beginning (from anywhere, the
 main menu too), **Ctrl+Alt+S** leaves it for the main menu and the free game. With `?dev`,
 `cmd.story.goto('Branch')` jumps to a scene, the ones before it taken as told (what they open

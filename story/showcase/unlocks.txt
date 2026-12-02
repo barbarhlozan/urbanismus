@@ -5,8 +5,9 @@
 lock all
 allow only house 3
 
-# a visitor stays in the game: no new map, files, settings or way out to
-# the main menu (Ukázka, or ?showcase in the address, starts it again);
+# a visitor stays in the game: no new map, files or settings, and at the
+# stand (?showcase in the address) no way out to the main menu (played from
+# the main menu, the way back stays, main.js);
 # the camera opens at the very end (story.txt: its photo ends the showcase)
 lock controls
 # …but it can be started again from the Menu (≡)

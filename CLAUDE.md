@@ -17,7 +17,8 @@ something, read `## Where things live` in the README; the player's controls are 
   (or `'en'`) beforehand to skip the question.
 - **`?dev`** brings out the tools for making the game, kept from players: `window.cmd` in the
   console (builds, erases, sets the time and weather; `cmd.help()`) – also typed in the game's
-  own console on the key above Tab, without the `cmd.` –, the time, fire and kecy menus beside
+  own console on the key above Tab, without the `cmd.` (no `?dev`: the key held 3 s, then
+  `devmode`) –, the time, fire and kecy menus beside
   the chronicle, and the Catalogue of every drawing on `\` (if unlocked). A new command gets a
   line in `helpLines` (dev/commands.js): the console offers it from there.
 

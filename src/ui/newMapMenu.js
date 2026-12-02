@@ -16,9 +16,7 @@
 //                       `terrain` overrides CONFIG.terrain for generateWorld
 //   onExport()          saves the current town to a file (saveFile.js)
 //
-// It opens from the Menu's New map drawing, or from the main menu's Nová hra
-// (openFrom(button, { ask })): `ask` false when there is no town to lose (a
-// first visit), and "Create" then goes straight on.
+// It opens from the Menu's New map drawing.
 
 import { townName } from '../core/townName.js';
 import { reveal, isShown, bump } from './motion.js';
@@ -74,10 +72,8 @@ const STORE_KEY = 'urbanismus.newMap';
 const randomSeed = () => Math.floor(Math.random() * 1e9);
 
 export class NewMapMenu {
-  constructor(root, button, { onCreate, onExport, onClose = () => {} }) {
-    this.button = this.menuButton = button;
-    this.asks = true; // (the question before the town goes: openFrom())
-    this.onClose = onClose;
+  constructor(root, button, { onCreate, onExport }) {
+    this.button = button;
     this.onCreate = onCreate;
     this.onExport = onExport;
     this.choice = Object.fromEntries(SETTINGS.map((s) => [s.key, s.pick]));
@@ -174,11 +170,11 @@ export class NewMapMenu {
       e.preventDefault(); // not a click on the label's input
       this.rollName();
     });
-    this.el.querySelector('.create').addEventListener('click', () => (this.asks ? this.ask(true) : this.create()));
+    this.el.querySelector('.create').addEventListener('click', () => this.ask(true));
     this.el.addEventListener('keydown', (e) => {
       e.stopPropagation(); // no hotkeys while typing
       if (e.key === 'Escape') this.toggle(false);
-      if (e.key === 'Enter' && e.target === this.nameEl) (this.asks ? this.ask(true) : this.create());
+      if (e.key === 'Enter' && e.target === this.nameEl) this.ask(true);
     });
 
     // a click anywhere else closes it (beside the question: just that)
@@ -208,28 +204,12 @@ export class NewMapMenu {
     if (refocus) (show ? this.confirmEl.querySelector('.export-go') : this.el.querySelector('.create')).focus({ preventScroll: true });
   }
 
-  // Open it from another button (the main menu's Nová hra); `ask`: whether
-  // there's a town to lose, and so the question before it goes.
-  openFrom(button, { ask = true } = {}) {
-    if (this.open) return;
-    this.button = button;
-    this.asks = ask;
-    this.toggle(true);
-  }
-
   toggle(open = !this.open) {
     if (!open) this.ask(false, false);
-    const was = this.open;
     reveal(this.scrim, open, { fade: true });
     reveal(this.el, open, { from: [0, 10], rows: '.newmap-name, .newmap-scene, .setting-row' });
     this.button?.classList.toggle('on', open);
     this.button?.setAttribute('aria-expanded', String(open));
-    if (was && !open) {
-      // (back to the Menu's drawing, and its question, for the next time)
-      this.button = this.menuButton;
-      this.asks = true;
-      this.onClose();
-    }
     if (open) {
       this.rollName();
       this.refresh();

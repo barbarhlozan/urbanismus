@@ -181,6 +181,10 @@ test('the showcase starts with three cottages', async () => {
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
   assert.equal(UNLOCKS.allowsControl('photo'), false);
   assert.equal(UNLOCKS.allowsControl('mainMenu'), false);
+  // (played from the main menu, the way back there stays)
+  UNLOCKS.kept.add('mainMenu');
+  assert.equal(UNLOCKS.allowsControl('mainMenu'), true);
+  UNLOCKS.kept.clear();
   assert.equal(UNLOCKS.allowsControl('newMap'), false);
 });
 

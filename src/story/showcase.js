@@ -10,9 +10,11 @@
 // the game (Export) or the autosave copied out; without one, a map rolled
 // from SHOWCASE.seed.
 //
-// Started by ?showcase in the address, or by Ukázka in the main menu (or
-// the stand's Ctrl+Alt+R, main.js; Ctrl+Alt+S leaves it for the main menu
-// and the free game). This tab then stays in it: a reload (the GL loss in
+// Played two ways. From the main menu's Hrát it's a game like any other:
+// the Menu leads back to the main menu, and Pokračovat there goes on where
+// it was left. With ?showcase in the address it's the stand: no way out but
+// Ctrl+Alt+S (main.js; Ctrl+Alt+R starts it again), and left alone it starts
+// again by itself. This tab then stays in it: a reload (the GL loss in
 // main.js, the browser letting the tab go) comes back where the game was, and only starting it
 // again (startShowcase) goes back to the beginning.
 
@@ -39,7 +41,7 @@ const write = (v) => { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage
 export function showcaseMode(asked) {
   let state = read();
   if (asked && !state) state = 'new'; // (?showcase, first time in this tab)
-  if (!state) return { on: false, fresh: false };
+  if (!state) return { on: false, fresh: false, stand: false };
   const fresh = state === 'new';
   if (fresh) {
     try { localStorage.removeItem(SHOWCASE.storageKey); } catch { /* storage unavailable */ }
@@ -51,7 +53,7 @@ export function showcaseMode(asked) {
   CONFIG.storageKey = SHOWCASE.storageKey;
   CONFIG.seed = SHOWCASE.seed;
   CONFIG.townName = SHOWCASE.name;
-  return { on: true, fresh };
+  return { on: true, fresh, stand: asked };
 }
 
 // The map it starts on (story/showcase/map.json, as an exported town), or
@@ -65,14 +67,30 @@ export async function showcaseMap() {
   }
 }
 
-// From the beginning, on the next load (the main menu's Ukázka, the end
+// From the beginning, on the next load (the main menu's Hrát, the end
 // of the showcase, a stand left alone).
 export function startShowcase() {
   write('new');
 }
 
-// Out of it: the next load is the player's own game (the stand's
-// Ctrl+Alt+S, main.js).
+// Where it was left, on the next load (the main menu's Pokračovat).
+export function continueShowcase() {
+  write('on');
+}
+
+// Begun and not yet ended: the village's name, or null.
+export function showcaseBegun() {
+  try {
+    const save = JSON.parse(localStorage.getItem(SHOWCASE.storageKey));
+    if (!save || save.story?.ended != null) return null;
+    return save.structures?.length || save.story?.seen?.length ? save.name : null;
+  } catch {
+    return null;
+  }
+}
+
+// Out of it: the next load is the main menu, with the player's own town
+// (the Menu's Hlavní menu, the stand's Ctrl+Alt+S, main.js).
 export function leaveShowcase() {
   write(null);
 }

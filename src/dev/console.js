@@ -1,6 +1,7 @@
-// The game's own console, for making the game (only with ?dev): the key
-// above Tab opens it (` on an English keyboard, ; on a Czech one – by
-// place, so any layout), Esc or the same key puts it away. Whatever
+// The game's own console, for making the game: the key above Tab opens it
+// (` on an English keyboard, ; on a Czech one – by place, so any layout),
+// Esc or the same key puts it away. Without ?dev the key has to be held
+// for HOLD, so a player doesn't come upon it by chance. Whatever
 // window.cmd can do is typed here without the `cmd.`:
 //
 //   story.goto('Vecer')     place('house', 20, 20)     weather('rain')
@@ -21,13 +22,15 @@
 // A panel as every other (styles.css "Panels", the pen frame, motion.js),
 // at the bottom left; while it's open the game's keys wait.
 //
-//   new DevConsole(root, cmd)   toggle(show) / open / key(e)
+//   new DevConsole(root, cmd, { hold })   toggle(show) / open / key(e)
+//     hold()   must the key be held to open it?
 
 import { reveal, isShown } from '../ui/motion.js';
 import { sketchFrame } from '../ui/sketchFrame.js';
 import { t } from '../core/text.js';
 
 const HISTORY_KEY = 'urbanismus.console';
+const HOLD = 3000;     // ms the key is held to open it without ?dev
 const KEEP = 100;      // lines typed kept
 const OFFER = 10;      // things offered at most
 const LONG = 4000;     // characters of a result shown at most
@@ -37,8 +40,9 @@ const NAME = /^[A-Za-z_$][\w$]*$/;
 const PATH = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 
 export class DevConsole {
-  constructor(root, cmd) {
+  constructor(root, cmd, { hold = () => false } = {}) {
     this.cmd = cmd;
+    this.hold = hold;
     this.scope = Object.fromEntries(Object.entries(cmd).filter(([k]) => NAME.test(k)));
     this.scope.cmd = cmd;
     this.helps = helpsOf(cmd.help.lines?.() ?? []);
@@ -67,6 +71,9 @@ export class DevConsole {
       e.stopPropagation();
       this.onKey(e);
     });
+    const letGo = () => clearTimeout(this.holding);
+    addEventListener('keyup', (e) => { if (e.code === 'Backquote') letGo(); });
+    addEventListener('blur', letGo); // (the window's: the key's keyup would go elsewhere)
     this.offerEl.addEventListener('mousedown', (e) => {
       const row = e.target.closest('[data-i]');
       if (!row) return;
@@ -84,7 +91,10 @@ export class DevConsole {
   key(e) {
     if (e.code !== 'Backquote' || e.metaKey || e.ctrlKey || e.altKey) return false;
     e.preventDefault();
-    this.toggle();
+    if (e.repeat) return true;
+    clearTimeout(this.holding);
+    if (!this.open && this.hold()) this.holding = setTimeout(() => this.toggle(true), HOLD);
+    else this.toggle();
     return true;
   }
 
@@ -100,6 +110,7 @@ export class DevConsole {
   onKey(e) {
     if (e.code === 'Backquote' && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
+      if (e.repeat) return; // (still held from opening it)
       return this.toggle(false);
     }
     const offering = this.offered.length > 0;

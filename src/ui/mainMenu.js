@@ -5,12 +5,13 @@
 // visit, a little village put up for the picture, main.js demoVillage),
 // drifting slowly. On a narrow screen the column stands at the bottom.
 //
-//   Pokračovat           back into the saved town (its name written small
-//                        under it); only when there is one
-//   Nová hra             the New map dialog (newMapMenu.js)
+//   Pokračovat           back into the story where it was left (the village's
+//                        name written small under it); only once it's begun
+//   Hrát                 the story from its beginning (story/showcase.js)
+//   Sandbox              the free game: the saved town (its name under it),
+//                        or the first time a map rolled at random; another
+//                        map is made in the town (the Menu's New map)
 //   Otevřít ze souboru   a town from a file (saveFile.js)
-//   Ukázka               the showcase, a short game with a start and an end
-//                        (story/showcase.js), from its beginning
 //   Nastavení            the settings (settingsPanel.js), in the column's
 //                        place – the same panel the Menu opens in the town
 //   Ukončit hru          closes the game; only in the desktop app (served as
@@ -19,17 +20,18 @@
 //   Poděkování           who made the sounds
 //
 // ↑ and ↓ go from one word to the next, Enter picks it; Esc goes back
-// into the town (or out of Settings).
+// into the town it was opened from (or out of Settings).
 //
 // Nothing here is drawn its own way: the words are plain buttons, so the
 // pen marks (penMarks.js) underline the one pointed at, put crop marks on
 // the one in keyboard focus and press them as everywhere else; boxes come
 // and go with motion.js. Change any of those and this follows.
 //
-//   new MainMenu(root, { hasSave, town, settings, actions })
-//     town      the saved town's name, or null
+//   new MainMenu(root, { begun, town, settings, actions })
+//     begun     the begun story's village, or null
+//     town      the sandbox's saved town's name, or null
 //     settings  the SettingsPanel
-//     actions   { play, newGame(button), open(button), showcase, credits(button) }
+//     actions   { resume, play, sandbox, open(button), credits(button) }
 //   show() / hide() / shown / setTown(name) / key(e)
 
 import { reveal, isShown } from './motion.js';
@@ -44,20 +46,21 @@ const esc = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // the pen's underline under the name, as on the cover (index.html .intro-pen)
 const PEN = '<span class="intro-pen" aria-hidden="true"><span class="intro-pen-reveal"><svg viewBox="0 0 160 12"><path d="M3 8 C30 4 52 9 80 6 S130 3 157 7"/></svg></span></span>';
 
-// the column's words; Pokračovat first when there's a town to go back into,
-// what it is written small under it
-const listHTML = (town) => `
-  ${town ? `<button data-mm="play"><span>${t('mainmenu.continue')}</span><span class="note">${esc(town)}</span></button>` : ''}
-  <button data-mm="newGame">${t('mainmenu.new')}</button>
+// the column's words, what one goes back to written small under it
+const note = (name) => (name ? `<span class="note">${esc(name)}</span>` : '');
+const listHTML = (begun, town) => `
+  ${begun ? `<button data-mm="resume"><span>${t('mainmenu.continue')}</span>${note(begun)}</button>` : ''}
+  <button data-mm="play">${t('mainmenu.play')}</button>
+  <button data-mm="sandbox"><span>${t('mainmenu.sandbox')}</span>${note(town)}</button>
   <button data-mm="open">${t('control.import')}</button>
-  <button data-mm="showcase">${t('mainmenu.showcase')}</button>
   <button data-mm="settings">${t('mainmenu.settings')}</button>
   ${DESKTOP ? `<button data-mm="quit">${t('mainmenu.quit')}</button>` : ''}
   <button data-mm="credits" class="mm-quiet">${t('credits')}</button>`;
 
 export class MainMenu {
-  constructor(root, { hasSave, town, settings, actions }) {
-    this.hasSave = hasSave;
+  constructor(root, { begun, town, settings, actions }) {
+    this.begun = begun;
+    this.back = false; // opened from the town
     this.settings = settings;
     this.actions = actions;
 
@@ -69,7 +72,7 @@ export class MainMenu {
       <div class="mm-veil" aria-hidden="true"></div>
       <div class="mm-column">
         <div class="intro-card mm-title"><div class="intro-name">${esc(CONFIG.app.name)}</div>${PEN}</div>
-        <div class="mm-list">${listHTML(town)}</div>
+        <div class="mm-list">${listHTML(begun, town)}</div>
       </div>
       <div class="mm-imprint">${esc(CONFIG.app.name)} v${esc(CONFIG.app.version)} · ${esc(CONFIG.app.author)}</div>`;
     root.appendChild(this.el);
@@ -86,10 +89,10 @@ export class MainMenu {
     });
   }
 
-  // The town to go back into (back from the game: it may be a new one).
+  // Back from the sandbox: its town (it may be a new one).
   setTown(town) {
-    this.hasSave = true;
-    this.list.innerHTML = listHTML(town);
+    this.back = true;
+    this.list.innerHTML = listHTML(this.begun, town);
   }
 
   get shown() {
@@ -144,7 +147,7 @@ export class MainMenu {
     } else if (e.key === 'Escape') {
       e.preventDefault();
       if (this.inSettings) this.settings.hide();
-      else if (this.hasSave) this.actions.play();
+      else if (this.back) this.actions.sandbox();
     }
   }
 }

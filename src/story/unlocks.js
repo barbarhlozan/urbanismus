@@ -179,6 +179,7 @@ class Unlocks {
     this.world = null;   // world.story.unlocks: [{ unlock, name }] from the story
     this.listeners = new Set();
     this.names = null;   // type id -> namesOf(def), built when first needed
+    this.kept = new Set(); // buttons no rule can lock (main.js)
     this.scheme = null;  // the file's `scheme` line
   }
 
@@ -274,6 +275,7 @@ class Unlocks {
   }
 
   allowsControl(id) {
+    if (this.kept.has(id)) return true;
     let open = true;
     for (const r of this.rules) {
       if (r.name === 'controls' || CONTROLS[id]?.includes(r.name)) open = r.unlock;

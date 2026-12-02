@@ -16,6 +16,8 @@
 //   kecy    Kecy: each in story/kecy.md; picked, its three dots over the
 //           building whose card was opened last, else a house of its own
 //           (cmd.kecy.now)
+//   off     Vypnout dev: all of this gone, ?dev out of the address
+//           (cmd.devmode, as the console has it)
 //
 // Remove it (its lines in main.js and tools/inspect.js, the dev.* words,
 // icons/ui/dev-*.svg) once the time and the fires have their own controls.
@@ -34,11 +36,15 @@ const RADIO = '<path d="M2.6 6.4 C2.5 5.6 3 5.2 3.8 5.2 L12.3 5.1 C13.1 5.1 13.5
 
 const DOTS = '<path d="M8 2.8 C11.6 2.7 14 4.3 13.9 6.6 C13.8 8.9 11.2 10.3 8.1 10.2 C4.7 10.2 2.1 8.8 2.2 6.5 C2.3 4.3 4.8 2.8 8.4 2.9"/><path d="M6.9 10.2 L8 12.2 L9.1 10.2 M8 12.2 V14.3"/><circle cx="5.5" cy="6.6" r="0.5"/><circle cx="8" cy="6.6" r="0.5"/><circle cx="10.5" cy="6.6" r="0.5"/>';
 
+const OFF = '<path d="M8 2.2 L8.1 7.6"/><path d="M5.2 3.9 C3.2 5 2.3 6.9 2.5 8.9 C2.8 11.7 5.1 13.7 8 13.7 C11 13.7 13.4 11.6 13.6 8.7 C13.7 6.7 12.7 4.9 10.9 3.9"/>';
+
 const clockTime = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 
 export class DevMenus {
   constructor(root, { world, cmd, popup }) {
     this.world = world;
+    this.popup = popup;
+    this.root = root;
     this.target = null; // the building whose card was opened last
 
     const book = root.querySelector('.hud .name-label');
@@ -46,7 +52,8 @@ export class DevMenus {
       `<button class="close dev-menu" data-dev="time" title="${t('dev.time')}" aria-label="${t('dev.time')}">${iconSvg('dev-time', 'class="icon stat-icon" aria-hidden="true"', CLOCK)}</button>` +
       `<button class="close dev-menu" data-dev="fire" title="${t('dev.fire')}" aria-label="${t('dev.fire')}">${iconSvg('dev-fire', 'class="icon stat-icon" aria-hidden="true"', FLAME)}</button>` +
       `<button class="close dev-menu" data-dev="radio" title="${t('dev.radio')}" aria-label="${t('dev.radio')}">${iconSvg('dev-radio', 'class="icon stat-icon" aria-hidden="true"', RADIO)}</button>` +
-      `<button class="close dev-menu" data-dev="kecy" title="${t('dev.kecy')}" aria-label="${t('dev.kecy')}">${iconSvg('dev-kecy', 'class="icon stat-icon" aria-hidden="true"', DOTS)}</button>`);
+      `<button class="close dev-menu" data-dev="kecy" title="${t('dev.kecy')}" aria-label="${t('dev.kecy')}">${iconSvg('dev-kecy', 'class="icon stat-icon" aria-hidden="true"', DOTS)}</button>` +
+      `<button class="close dev-menu" data-dev="off" title="${t('dev.off')}" aria-label="${t('dev.off')}">${iconSvg('dev-off', 'class="icon stat-icon" aria-hidden="true"', OFF)}</button>`);
 
     // the hour `step` hours from the one shown now (0: this one), whole, 0…23
     const hourFrom = (step) => (((Math.floor(DAY.held ?? hourAt(world.time)) + step) % 24) + 24) % 24;
@@ -117,6 +124,13 @@ export class DevMenus {
     root.querySelector('.hud [data-dev="radio"]').addEventListener('click', (e) => open(e.currentTarget, radioMenu));
     root.querySelector('.hud [data-dev="kecy"]').addEventListener('click', (e) => open(e.currentTarget, kecyMenu));
   }
+    root.querySelector('.hud [data-dev="off"]').addEventListener('click', () => cmd.devmode());
+  }
+
+  // Dev mode off.
+  remove() {
+    this.popup.hide();
+    for (const b of this.root.querySelectorAll('.hud .dev-menu')) b.remove();
 
   // A building's card was opened: the fire and radio menus act on it.
   pick(s) {
