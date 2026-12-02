@@ -12,10 +12,10 @@
 
 export const DECAY = {
   levels: 3, // (World.setDecay keeps to these)
-  // windows broken or boarded up, by level; of those, `boarded` are
-  // boarded up, and from level 3 the rest are just holes, no glass left
+  // windows broken (and boarded up: Painter._brokenWindow), by level; of
+  // those, `bare` have no glass left, and from level 3 none has
   windows: [0, 0.25, 0.55, 0.85],
-  boarded: 0.4,
+  bare: 0.4,
 };
 
 // chimneys broken off short, by level (kit.chimney)
@@ -36,13 +36,12 @@ export function fate(seed, x, y, z, salt = 0) {
 
 // What became of a window (its outline's opposite corners `a` and `c`, in
 // the drawing's local coordinates) on a building `level` gone: null (whole),
-// 'boarded', 'broken' (shards of glass left in the frame) or 'gone'.
+// 'broken' (shards of glass left in the frame) or 'gone' (no glass left).
 export function windowFate(seed, level, a, c) {
   if (!level) return null;
   const x = (a[0] + c[0]) / 2, y = (a[1] + c[1]) / 2, z = (a[2] + c[2]) / 2;
   if (fate(seed, x, y, z, 1) >= DECAY.windows[level]) return null;
-  if (fate(seed, x, y, z, 2) < DECAY.boarded) return 'boarded';
-  return level >= DECAY.levels ? 'gone' : 'broken';
+  return fate(seed, x, y, z, 2) < DECAY.bare || level >= DECAY.levels ? 'gone' : 'broken';
 }
 
 // The roof of a building let go, drawn over each pitched roof face of its

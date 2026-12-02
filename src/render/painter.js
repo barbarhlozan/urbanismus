@@ -1806,7 +1806,7 @@ export class Painter {
     const [a, b, c, e] = points;
     const scr = (p) => this._project(...this._world(p[0], p[1], p[2]));
     const [sa, sb, sc] = [scr(a), scr(b), scr(c)];
-    // on a building let go, broken or boarded up – and dark at night
+    // on a building let go, broken and boarded up – and dark at night
     const fate = windowFate(this.seed, this.decay, a, c);
     // kept for the night, with its number, 0–99, seeded by where it is: the
     // map lights so many hundredths of its windows, the lowest numbers first;
@@ -1868,29 +1868,26 @@ export class Painter {
   }
 
   // A window on a building let go (render/decay.js), `points` as _window's:
-  // boarded up, two planks nailed across its dark hole; broken, the hole with what
-  // glass is left in the frame's corners (only where there's `room` to see
-  // it); gone, just the hole.
+  // boarded up, two planks nailed across its dark hole – and where the
+  // glass was broken (not gone), shards of it left in the frame's corners
+  // showing round them (only where there's `room` to see it).
   _brokenWindow(points, opts, lod, fate, room) {
     const [a, b, c, e] = points;
     const out = this.current.parts;
     const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
     const at = (u, v) => mix(mix(a, b, u), mix(e, c, u), v); // u across, v up
     out.push(this._outline(points, false, { ...opts, cls: 'ink', round: LOOK.round.windows }, lod));
-    if (fate === 'boarded') {
-      // two planks over the hole, running on a little past the frame, one
-      // a bit askew
-      const plank = (v0, v1, t) => out.push(this._outline([at(-0.14, v0), at(1.14, v1), at(1.14, v1 + t), at(-0.14, v0 + t), at(-0.14, v0)], false, { ...opts, cls: 'pane', wobble: 0.4 }, lod));
-      plank(0.14, 0.26, 0.24);
-      plank(0.6, 0.54, 0.24);
-      return;
+    if (fate === 'broken' && room) {
+      // a jagged piece in one bottom corner and one top corner
+      const lo = hash2(a[0] * 97, a[1] * 89, 7) > 0, hi = hash2(c[0] * 83, c[2] * 79, 11) > 0;
+      const shard = (pts) => out.push(this._outline([...pts, pts[0]], false, { ...opts, cls: 'pane', wobble: 0.3 }, lod));
+      shard(lo ? [at(0, 0), at(0.55, 0), at(0.3, 0.22), at(0.16, 0.5), at(0, 0.62)] : [at(1, 0), at(1, 0.48), at(0.78, 0.3), at(0.6, 0.12), at(0.42, 0)]);
+      shard(hi ? [at(1, 1), at(0.5, 1), at(0.7, 0.82), at(1, 0.66)] : [at(0, 1), at(0, 0.7), at(0.24, 0.84), at(0.4, 1)]);
     }
-    if (fate !== 'broken' || !room) return;
-    // shards: a jagged piece in one bottom corner and one top corner
-    const lo = hash2(a[0] * 97, a[1] * 89, 7) > 0, hi = hash2(c[0] * 83, c[2] * 79, 11) > 0;
-    const shard = (pts) => out.push(this._outline([...pts, pts[0]], false, { ...opts, cls: 'pane', wobble: 0.3 }, lod));
-    shard(lo ? [at(0, 0), at(0.55, 0), at(0.3, 0.22), at(0.16, 0.5), at(0, 0.62)] : [at(1, 0), at(1, 0.48), at(0.78, 0.3), at(0.6, 0.12), at(0.42, 0)]);
-    shard(hi ? [at(1, 1), at(0.5, 1), at(0.7, 0.82), at(1, 0.66)] : [at(0, 1), at(0, 0.7), at(0.24, 0.84), at(0.4, 1)]);
+    // the planks, running on a little past the frame, one a bit askew
+    const plank = (v0, v1, t) => out.push(this._outline([at(-0.14, v0), at(1.14, v1), at(1.14, v1 + t), at(-0.14, v0 + t), at(-0.14, v0)], false, { ...opts, cls: 'pane', wobble: 0.4 }, lod));
+    plank(0.14, 0.26, 0.24);
+    plank(0.6, 0.54, 0.24);
   }
 
   disc(x, y, z, r, opts = {}) {
