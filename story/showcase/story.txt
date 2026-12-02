@@ -91,7 +91,7 @@ Václav: [hned dodá: ale já nic neřek]
 Milada: [oko si sundá a schová do kapsy]
 sound
 chronicle: [Kronika: na louce nalezeny zbytky drátu po vojenském cvičení.]
-allow statek 1
+allow only statek 1
 ::
 
 # ---------- Act 2: Mlčení ----------
@@ -108,7 +108,7 @@ Milada: [našla v kůlně kotouče drátu, čistě smotané]
 Václav: [vysvětlí: statek dostal v 52., když odvezli Kubíčkovy]
 Václav: [má známý na národním výboru, jedno jeho slovo a člověk nemá práci]
 Milada: [odchází]
-allow hospoda 1
+allow only hospoda 1
 ::
 
 # 5. V hospodě – starts: the pub built – opens: the church

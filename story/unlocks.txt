@@ -7,6 +7,10 @@
 #                  that name, ruins not; the next unlock or lock of it ends
 #                  the limit)
 #
+# A name a thing's sizes share (house: Stavení and Velké stavení; statek:
+# the small and the large) means them all; `only` before it, that one size
+# alone:  allow only statek 1  (the large one alone: allow statek-large 1)
+#
 # Read top to bottom: the last line that matches wins. Anything not locked
 # is open. Case, accents, spaces, '-' and '.' don't matter in names (Národní
 # výbor, narodni-vybor and narodni_vybor are the same).

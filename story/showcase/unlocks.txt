@@ -3,7 +3,7 @@
 
 # three cottages to begin with; the story opens more
 lock all
-allow house 3
+allow only house 3
 
 # a visitor stays in the game: no new map, files, settings or way out to
 # the main menu (Ukázka, or ?showcase in the address, starts it again);

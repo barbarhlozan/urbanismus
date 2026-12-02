@@ -91,6 +91,7 @@ The wind blows over the meadow.
 | `end` / `end: text` | the game ends: a closing sheet with the town's name and that line (the showcase then starts again, for the next visitor) |
 | `unlock name` / `lock name` | what may be built, and which buttons show (see below) |
 | `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |
+| `allow only statek 1` | `only`: that one size alone – `statek`, `house` or `hospoda` by itself is the small and the large together (the large alone: `statek-large`, `house-wide`, `hospoda-wide`). A count in a condition (`statek >= 1`) is that one size only, so open only what the story counts |
 | `scheme name` | switch the colour scheme (`scheme Black pen`) |
 | `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
