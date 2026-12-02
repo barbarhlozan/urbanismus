@@ -1,9 +1,10 @@
 // The game's sound (Web Audio), all of it from recordings (sounds.js):
 // the birds (birds.js), as many as the weather and the hour of the day
-// bring; the rain in the woods and the wind in the trees before it (bed.js),
+// bring; the night in the fields (night.js); the rain in the woods and the wind in the trees before it (bed.js),
 // as hard as they are; the church bells at noon and in the evening
 // (bells.js), while a church stands; a song now and then from a radio in a
-// house or the village loudspeakers (radio.js); the murmur of whoever is
+// house or the village loudspeakers (radio.js); a dog barking when the
+// story has it (dog.js); the murmur of whoever is
 // talking in the story or the kecy (voice.js); the pencil when the player builds and a tap of wood
 // on the buttons (effects.js). The weather's follow what is seen of it
 // (WeatherSystem.sky()), so they come and go as gradually as the rain and
@@ -14,13 +15,15 @@
 // is sound at all is the player's (the Menu's Sound button), remembered in
 // this browser; it's on unless they turned it off. How loud is theirs too
 // (the main menu's Settings, mainMenu.js): the whole of it, the nature (the
-// birds, the rain, the wind, the bells, the radio) and the pencil, the buttons
+// birds, the rain, the wind, the bells, the radio, the dog) and the pencil, the buttons
 // and the voices, each 0 … 1,
 // remembered apart (SOUND.levels).
 
-import { Birds, birdsAt } from './birds.js';
+import { Birds, birdsAt, morningAt } from './birds.js';
+import { Night, nightAt } from './night.js';
 import { Bed } from './bed.js';
 import { Bells } from './bells.js';
+import { Dog } from './dog.js';
 import { Radio } from './radio.js';
 import { Voice, voiceFor } from './voice.js';
 import { Effects } from './effects.js';
@@ -172,15 +175,17 @@ export class Ambience {
     // (a silence falling or lifting: eased at its own pace a while)
     this.levels(false, performance.now() < (this.hushing?.until ?? 0) ? this.hushing.ease : SOUND.ease);
     this.birds.frame();
+    this.night.frame();
     this.rain.frame();
     this.wind.frame();
     // (in a silence nothing by itself: the bells and the radio only when called)
     this.bells.frame(this.hour, () => !this.hushed && this.church());
+    this.dog.frame();
     this.radio.frame(this.hour, this.home, this.placeOf, !this.hushed && this.songs);
   }
 
   // The story's say over the sound (story/README.md): `silence` – the
-  // birds, the rain, the wind and the radio go quiet, and nothing rings or
+  // birds, the night, the rain, the wind and the radio go quiet, and nothing rings or
   // plays by itself; `sound` – it all comes back; `bells` – a peal now,
   // heard in a silence too; `songs` – whether a radio plays now and then
   // by itself (on: true / false).
@@ -188,6 +193,7 @@ export class Ambience {
     if (what === 'silence') {
       this.hushed = true;
       this.quiet();
+      this.hushDog();
     } else if (what === 'sound') this.hushed = false;
     else if (what === 'songs') this.songs = on;
     else if (what === 'bells') this.ring();
@@ -214,11 +220,13 @@ export class Ambience {
     this.fx.gain.value = this.volume.effects;
     this.fx.connect(this.master);
     this.birds = new Birds(ctx, this.nature);
+    this.night = new Night(ctx, this.nature);
     const woods = load(ctx, 'rain');
     this.rain = new Bed(ctx, this.nature, woods, SOUND.rain);
     this.wind = new Bed(ctx, this.nature, woods, SOUND.wind);
     this.bells = new Bells(ctx, this.nature);
     this.radio = new Radio(ctx, this.nature);
+    this.dog = new Dog(ctx, this.nature);
     this.effects = new Effects(ctx, this.fx);
     load(ctx, 'voice').then((b) => { this.voice = new Voice(ctx, this.fx, b); }, (err) => console.warn('A sound is missing:', err));
   }
@@ -245,6 +253,16 @@ export class Ambience {
 
   quiet() {
     return !!(this.ctx && this.radio.stop());
+  }
+
+  // A dog barks at `house` (none: nowhere in particular), or is hushed (the
+  // dev menu, cmd.bark, the story's `bark`); heard in a silence too.
+  bark(house = null) {
+    return !!(this.ctx && this.on && this.dog.bark(house, this.placeOf));
+  }
+
+  hushDog() {
+    return !!(this.ctx && this.dog.stop());
   }
 
   // Someone says `text` (the dialogue, ui/bubbles.js): their voice murmurs
@@ -308,7 +326,9 @@ export class Ambience {
   // otherwise eased).
   levels(now = false, ease = now ? 0.01 : SOUND.ease) {
     const heard = this.hushed ? 0 : 1; // (the story's silence)
-    this.birds.level(heard * clamp(this.sky.birds ?? 0) * birdsAt(this.hour), ease);
+    const fair = clamp(this.sky.birds ?? 0);
+    this.birds.level(heard * fair * birdsAt(this.hour), morningAt(this.hour), ease);
+    this.night.level(heard * nightAt(this.hour), fair, ease);
     const { rain, wind } = SOUND;
     this.rain.level(heard * rain.volume * clamp((this.sky.rain ?? 0) / rain.at) ** 0.7, ease);
     this.wind.level(heard * wind.volume * clamp((this.sky.wind ?? 0) / wind.at) ** 1.3, ease);

@@ -367,7 +367,14 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       return ambience?.announce() || fail('No loudspeakers', 'the sound is off or not started by a click yet');
     },
     quiet() {
-      return ambience?.quiet() || fail('Quiet already', 'nothing is playing');
+      const song = ambience?.quiet(), dog = ambience?.hushDog();
+      return song || dog || fail('Quiet already', 'nothing is playing');
+    },
+    // a dog barks at č. p. `no` (none: nowhere in particular; audio/dog.js)
+    bark(no = null) {
+      const s = no == null ? null : world.structureByNo(no);
+      if (no != null && !s) return house(no);
+      return ambience?.bark(s) || fail('No dog', 'the sound is off or not started by a click yet');
     },
     bells() {
       return ambience?.ring() || fail("The bells don't ring", 'the sound is off, not started by a click yet, or a peal is ringing');
@@ -411,6 +418,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
       'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
       'cmd.burn(4)               č. p. 4 burns down now (a ruin until demolished)',
+      'cmd.bark(4)               a dog barks at č. p. 4 (cmd.bark(): nowhere in particular); cmd.quiet() stops it',
       'cmd.decay(4, 2)           č. p. 4 let go: 0 kept, 1 neglected, 2 derelict, 3 falling down',
       'cmd.erase(x, y)           what the eraser would take there',
       'cmd.undo() / cmd.redo()   the last change to the town, as ⌘Z / ⇧⌘Z',

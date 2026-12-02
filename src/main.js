@@ -481,6 +481,8 @@ fetch(CONFIG.story.voices, { cache: 'no-store' }).then((r) => (r.ok ? r.text() :
 // (a place that isn't standing: a home at random)
 // the story's `silence`, `sound`, `bells` and `songs off / on`; in the
 // showcase no radio by itself (its day goes through many hours, and a song
+// (a dog at that building, or with none standing just heard)
+story.onBark = (off, house) => (off ? ambience.hushDog() : ambience.bark(house));
 // would start at every few)
 story.onSound = (what, on) => ambience.storySound(what, on);
 if (showcase.on) ambience.songs = false;

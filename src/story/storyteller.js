@@ -630,6 +630,9 @@ export class Storyteller {
           if (step.off) this.onRadio?.('off');
           else this.onRadio?.('radio', step.place ? this.standing(step.place) : null); // (main.js: audio/radio.js)
           break;
+        case 'bark':
+          this.onBark?.(step.off, step.place ? this.standing(step.place) : null); // (main.js: audio/dog.js)
+          break;
         case 'announce':
           this.onRadio?.('announce');
           break;

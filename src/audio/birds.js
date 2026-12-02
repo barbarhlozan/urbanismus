@@ -1,4 +1,4 @@
-// The birds: two recordings from the Czech countryside (sounds/README.md),
+// The birds: three recordings from the Czech countryside (sounds/README.md),
 // played so that they never come round the same twice.
 //
 // The song: one bird's phrases cut out of the Olomouc recording (PHRASES).
@@ -8,14 +8,18 @@
 // it starts again from somewhere else. The fewer the birds (the weather,
 // the hour), the fewer sing and the longer they wait.
 //
-// The forest: the June forest recording under them, a bed of birds further
-// off (bed.js).
+// Under them a bed of sound (bed.js), which changes through the day: in the
+// morning the countryside waking, in the afternoon the June
+// forest, birds further off. At night neither (night.js).
+//
+// The cuckoo: cut out of the morning's recording, where it never stops, and
+// heard on its own now and then, a few calls and a long rest (cuckoo).
 
 import { Bed } from './bed.js';
 import { load } from './sounds.js';
 
 export const BIRDS = {
-  volume: { song: 0.42, forest: 0.5 },
+  volume: { song: 0.42, forest: 0.5, morning: 1.6, cuckoo: 1.3 },
   // up to this many singers; the next sings only once there are this many
   // more birds (0 … 1)
   singers: 3,
@@ -25,6 +29,9 @@ export const BIRDS = {
   pause: [5, 10],
   bout: [3, 8],
   rest: [12, 45],
+  // the cuckoo: calls in a row, seconds of rest between, and only while this
+  // much of the morning is heard (0 … 1)
+  cuckoo: { calls: [3, 6], rest: [90, 210], from: 0.25 },
   // how far a voice is from the recording's (playback rate) and a perch
   // from the middle (pan, -1 … 1)
   voice: 0.06,
@@ -32,6 +39,9 @@ export const BIRDS = {
   // the forest: stretches this long, faded over `fade` seconds, a hair
   // faster or slower (bed.js)
   forest: { stretch: [14, 30], fade: 5, drift: 0.02 },
+  morning: { stretch: [14, 30], fade: 5, drift: 0.02 },
+  // how much of the bed is the morning's (the rest is the forest), by the hour
+  mornings: [[0, 1], [9, 1], [12, 0], [24, 0]],
   // how many birds there are through the day, 0 … 1, by the hour: none
   // at night, the most at dawn, again a little in the evening
   day: [[0, 0], [3.5, 0], [4.25, 0.5], [5, 1], [6.5, 1], [8, 0.75], [11, 0.55], [15, 0.5], [18, 0.65], [19.5, 0.8], [20.75, 0.35], [21.5, 0], [24, 0]],
@@ -45,9 +55,21 @@ const PHRASES = [
   [44.68, 48.61], [51.44, 54.11], [59.3, 62.75], [65.82, 68.83], [75.9, 79.09], [84.5, 86.69],
 ];
 
+// Where each of the cuckoo's calls begins in cuckoo.mp3 (s).
+const CALLS = [
+  1.2, 2.4, 3.6, 4.8, 6.3, 7.6, 8.8, 9.9, 11.1, 12.3, 13.6, 15.2, 17, 18.3, 20.5, 21.8, 23, 24.2, 25.6,
+  26.9, 28.3, 29.6, 30.8, 32.1, 33.6, 35, 36.3, 37.8, 39.3, 40.8, 42.2, 43.8, 45.2,
+];
+
 // How many birds there are at an hour (0 … 24).
-export function birdsAt(hour) {
-  const d = BIRDS.day;
+export const birdsAt = (hour) => through(BIRDS.day, hour);
+
+// The share of the morning at an hour, 0 … 1.
+export const morningAt = (hour) => through(BIRDS.mornings, hour);
+
+// A value that changes through the day: at `hour`, between the points
+// [hour, value] of `d`.
+export function through(d, hour) {
   let i = 0;
   while (i + 2 < d.length && d[i + 1][0] <= hour) i++;
   const [[a, va], [b, vb]] = [d[i], d[i + 1]];
@@ -65,13 +87,19 @@ export class Birds {
     this.singers = Array.from({ length: BIRDS.singers }, () => ({ next: 0, left: 0 }));
     this.recent = [];
     load(ctx, 'birds').then((b) => { this.song = b; }, (err) => console.warn('No birdsong:', err));
+    this.cuckoo = { buffer: null, next: 0, k: 0 };
+    load(ctx, 'cuckoo').then((b) => { this.cuckoo.buffer = b; }, (err) => console.warn('No cuckoo:', err));
     this.forest = new Bed(ctx, out, load(ctx, 'forest'), BIRDS.forest);
+    this.morning = new Bed(ctx, out, load(ctx, 'morning'), BIRDS.morning);
   }
 
-  // How many birds there are now (0 … 1), and the forest's level eased to it.
-  level(k, ease) {
+  // How many birds there are now (0 … 1), and how much of the bed is the
+  // morning's (0 … 1; as loud all through the change), eased to.
+  level(k, morning, ease) {
     this.k = k;
-    this.forest.level(BIRDS.volume.forest * k, ease);
+    this.cuckoo.k = k * Math.sqrt(morning);
+    this.forest.level(BIRDS.volume.forest * k * Math.sqrt(1 - morning), ease);
+    this.morning.level(BIRDS.volume.morning * k * Math.sqrt(morning), ease);
   }
 
   // A few times a second: the songs and the forest's stretches due soon
@@ -79,6 +107,8 @@ export class Birds {
   frame() {
     const now = this.ctx.currentTime;
     this.forest.frame();
+    this.morning.frame();
+    this.callCuckoo(now);
     if (!this.song) return;
     this.singers.forEach((s, i) => {
       if (now < s.next) return;
@@ -96,6 +126,37 @@ export class Birds {
         s.started = true;
       }
     });
+  }
+
+  // The cuckoo, when it's due: some calls in a row, from anywhere in its
+  // recording, then a long rest. The first comes a while into the morning.
+  callCuckoo(now) {
+    const c = this.cuckoo, { calls, rest, from } = BIRDS.cuckoo;
+    if (!c.buffer || c.k < from) {
+      c.next = 0;
+      return;
+    }
+    if (!c.next) c.next = now + Math.random() * rest[0];
+    if (now < c.next) return;
+    const n = Math.round(between(calls));
+    const i = Math.floor(Math.random() * (CALLS.length - n));
+    const a = CALLS[i] - 0.05, length = CALLS[i + n] - 0.1 - a;
+    const ctx = this.ctx, g = ctx.createGain(), src = ctx.createBufferSource();
+    const level = BIRDS.volume.cuckoo * c.k * (0.6 + 0.4 * Math.random());
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(level, now + 0.05);
+    g.gain.setValueAtTime(level, now + length - 0.15);
+    g.gain.linearRampToValueAtTime(0, now + length);
+    src.buffer = c.buffer;
+    let node = src.connect(g);
+    if (ctx.createStereoPanner) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (Math.random() * 2 - 1) * BIRDS.pan;
+      node = node.connect(pan);
+    }
+    node.connect(this.songOut);
+    src.start(now, a, length);
+    c.next = now + length + between(rest);
   }
 
   // One song from a singer at ctx time `at`; how long it lasts (s).

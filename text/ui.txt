@@ -107,6 +107,22 @@ credits.forest
   cs: Český les v červnu
   en: A Czech forest in June
 
+credits.morning
+  cs: Ráno na venkově v Černousích
+  en: The countryside at Černousy, in the morning
+
+credits.cuckoo
+  cs: Kukačka z Černous
+  en: A cuckoo at Černousy
+
+credits.night-country
+  cs: Noc na venkově, cvrčci a psi
+  en: A night in the country, crickets and dogs
+
+credits.night-fields
+  cs: Noc v polích
+  en: A night in the fields
+
 credits.rain
   cs: Jarní déšť v lesích severních Čech
   en: Spring rain in the woods of northern Bohemia
@@ -118,6 +134,10 @@ credits.bells
 credits.song
   cs: Písnička z rádia v domě a z obecního rozhlasu
   en: A song from a radio in a house, and from the village loudspeakers
+
+credits.dog
+  cs: Štěkající pes
+  en: A dog barking
 
 credits.voice
   cs: Hlas, ze kterého mluví postavy
@@ -655,7 +675,7 @@ dev.fire
   cs: Oheň
   en: Fire
 
-# the radio menu: the song from a radio in the building whose card was
+# the radio menu (and a dog barking there): the song from a radio in the building whose card was
 # opened last (or a home at random), from the village loudspeakers, quiet
 dev.radio
   cs: Rádio
@@ -672,6 +692,10 @@ dev.radio.any
 dev.radio.announce
   cs: Obecní rozhlas
   en: Village loudspeakers
+dev.radio.bark
+  cs: Štěkot psa
+  en: Dog barking
+
 
 dev.off
   cs: Vypnout dev režim

@@ -105,6 +105,7 @@ The wind blows over the meadow.
 | `burn place` | the building burns down |
 | `decay place 2` | the building is let go: 1 neglected, 2 derelict, 3 falling down; 0 mended |
 | `radio place` / `radio` / `radio off` | a song from a radio in that building, heard near it (`radio`: in a home at random; `off`: quiet again) |
+| `bark place` / `bark` / `bark off` | a dog barks at that building, about 17 seconds, heard from its side of the screen and in a silence too (`bark`: nowhere in particular; `off`: hushed) |
 | `silence` / `sound` | everything out there goes quiet – the birds, the rain, the wind, the radio, and nothing rings or plays by itself – over a moment / it all comes back; the voices are still heard. A silence lasts till `sound`, from one branch into the next |
 | `bells` | the church bells now, a whole peal (heard in a silence too) |
 | `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |

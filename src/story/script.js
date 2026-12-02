@@ -56,6 +56,8 @@
 //                       mended (render/decay.js; only how it looks)
 //   radio <place>       a song from a radio in it (`radio`: in a home at
 //                       random; `radio off`: quiet again)
+//   bark <place>        a dog barks there (`bark`: nowhere in particular;
+//                       `bark off`: hushed)
 //   announce            the song from the village loudspeakers
 //   silence / sound     everything out there goes quiet (the birds, the
 //                       rain, the wind, the radio; nothing by itself) / back
@@ -253,6 +255,7 @@ const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
 const DECAY = /^decay\s+([^\s,]+)\s+(\S+)\s*$/i;
+const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const RADIO = /^radio(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
 const SOUND = /^(silence|sound|bells)\s*$/i;
@@ -358,6 +361,9 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'putOut', place: placeRef(m[1]), text: m[1], line });
     } else if ((m = RADIO.exec(t))) {
       const off = m[1]?.toLowerCase() === 'off';
+    } else if ((m = BARK.exec(t))) {
+      const off = m[1]?.toLowerCase() === 'off';
+      branch.steps.push({ kind: 'bark', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
       branch.steps.push({ kind: 'radio', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if (ANNOUNCE.test(t)) {
       branch.steps.push({ kind: 'announce', line });
@@ -440,7 +446,7 @@ export function parseStory(text) {
       if (s.kind === 'jump') check(s.to, s.target, s.line);
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
-      if (s.kind === 'radio' && s.place) placeOk(s.place, s.text, s.line);
+      if ((s.kind === 'radio' || s.kind === 'bark') && s.place) placeOk(s.place, s.text, s.line);
       if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);
       if (s.kind === 'say' && s.place) whereOk(s.place, s.placeText, s.line);
       // (`by pond`: not a name picked, so a type – the storyteller checks it)

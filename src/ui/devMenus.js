@@ -11,8 +11,8 @@
 //           (burns down by itself then), Uhasit, Shořet –
 //           cmd.ignite / putOut / burn
 //   radio   Rádio: Rádio z domu (the building whose card was opened last,
-//           else a home at random), Obecní rozhlas, Ztišit – cmd.radio /
-//           announce / quiet
+//           else a home at random), Obecní rozhlas, Štěkot psa, Ztišit –
+//           cmd.radio / announce / bark / quiet
 //   kecy    Kecy: each in story/kecy.md; picked, its three dots over the
 //           building whose card was opened last, else a house of its own
 //           (cmd.kecy.now)
@@ -99,6 +99,7 @@ export class DevMenus {
         items: [
           keep(s ? t('dev.radio.house') : t('dev.radio.any'), () => cmd.radio(s?.no)),
           keep(t('dev.radio.announce'), () => cmd.announce()),
+          keep(t('dev.radio.bark'), () => cmd.bark(s?.no)),
           keep(t('dev.radio.quiet'), () => cmd.quiet()),
         ],
       };

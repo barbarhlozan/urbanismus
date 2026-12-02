@@ -132,6 +132,9 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - More live in the trees – the forests', the town's and those in gardens and yards: a few together in a crown, unseen, then
   off together in a short hop to a tree near by – the more trees, the more birds (`birds.trees`;
   `cmd.spawn('treeBirds')` sends them all off now).
+- The countryside sounds different through the day: in the morning a waking village, from noon
+  the June forest, at night crickets and the open fields, each passing slowly into the next
+  (`src/audio/birds.js`, `src/audio/night.js`).
 - While a church stands, its bells ring at noon and at six in the evening, a minute and a half
   of the peal (`src/audio/bells.js`, under the nature's level; `cmd.bells()` rings them now).
 - Now and then a song plays from a radio in a house – heard only near it, from its side of
@@ -141,6 +144,8 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - A building can be let go (0 kept … 3 falling down): its windows broken and boarded up, holes
   in the roof, the plaster fallen off its walls in patches and cracks over the windows, the
   chimney broken off, the fence falling apart and the garden grown over with
+- A dog barks where the story has it (`bark statek`; `src/audio/dog.js`, `cmd.bark(4)`, the dev
+  Rádio menu).
   weeds and saplings – drawn only, whoever lives there stays (`src/render/decay.js`; the story's
   `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so).
 - Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own

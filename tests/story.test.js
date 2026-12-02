@@ -99,6 +99,14 @@ at nowhere
   assert.match(parseStory('::A::\nat farm\n::').errors[0].msg, /nothing picked/);
 });
 
+test('a dog barks: at a place, nowhere in particular, hushed', () => {
+  const s = parseStory(`::A::\npick farm = oldest house\nbark farm\nbark\nbark off\n::`);
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(s.branches.get('a').steps.filter((x) => x.kind === 'bark').map((x) => [x.off, x.place]), [
+    [false, { name: 'farm' }], [false, null], [true, null],
+  ]);
+});
+
 test('the sound: silence, sound, bells, songs', () => {
   const s = parseStory(`::A::\nsilence\nbells\nsongs off\nsound\nSongs: are sung\n::`);
   assert.deepEqual(s.errors, []);

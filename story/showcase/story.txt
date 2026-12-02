@@ -148,6 +148,7 @@ at statek
 hour 14 hold
 dots
 Milada: [přišla s Václavem, rozhlíží se: rozbitej plot, hladovej pes na řetězu]
+bark statek
 Václav: [šeptá: pojď pryč, než se vzbudí]
 Milada: [našla v kůlně kotouče drátu, čistě smotané]
 Václav: [vysvětlí: statek dostal v 52., když odvezli Kubíčkovy]
