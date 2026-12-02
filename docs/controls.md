@@ -107,7 +107,7 @@ a Czech or German layout.
   its outline, and clicked, its crop sinks back into the ground from where it was touched.
   **[** and **]** make the brush smaller and bigger
 - **Backspace** – erase
-- **P** or the **sketchbook**, last in the Build menu's bottom row – photo mode: click where
+- **P** or the **sketchbook**, right after Erase in the Build menu's bottom row – photo mode: click where
   to stand, aim with the pointer, click to take a picture of the town from street level;
   its options are in the dock: **Draw it** (Nakreslit; on a phone the only way to take it) and **Move**. There is no
   lens to pick, and on the map only a small arrow shows which way you look: the picture is
@@ -146,7 +146,7 @@ a Czech or German layout.
   turns they are drawn bare – no windows, sparse roof hatching – and once it rests the pen
   draws their detail back in, from the middle of the screen out. A chimney rises out of
   its roof's slope, on the map as on a photo: behind the ridge only its top shows
-- **Terrain** – contour lines: a button between Erase and the camera (under the Build rail on a computer, in
+- **Terrain** – contour lines: a button after the camera, last in the row (under the Build rail on a computer, in
   the panel's bottom row on a phone), crossed while on; once on they stay on whatever's in
   hand, until switched off there (off by default, they are the most expensive thing to draw)
 

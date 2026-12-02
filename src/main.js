@@ -1,5 +1,6 @@
 // Boot: create / load the world, wire systems together, run the loop.
 
+import { PEOPLE } from './render/people.js';
 import { CONFIG } from './config.js';
 import { applyTheme } from './theme.js';
 import { STYLE } from './render/style.js';
@@ -133,6 +134,7 @@ function loadWorld() {
     try {
       const start = readCity(showcaseStart);
       start.story = { seen: [], vars: {}, unlocks: [], places: {} };
+      start.name = SHOWCASE.name;
       return start;
     } catch (err) {
       console.warn('story/showcase/map.json could not be loaded; a map rolled instead.', err);
@@ -159,7 +161,7 @@ function loadWorld() {
     }
   }
   const seed = pending?.seed ?? CONFIG.seed ?? Math.floor(Math.random() * 1e9);
-  const world = new World({ ...CONFIG.grid, seed, name: pending?.name, hilliness: pending?.hilliness, land: 'round' });
+  const world = new World({ ...CONFIG.grid, seed, name: pending?.name ?? CONFIG.townName, hilliness: pending?.hilliness, land: 'round' });
   generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, ...pending?.terrain } });
   return world;
 }
@@ -415,11 +417,17 @@ agents.log = growth.log = trains.log = (text, pos) => annotations.log(text, pos)
 UNLOCKS.setWorld(world); // (what may be built: story/unlocks.txt, read with the story)
 const chronicle = new Chronicle(world, CONFIG);
 // what's said shows over the building it's said at (ui/bubbles.js): its
-// roof, as drawn, in client px
+// roof, as drawn, in client px; out on the map (the story's `spot`s), over
+// the speaker's head – or the spot's middle, a head high, for its dots
+const HEAD = PEOPLE.height * PEOPLE.scale + 1.5; // scene px, foot to a little over the head
 const dialogue = new Bubbles(uiRoot, {
   typing: CONFIG.story.typing,
   avoid: '.build-menu',
   roofOf: (s) => {
+    if (s.actor) {
+      const [x, y] = renderer.projectDeck(s.x, s.y, 0.04);
+      return [x * camera.zoom + camera.panX, (y - HEAD) * camera.zoom + camera.panY];
+    }
     if (!world.structures.has(s.id)) return null;
     const top = renderer.objs.get(`s${s.id}`)?.at?.top ?? 1;
     const [ax, ay] = world.anchorOf(s), [cx, cy] = world.centerOf(s);
@@ -470,6 +478,11 @@ fetch(CONFIG.story.voices, { cache: 'no-store' }).then((r) => (r.ok ? r.text() :
   for (const e of errors) console.warn(`${CONFIG.story.voices} line ${e.line}: ${e.msg}`);
 }, () => {});
 // (a place that isn't standing: a home at random)
+// the story's `silence`, `sound`, `bells` and `songs off / on`; in the
+// showcase no radio by itself (its day goes through many hours, and a song
+// would start at every few)
+story.onSound = (what, on) => ambience.storySound(what, on);
+if (showcase.on) ambience.songs = false;
 story.onRadio = (what, house) => (what === 'off' ? ambience.quiet() : what === 'announce' ? ambience.announce() : ambience.playRadio(house ?? undefined));
 if (world.story.day) {
   DAY.shift = world.story.day.shift;
@@ -477,9 +490,9 @@ if (world.story.day) {
 }
 // now and then three dots over a house: clicked, two talk there (story/kecy.md)
 const kecy = new Kecy({ world, dialogue, config: CONFIG });
-// (in the showcase none of the village's own talk till its story has
-// ended: their dots would be taken for the story's)
-kecy.busy = () => story.telling || (showcase.on && world.story.ended == null);
+// (in the showcase none of the village's own talk: their dots would be
+// taken for the story's)
+kecy.busy = () => story.telling || showcase.on;
 story.waitAt = (s) => kecy.waitAt(s); // (the story's `dots`)
 story.busy = () => !!kecy.playing;
 // what the story waited for is done (its next part starts): building is
@@ -493,7 +506,7 @@ let talkAt = CONFIG.camera.talk.screenAt; // (where the house was put: stepped b
 const lookAtTalk = async (s) => {
   const { zoom, closer, lean, near } = CONFIG.camera.talk;
   let { screenAt } = CONFIG.camera.talk;
-  const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s), z = world.terrain.heightAt(ax, ay);
+  const [cx, cy] = s.actor ? [s.x, s.y] : world.centerOf(s), [ax, ay] = s.actor ? [s.x, s.y] : world.anchorOf(s), z = world.terrain.heightAt(ax, ay);
   // a house already near the spot (within `near` of it, an oval) stays where
   // it is, one further away comes only as far as the oval's edge: the talk
   // is read in about the same place every time, without the view jumping
@@ -503,11 +516,12 @@ const lookAtTalk = async (s) => {
   const r = Math.hypot(d[0] / near[0], d[1] / near[1]), k = r > 1 ? 1 / r : 1;
   screenAt = [screenAt[0] + d[0] * k, screenAt[1] + d[1] * k];
   // the Build menu folds away, so it doesn't cover the house (it opens
-  // again on its button, as ever)
-  if (!hud.buildMenu.folded) hud.buildMenu.fold(true, false);
+  // again on its button, as ever); the story's talks put it away whole
+  if (!story.telling && !hud.buildMenu.folded) hud.buildMenu.fold(true, false);
   talkAt = screenAt;
   await camera.flyTo([cx, cy, z], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
 };
+let storyShown = false; // (the Build menu put away while the story talks: the frame loop)
 const talkOver = () => camera.zoomBy(1 / CONFIG.camera.talk.closer, { screenAt: talkAt });
 kecy.look = lookAtTalk;
 story.look = lookAtTalk;
@@ -540,6 +554,13 @@ const photoPrint = new PhotoPrint(uiRoot, {
   onToggle: (open) => {
     if (open) popup.hide();
     document.body.classList.toggle('print-open', open);
+  },
+  // the story's `end with photo`: this photo has Konec, and it ends the game
+  ending: () => world.story.endPhoto != null && world.story.ended == null,
+  onEnd: () => {
+    world.story.ended = world.story.endPhoto;
+    world.events.emit('story:changed');
+    story.onEnd?.(world.story.ended);
   },
 });
 tools.register(createPhotoTool(ctx, {
@@ -706,7 +727,7 @@ const followUnlocks = () => {
   if (tools.active && !tools.allowed(tools.active)) tools.use(tools.defaultId);
   // cars, trucks and buses: off the map if locked
   agents.followVehicles();
-  for (const btn of uiRoot.querySelectorAll('.controls [data-act], .bm-loose [data-act="terrain"], .hud .hud-photo')) {
+  for (const btn of uiRoot.querySelectorAll('.controls [data-act], .bm-loose [data-act="terrain"], .hud-photo')) {
     btn.classList.toggle('locked', !UNLOCKS.allowsControl(btn.dataset.act ?? 'chronicle'));
   }
   const panels = { chronicle: chronicleBook, assets: assetsPage, colors: colorMenu, newMap: newMapMenu, settings: settingsPanel };
@@ -1259,6 +1280,12 @@ function loop(now) {
     chronicle.update(dt);
     if (!opening && !atMenu) story.update(dt); // (the story waits for the map to be drawn, and for the player)
     if (!opening && !atMenu) kecy.update(dt);
+    // while the story talks the Build menu is put away, so all there is is
+    // the talk; it's back when the talk is over – the sign to build again
+    if (story.telling !== storyShown) {
+      storyShown = story.telling;
+      reveal(hud.buildMenu.el, !storyShown, { from: [16, 0] });
+    }
     dialogue.frame();
     kecy.frame();
   } catch (err) {

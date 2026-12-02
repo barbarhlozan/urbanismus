@@ -306,11 +306,13 @@ export class Bubbles {
   // ---------- bubbles ----------
 
   // A line said at a house: a row on its sheet (a new sheet if the talk
-  // there has ended, or for a crowd's line).
+  // there has ended, or for a crowd's line). Said by someone standing out
+  // on the map (`at.group`: the story's spot), on the one sheet over them
+  // all, its tail to whoever said the last line.
   bubble(who, text, at, crowd) {
-    const place = at.id;
+    const over = at.group ?? at, place = over.id;
     let sheet = crowd ? null : this.sheets.find((o) => !o.crowd && o.place === place && this.list.some((l) => l.sheet === o && l.dropAt == null));
-    if (!sheet) sheet = this.sheet(at, crowd);
+    if (!sheet) sheet = this.sheet(over, crowd);
     const row = document.createElement('div');
     row.className = 'bb-line';
     row.innerHTML = `<span class="bb-name">${esc(who)}:</span> "<span class="bb-text"><span class="un">${esc(text)}</span></span>"`;
@@ -455,7 +457,10 @@ export class Bubbles {
       s.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
       // the ink svg sits in the padding box, inside the border
       s.g.setAttribute('transform', `translate(${(-x - FRAME).toFixed(1)} ${(-y - FRAME).toFixed(1)})`);
-      this.setInk(s, tail ? this.tail(s, x, y, w, h, ax, ay, off) : []);
+      // (out on the map, to the head of the one who spoke last)
+      const by = this.list.findLast((b) => b.sheet === s)?.at;
+      const [tx, ty] = !off && by?.group ? this.roofOf(by) ?? anchor : anchor;
+      this.setInk(s, tail ? this.tail(s, x, y, w, h, tx, ty, off) : []);
     }
   }
 

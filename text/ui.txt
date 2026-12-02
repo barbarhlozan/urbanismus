@@ -604,6 +604,12 @@ photo.save
   cs: Uložit PNG
   en: Save PNG
 
+# the showcase's last photo (the story's `end with photo`): turned over to
+# a postcard's back, and the game ends
+photo.end
+  cs: Konec
+  en: The end
+
 # ---------- Clicking something on the map ----------
 
 # the house number on its card, as on the plate by the door (č. p.,

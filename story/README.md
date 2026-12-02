@@ -88,19 +88,25 @@ The wind blows over the meadow.
 | `if condition -> Branch` | …only if the condition holds |
 | `set name = value` | remember a number (`set asked = asked + 1`) for later conditions |
 | `chronicle: text` | write a line in the town's chronicle (the book by the town's name) |
+| `end with photo: text` | not the end yet: the next photo drawn has a **Konec** button – the sheet turns over to a postcard's back, written on, and Konec there ends the game as `end: text` does |
 | `end` / `end: text` | the game ends: a closing sheet with the town's name and that line (the showcase then starts again, for the next visitor) |
 | `unlock name` / `lock name` | what may be built, and which buttons show (see below) |
 | `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |
+| `allow only statek 1` | `only`: that one size alone – `statek`, `house` or `hospoda` by itself is the small and the large together (the large alone: `statek-large`, `house-wide`, `hospoda-wide`). A count in a condition (`statek >= 1`) is that one size only, so open only what the story counts |
 | `scheme name` | switch the colour scheme (`scheme Black pen`) |
 | `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
+| `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well). `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |
 | `burn place` | the building burns down |
 | `decay place 2` | the building is let go: 1 neglected, 2 derelict, 3 falling down; 0 mended |
 | `radio place` / `radio` / `radio off` | a song from a radio in that building, heard near it (`radio`: in a home at random; `off`: quiet again) |
+| `silence` / `sound` | everything out there goes quiet – the birds, the rain, the wind, the radio, and nothing rings or plays by itself – over a moment / it all comes back; the voices are still heard. A silence lasts till `sound`, from one branch into the next |
+| `bells` | the church bells now, a whole peal (heard in a silence too) |
+| `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |
 | `announce` | the song from the village loudspeakers, heard everywhere |
 | `# …` | a comment |
 
@@ -137,6 +143,24 @@ Mirek @chalupa: Trochu.
 rather than being in it: their lines, narration and the choices are at the
 bottom of the screen, not on the map. So is a line when no place was given
 with `at` or `@`, or when that building isn't standing.
+
+Out on the map, `at` a spot: the view goes there, and everyone who speaks
+there (up to the next `at`) walks up together from the side of the nearest
+building – coming into sight at most a few seconds' walk away – and stands
+round it, facing the others. The lines are written on one sheet over them,
+its tail to whoever spoke last; `dots` hang over the spot. When the branch
+is over they walk off the way they came. The same speaker looks the same at
+every spot. How fast and how far: `story.walk` in src/config.js.
+
+```
+::Srna::
+spot louka = meadow near vaclav
+at louka
+dots
+Milada: Tady leží srna.
+Václav: To je po vojácích.
+::
+```
 
 Under `~crowd` each line comes a moment after the last without waiting for
 the player, and goes by itself (a crowd at a fire); `~calm` waits again.

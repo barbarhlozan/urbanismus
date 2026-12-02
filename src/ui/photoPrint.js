@@ -10,6 +10,9 @@
 // the print is put away (main.js, through onToggle; styles.css
 // body.print-open). It is pasted into the chronicle too (main.js,
 // ui/prints.js).
+// The story's last photo (`end with photo`, `ending()`): a third button,
+// Konec – the sheet turns over to a postcard's back (ui/postcard.js), the
+// writing coming on line by line, and Konec there ends the game (`onEnd`).
 
 import { sketchSheet } from '../render/sketch.js';
 import { menuIcon } from './icons.js';
@@ -18,14 +21,20 @@ import { UNLOCKS } from '../story/unlocks.js';
 import { printImage } from './prints.js';
 import { brushPhoto } from './photoBrush.js';
 import { drawPhoto } from './photoDraw.js';
+import { postcardBack } from './postcard.js';
+import { turnOver, drawOn } from './motion.js';
 
 // the sheet's edge: in and out by up to `amp` px every `step` px or so, its
 // shadow line `shadow` px below and to the right; `pad` px of room round it
 const SHEET = { amp: 1.1, step: 9, shadow: 3, pad: 6 };
+// the postcard's writing: ms for each line, and between one and the next
+const WRITE = { line: 480, after: 90 };
 
 export class PhotoPrint {
-  constructor(root, { onToggle = () => {} } = {}) {
+  constructor(root, { onToggle = () => {}, ending = () => false, onEnd = () => {} } = {}) {
     this.onToggle = onToggle;
+    this.ending = ending;
+    this.onEnd = onEnd;
     this.el = document.createElement('div');
     this.el.className = 'photo-print hidden';
     root.appendChild(this.el);
@@ -33,6 +42,7 @@ export class PhotoPrint {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act === 'close') this.hide();
       if (act === 'save') this.save();
+      if (act === 'end') this.end();
     });
   }
 
@@ -42,6 +52,8 @@ export class PhotoPrint {
   show(svg, caption, onDrawn = null) {
     this.settle();
     this.caption = caption;
+    this.turned = false;
+    const end = this.ending();
     this.el.innerHTML = `
       <div class="photo-sheet">
         <svg class="sheet-edge" aria-hidden="true"><path class="sheet-shadow"/><path class="sheet-paper"/></svg>
@@ -50,6 +62,7 @@ export class PhotoPrint {
       <div class="photo-buttons">
         ${UNLOCKS.allowsControl('export') ? `<button data-act="save" title="${t('photo.save')}" aria-label="${t('photo.save')}">${menuIcon('export')}</button>` : ''}
         <button class="close" data-act="close" title="${t('close')}" aria-label="${t('close')}">×</button>
+        ${end ? `<button class="photo-end" data-act="end">${t('photo.end')}</button>` : ''}
       </div>`;
     this.el.classList.remove('hidden');
     this.edge();
@@ -87,6 +100,29 @@ export class PhotoPrint {
     svg.setAttribute('viewBox', `${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}`);
     svg.querySelector('.sheet-paper').setAttribute('d', sketchSheet(0, 0, w, h, seed, { amp, step }));
     svg.querySelector('.sheet-shadow').setAttribute('d', sketchSheet(shadow, shadow, w, h, seed + 1, { amp, step }));
+  }
+
+  // Konec: the photo turned over to a postcard's back, written on; Konec
+  // again there, the end.
+  async end() {
+    if (this.turning) return;
+    if (this.turned) {
+      this.hide();
+      return this.onEnd();
+    }
+    this.settle();
+    const sheet = this.el.querySelector('.photo-sheet'), frame = this.el.querySelector('.photo-frame');
+    if (!sheet || !frame) return;
+    this.turning = true;
+    const w = frame.offsetWidth, h = frame.offsetHeight;
+    for (const b of this.el.querySelectorAll('.photo-buttons [data-act]:not([data-act="end"])')) b.remove(); // (only Konec on the back)
+    await turnOver(sheet, () => {
+      frame.innerHTML = postcardBack(w, h, (Math.random() * 1e9) | 0);
+      this.edge();
+    });
+    [...frame.querySelectorAll('path')].forEach((p, i) => drawOn(p, WRITE.line, i * (WRITE.line * 0.6 + WRITE.after)));
+    this.turned = true;
+    this.turning = false;
   }
 
   hide() {

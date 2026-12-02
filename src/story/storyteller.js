@@ -6,7 +6,11 @@
 // branch is told once.
 // What has been told, the numbers the story `set` and the buildings it
 // picked (house numbers by name) are kept with the town (world.story), so
-// a reload carries on where it was. A picked name reads as its number in
+// a reload carries on where it was. A spot (`spot`, a place out on the
+// map) is kept the same way, as where it is (world.story.spots); a scene
+// `at` one has its speakers walk up together from the village's side and
+// stand there (agents.actors), and when it's over walk off the way they
+// came (config.story.walk). A picked name reads as its number in
 // conditions and in {name}; send, ignite, put out and burn act on it
 // (agents.send; fires: it burns a while as the town turns out, then it's a
 // ruin unless put out – the town's own doing, not the player's: ⌘Z
@@ -23,8 +27,12 @@
 import { parseStory, evaluate, fillIn, namesIn, normalName } from './script.js';
 import { townVariables } from './variables.js';
 import { UNLOCKS, loadUnlocks, resolveScheme, applyScheme } from './unlocks.js';
-import { STRUCTURE_TYPES, isNumbered } from '../../structures/index.js';
+import { STRUCTURE_TYPES, REVIEWED, isNumbered } from '../../structures/index.js';
+import { fieldsOf } from '../sim/fields.js';
 
+// The people of a scene out on the map stand this far (grid units) from
+// its middle, round it, facing in – a ring the wider the more of them.
+const RING = { one: 0, least: 0.22, each: 0.05 };
 // Can `pick` look for this (a normalName)? A type, a tag, or any building.
 const PICKABLE = (what) => what === 'building' || what === 'buildings'
   || Object.values(STRUCTURE_TYPES).some((def) => [def.id, ...(def.tags ?? [])].some((n) => normalName(n) === what));
@@ -67,11 +75,22 @@ export class Storyteller {
       if (weather && this.kinds.includes(weather.weather)) this.onWeather?.(weather.weather, weather.hold);
     }
     this.state.started ??= Date.now();
+    // a branch cut off by a reload (the game loaded again mid-talk): as if
+    // never told, so it's told again from its start, with all it opens
+    if (this.state.telling) {
+      this.state.seen = this.state.seen.slice(0, this.state.telling.before);
+      delete this.state.telling;
+    }
     const problems = [...this.script.errors.map((e) => `${this.config.file} line ${e.line}: ${e.msg}`), ...unlockErrors];
     for (const b of this.script.branches.values()) {
       for (const s of b.steps) if (s.kind === 'scheme' && !resolveScheme(s.value)) problems.push(`${this.config.file} line ${s.line}: "${s.value}" is no colour scheme`);
       for (const s of b.steps) if (s.kind === 'weather' && !this.kinds.includes(s.weather)) problems.push(`${this.config.file} line ${s.line}: "${s.weather}" is no weather – ${this.kinds.join(', ')}`);
       for (const s of b.steps) if (s.kind === 'unlock' && !UNLOCKS.known(s.name)) problems.push(`${this.config.file} line ${s.line}: "${s.name}" is nothing that can be locked`);
+      // opened, but none of it offered yet (structures/index.js REVIEWED): the story would wait for it for ever
+      for (const s of b.steps) {
+        const types = s.kind === 'unlock' && s.unlock ? UNLOCKS.typesNamed(s.name) : [];
+        if (types.length && !types.some((id) => REVIEWED.has(id))) problems.push(`${this.config.file} line ${s.line}: "${s.name}" can't be built yet (not offered in the Build menu: REVIEWED in structures/index.js)`);
+      }
     }
     // names a condition reads that are neither the town's nor set anywhere
     const known = this.variables();
@@ -81,6 +100,9 @@ export class Storyteller {
       for (const s of b.steps) {
         if (s.kind !== 'pick') continue;
         if (s.which.what && !PICKABLE(s.which.what)) problems.push(`${this.config.file} line ${s.line}: "${s.which.what}" is nothing that can be built (a type or tag, or building)`);
+      }
+      for (const s of b.steps) {
+        if (s.kind === 'spot' && s.byType && !PICKABLE(s.byType)) problems.push(`${this.config.file} line ${s.line}: "${s.byType}" is nothing picked and nothing that can be built`);
       }
     }
     const conditions = [
@@ -110,11 +132,14 @@ export class Storyteller {
   // Forget the story, and what it opened (its unlocks, what the Build menu
   // marked new, the times kept): as it stood when the town began.
   reset() {
-    Object.assign(this.state, { seen: [], vars: {}, places: {}, unlocks: [], times: [], started: Date.now() });
+    Object.assign(this.state, { seen: [], vars: {}, places: {}, spots: {}, unlocks: [], times: [], started: Date.now() });
+    delete this.state.telling;
     delete this.state.offered;
     delete this.state.ended;
+    delete this.state.endPhoto;
     delete this.state.day;
     UNLOCKS.changed();
+    this.onSound?.('sound'); // (a silence lifted)
     this.world.events.emit('story:changed');
   }
 
@@ -157,6 +182,7 @@ export class Storyteller {
     for (const step of branch.steps) {
       if (step.kind === 'unlock') UNLOCKS.apply(step.unlock, step.name, step.cap);
       else if (step.kind === 'pick') this.state.places[step.name] = this.pick(step.name, step.which);
+      else if (step.kind === 'spot') (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType);
       else if (step.kind === 'set') this.state.vars[step.name] = evaluate(step.expr, lookup, (k) => this.seen(k), (ref) => !!this.standing(ref));
     }
   }
@@ -221,12 +247,238 @@ export class Storyteller {
     return list[Math.floor(Math.random() * list.length)].no;
   }
 
+  // ----- out on the map -----
+
+  // (one the file names, or one made by lines only tried: cmd.story.run)
+  isSpot(ref) {
+    return !!ref?.name && (!!this.script?.spots?.has(ref.name) || Object.hasOwn(this.state.spots ?? {}, ref.name));
+  }
+
+  // `spot`: where a place out on the map is ([x, y], world units), or null:
+  // beside the biggest field of that crop (any crop: field), or of
+  // the one nearest `near`; for water, a bank – the dry dot by a pond (by
+  // a river if there's none) nearest `near`, or the map's middle, out in
+  // the open where there's one (the people standing there would be lost
+  // among trees).
+  // `by` a building: the open dot nearest it, outside it (none standing:
+  // null); `byType`, the newest of that type or tag standing, numbered or not.
+  spotAt(what, near, byType) {
+    const w = this.world;
+    const newest = byType && [...w.structures.values()].filter((s) => !s.ruin && [STRUCTURE_TYPES[s.type]?.id, ...(STRUCTURE_TYPES[s.type]?.tags ?? [])].some((n) => normalName(n) === byType)).at(-1);
+    const from = near ? this.standing(near) : newest ?? null;
+    const [fx, fy] = from ? w.centerOf(from) : [w.grid.width / 2, w.grid.height / 2];
+    const far = ([x, y]) => (x - fx) ** 2 + (y - fy) ** 2;
+    if (what === 'by') {
+      if (!from) return null;
+      const t = w.terrain, g = w.grid, taken = (n) => w.structureAt(n) || w.featureAt(n) || t.isWater(n);
+      let best = null;
+      for (let n = 0; n < g.size; n++) {
+        if (taken(n)) continue;
+        const p = g.xy(n);
+        if (!best || far(p) < far(best) || far(p) === far(best) && !g.neighbors(n).some(taken)) best = p;
+      }
+      return best;
+    }
+    if (what === 'water') {
+      const t = w.terrain, g = w.grid;
+      const taken = (n) => w.structureAt(n) || w.featureAt(n);
+      let best = null, rank = -1;
+      for (let n = 0; n < g.size; n++) {
+        if (t.isWater(n) || taken(n)) continue;
+        const by = g.neighbors(n, false).filter((m) => t.isWater(m));
+        if (!by.length) continue;
+        const p = g.xy(n);
+        const r = (by.some((m) => !t.isRiver(m)) ? 2 : 0) + (g.neighbors(n).some(taken) ? 0 : 1);
+        if (r < rank || r === rank && far(p) >= far(best)) continue;
+        best = p;
+        rank = r;
+      }
+      return best;
+    }
+    const fields = w.crops ? fieldsOf(w).list.filter((f) => f.area >= 1 && (what === 'field' || f.crop === what)) : [];
+    if (!fields.length) return null;
+    const centres = (f) => f.cells.map((c) => w.cropCellCenter(c));
+    const nearest = (pts, [x, y]) => pts.reduce((a, b) => ((b[0] - x) ** 2 + (b[1] - y) ** 2 < (a[0] - x) ** 2 + (a[1] - y) ** 2 ? b : a));
+    const field = from
+      ? fields.reduce((a, b) => (far(nearest(centres(b), [fx, fy])) < far(nearest(centres(a), [fx, fy])) ? b : a))
+      : fields.reduce((a, b) => (b.area > a.area ? b : a));
+    // at its edge, on the side towards `near` (or its middle's nearest),
+    // on open ground just off it: out in it they'd be lost among the crop
+    const pts = centres(field), mid = [0, 1].map((k) => pts.reduce((n, p) => n + p[k], 0) / pts.length);
+    const edge = nearest(pts, from ? [fx, fy] : mid);
+    const g = w.grid, t = w.terrain;
+    const sown = (x, y) => { const c = w.cropCellAt(x, y); return c >= 0 && !!w.crops[c]; };
+    let best = null, d = Infinity;
+    for (let n = 0; n < g.size; n++) {
+      const [x, y] = g.xy(n);
+      if (Math.abs(x - edge[0]) > 3 || Math.abs(y - edge[1]) > 3) continue;
+      if (t.isWater(n) || w.structureAt(n) || w.featureAt(n) || sown(x, y)) continue;
+      const dd = (x - edge[0]) ** 2 + (y - edge[1]) ** 2;
+      if (dd < d) [best, d] = [[x, y], dd];
+    }
+    return best ?? nearest(pts, mid);
+  }
+
+  // What the dots over a spot hang from, and the view looks at.
+  spotMark(ref) {
+    const p = this.state.spots?.[ref.name];
+    return p ? { id: `spot:${ref.name}`, actor: true, spot: true, x: p[0], y: p[1] } : null;
+  }
+
+  // The scene out on the map at `ref`: everyone who speaks there, from the
+  // `at` on to the next (or the branch's end), walks up together from
+  // `from` (fromWhere) and stands round it. Resolves when they're there.
+  stage(ref, steps) {
+    this.unstage(true);
+    const p = this.state.spots?.[ref.name];
+    if (!p) return Promise.resolve();
+    this.staged = { ref, at: p, from: this.fromWhere(p) };
+    const here = (s) => !s.place || s.place.name === ref.name;
+    const who = [];
+    for (const s of steps) {
+      if (s.kind === 'at') break;
+      if (s.kind === 'say' && s.speaker && !this.narrates(s.speaker) && here(s) && !who.includes(normalName(s.speaker))) who.push(normalName(s.speaker));
+    }
+    const walkers = who.map((name, k) => this.actor(name, k, who.length, true));
+    this.lineUp(walkers.filter((a) => a.to));
+    return this.arrived(walkers);
+  }
+
+  // Where they come from: towards the nearest building (the village), as
+  // far as they'd walk in `walk.most` seconds; turned a little either way
+  // where the straight way there would cross water. The spot itself if
+  // there's no dry way.
+  fromWhere([cx, cy]) {
+    const w = this.world, { pace, most } = this.config.walk ?? {};
+    const far = (pace ?? 0) * (most ?? 0);
+    if (!(far > 0.05)) return [cx, cy];
+    let toward = Math.random() * Math.PI * 2, best = Infinity;
+    for (const s of w.structures.values()) {
+      if (s.ruin) continue;
+      const [x, y] = w.centerOf(s), d = Math.hypot(x - cx, y - cy);
+      if (d < best && d > 0.5) [best, toward] = [d, Math.atan2(y - cy, x - cx)];
+    }
+    const len = Math.min(far, Number.isFinite(best) ? Math.max(best - 0.6, 0.8) : far);
+    const dry = (a) => {
+      for (let i = 1; i <= 8; i++) {
+        const x = cx + Math.cos(a) * len * (i / 8), y = cy + Math.sin(a) * len * (i / 8), n = w.grid.nodeAt(x, y);
+        if (n < 0 || w.terrain.isWater(n)) return false;
+      }
+      return true;
+    };
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+      if (dry(toward + turn)) return [cx + Math.cos(toward + turn) * len, cy + Math.sin(toward + turn) * len];
+    }
+    return [cx, cy];
+  }
+
+  // As they set off: a little group, the ring they'll stand in drawn half
+  // as big where they come from. Each going straight to their place, every
+  // way leads back to one point behind them, so no two ways cross (and
+  // walking off, the same backwards: unstage).
+  lineUp(walkers) {
+    const [fx, fy] = this.staged.from, [cx, cy] = this.staged.at;
+    for (const a of walkers) [a.x, a.y] = [fx + (a.to[0] - cx) * 0.5, fy + (a.to[1] - cy) * 0.5];
+  }
+
+  // Resolves when every one of them has got where they were going (or a
+  // little after they should have: a paused game doesn't hold the story).
+  arrived(walkers) {
+    const going = walkers.filter((a) => a.to);
+    if (!going.length) return Promise.resolve();
+    const { most = 0 } = this.config.walk ?? {};
+    return new Promise((resolve) => {
+      let left = going.length;
+      const t = setTimeout(() => { for (const a of going) this.land(a); resolve(); }, (most + 2) * 1000);
+      for (const a of going) a.landed = () => { if (--left === 0) { clearTimeout(t); resolve(); } };
+    });
+  }
+
+  // Each frame: those walking take their step (dt: real seconds; by the
+  // clock if not given, so a slow frame doesn't slow them); there, they
+  // turn to the others, or, walking off, are gone.
+  walk(dt) {
+    const now = performance.now() / 1000;
+    dt ??= Math.min(0.5, now - (this.walkedAt ?? now));
+    this.walkedAt = now;
+    const actors = this.agents?.actors;
+    if (!actors?.size) return;
+    const pace = this.config.walk?.pace ?? 0.3;
+    for (const a of actors.values()) {
+      if (a.wait > 0) { a.wait -= dt; continue; }
+      if (!a.to) continue;
+      const dx = a.to[0] - a.x, dy = a.to[1] - a.y, d = Math.hypot(dx, dy), step = pace * dt;
+      if (d <= step) this.land(a);
+      else [a.x, a.y] = [a.x + (dx / d) * step, a.y + (dy / d) * step];
+    }
+  }
+
+  land(a) {
+    if (!a.to) return;
+    [a.x, a.y] = a.to;
+    a.to = null;
+    if (a.leaving) return void this.agents?.actors.delete(a.id);
+    a.watch = a.facing;
+    a.landed?.();
+  }
+
+  // One of them, the k-th of n, standing in the ring (on dry land: pulled
+  // in towards the middle where the ring would be in the water); walking
+  // in, from where the group comes from (lineUp: where in it).
+  actor(name, k = this.agents?.actors.size ?? 0, n = k + 1, walking = false) {
+    const [cx, cy] = this.staged.at, t = this.world.terrain, g = this.world.grid;
+    let r = n > 1 ? RING.least + RING.each * n : RING.one;
+    const a = -Math.PI / 2 + (k / Math.max(n, 1)) * Math.PI * 2;
+    let x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    for (let i = 0; i < 3 && t.isWater(g.nodeAt(x, y)); i++) {
+      r /= 2;
+      [x, y] = [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    }
+    // (group: what their bubbles share, one sheet over them all – ui/bubbles.js)
+    const facing = n > 1 ? [cx, cy] : null;
+    const actor = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, watch: facing, facing, group: this.spotMark(this.staged.ref) };
+    const [fx, fy] = this.staged.from;
+    if (walking && Math.hypot(fx - x, fy - y) > 0.05) Object.assign(actor, { x: fx, y: fy, to: [x, y], watch: null });
+    this.agents?.actors.delete(actor.id);
+    this.agents?.actors.set(actor.id, actor);
+    return actor;
+  }
+
+  // The one saying a line at a spot (someone not foreseen steps in).
+  actorFor(ref, speaker) {
+    if (this.staged?.ref.name !== ref.name) this.stage(ref, []); // (no one foreseen: none walking)
+    if (!this.staged) return null;
+    return this.agents?.actors.get(`actor:${normalName(speaker)}`) ?? this.actor(normalName(speaker));
+  }
+
+  // The scene over: they walk off together the way they came
+  // (`now`: a new scene begins – gone at once).
+  unstage(now = false) {
+    const actors = this.agents?.actors;
+    if (actors && (now || !this.staged)) actors.clear();
+    else if (actors) {
+      const [fx, fy] = this.staged.from;
+      [...actors.values()].forEach((a) => {
+        a.landed = null;
+        if (Math.hypot(fx - a.x, fy - a.y) < 0.05) return void actors.delete(a.id);
+        // (the group they came as: their ways don't cross, lineUp)
+        Object.assign(a, { to: [fx + (a.x - this.staged.at[0]) * 0.5, fy + (a.y - this.staged.at[1]) * 0.5], leaving: true, watch: null, wait: 0.4 });
+      });
+    }
+    this.staged = null;
+  }
+
+  narrates(speaker) {
+    return !speaker || !!this.script.narrators?.has(normalName(speaker));
+  }
+
   seen(key) {
     return this.state.seen.includes(key);
   }
 
   // dt: real seconds.
   update(dt) {
+    this.walk(); // (the story's people out on the map, coming and going)
     if (!this.script || this.telling || this.busy?.()) return; // (busy: kecy being told, main.js)
     this.timer += dt;
     if (this.timer < this.config.check) return;
@@ -246,6 +498,8 @@ export class Storyteller {
     const key = normalName(name);
     if (!this.script?.branches.has(key) || this.telling) return;
     this.telling = true;
+    // (kept with the town till it's over: a reload meanwhile tells it again, load)
+    if (key !== 'run') this.state.telling = { branch: key, before: this.state.seen.length };
     this.mark('begins', key);
     this.scene = null; // (where the lines are said: `at`)
     this.crowd = false;
@@ -256,9 +510,12 @@ export class Storyteller {
       console.error('Story failed:', err);
     } finally {
       this.telling = false;
+      delete this.state.telling;
+      this.world.events.emit('story:changed'); // (saved: told to the end)
       this.mark('ends', key);
       if (this.looked) this.over?.(); // (main.js: the view steps back)
       this.dialogue.close();
+      this.unstage(); // (they go as the bubbles do)
     }
   }
 
@@ -285,22 +542,37 @@ export class Storyteller {
         case 'say': {
           // the narrator, and narration, in the caption; the others over
           // the building where it's said (none standing: the caption too)
-          const narrator = !step.speaker || this.script.narrators?.has(normalName(step.speaker));
+          const narrator = this.narrates(step.speaker);
           const place = step.place ?? this.scene;
-          const at = narrator || !place ? null : this.standing(place);
-          // a new place: the view glides over to it before the line (main.js)
-          if (at && at !== this.looked) await this.look?.(at);
-          this.looked = at ?? this.looked;
+          const spot = this.isSpot(place);
+          const at = narrator || !place ? null : spot ? this.actorFor(place, step.speaker) : this.standing(place);
+          // a new place: the view glides over to it before the line (main.js);
+          // out on the map, to the spot, not from one speaker to the next
+          const view = at && spot ? this.spotMark(place) : at;
+          if (view && view.id !== this.looked?.id) await this.look?.(view);
+          this.looked = view ?? this.looked;
           await this.dialogue.say(step.speaker, fill(step.text), { at, crowd: this.crowd && !!at });
           quiet = 0;
           break;
         }
         case 'at':
           this.scene = step.place;
+          if (this.isSpot(step.place)) {
+            // the view there first, to see them come
+            const mark = this.spotMark(step.place);
+            if (mark && mark.id !== this.looked?.id) await this.look?.(mark);
+            this.looked = mark ?? this.looked;
+            await this.stage(step.place, branch.steps.slice(i));
+          }
+          break;
+        case 'spot':
+          (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType);
+          this.world.events.emit('story:changed');
           break;
         case 'dots': {
           // (main.js: kecy.waitAt; with nothing standing there, on at once)
-          const s = this.standing(step.place ?? this.scene ?? {});
+          const ref = step.place ?? this.scene ?? {};
+          const s = this.isSpot(ref) ? this.spotMark(ref) : this.standing(ref);
           if (s && this.waitAt) {
             await this.waitAt(s);
             this.mark('clicked', branch.name ? normalName(branch.name) : key);
@@ -358,6 +630,9 @@ export class Storyteller {
         case 'announce':
           this.onRadio?.('announce');
           break;
+        case 'sound':
+          this.onSound?.(step.what, step.on); // (main.js: audio/ambience.js storySound)
+          break;
         case 'set':
           if (v.has(step.name) && !(step.name in this.state.vars)) console.warn(`${this.config.file} line ${step.line}: ${step.name} is one of the town's numbers, the story can't change it`);
           this.state.vars[step.name] = evaluate(step.expr, lookup, seen, exists);
@@ -377,6 +652,12 @@ export class Storyteller {
           UNLOCKS.apply(step.unlock, step.name, step.cap);
           break;
         case 'end':
+          // with a photo: not yet – the next photo's Konec ends it (main.js)
+          if (step.photo) {
+            this.state.endPhoto = fill(step.text);
+            this.world.events.emit('story:changed');
+            break;
+          }
           this.state.ended = fill(step.text); // (kept: the sheet again after a reload)
           this.onEnd?.(this.state.ended); // (main.js: the closing sheet)
           break;

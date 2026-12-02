@@ -25,6 +25,10 @@
 //   house, block, fire_station, narodni_vybor…  a thing in all its sizes, by
 //                                              its name in the Build menu
 //   house_wide, fire_house, office_tower…      one size, by its id
+//   only house, only statek, only hospoda…     one size, by its id, where
+//                                              the id is also the name its
+//                                              sizes share (`statek` alone
+//                                              is the small and the large)
 //   residential, business, heritage, park…     a tag (every type that has it)
 //   street, road, lane, footpath, railway     the network tools
 //   chronicle, photo, terrain, colors, assets, export, import,
@@ -101,11 +105,19 @@ const VEHICLES = {
 const GROUP_NAMES = { transport: ['transport'], housing: ['zones'], work: ['zones'], farming: ['zones'], amenities: ['public'], spaces: ['public'], heritage: ['landmarks'] };
 
 // The names that mean a type: its group's, its tags, its name (which its
-// sizes share) and its id.
+// sizes share) and its id; and `=id`, it alone (`only statek`, ruleName).
 function namesOf(def) {
   const group = categoryOf(def);
   const label = CATEGORIES.find((c) => c.id === group)?.label ?? group;
-  return new Set(['all', group, label, ...(GROUP_NAMES[group] ?? []), def.name, def.id, ...(def.tags ?? [])].map(normalName));
+  const names = new Set(['all', group, label, ...(GROUP_NAMES[group] ?? []), def.name, def.id, ...(def.tags ?? [])].map(normalName));
+  return names.add(`=${normalName(def.id)}`);
+}
+
+// What a rule names, as namesOf has it: `only statek` is `=statek`, that
+// one size; anything else as normalName.
+export function ruleName(text) {
+  const only = /^only\s+(.+)$/i.exec(String(text).trim());
+  return only ? `=${normalName(only[1])}` : normalName(text);
 }
 
 // A line of the file or a story command: { unlock, name, line }; the last
@@ -127,10 +139,10 @@ export function parseUnlocks(text) {
       return;
     }
     const am = /^allow\s+(.+?)\s+(\d+)$/i.exec(t);
-    if (am) return rules.push({ unlock: true, name: normalName(am[1]), given: am[1].trim(), cap: Number(am[2]), line: k + 1 });
+    if (am) return rules.push({ unlock: true, name: ruleName(am[1]), given: am[1].trim(), cap: Number(am[2]), line: k + 1 });
     const m = /^(unlock|lock)\s+(.+)$/i.exec(t);
     if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name", "allow name 2", "scheme name", "hour 7" or "weather cloudy hold"` });
-    rules.push({ unlock: m[1].toLowerCase() === 'unlock', name: normalName(m[2]), given: m[2].trim(), line: k + 1 });
+    rules.push({ unlock: m[1].toLowerCase() === 'unlock', name: ruleName(m[2]), given: m[2].trim(), line: k + 1 });
   });
   return { rules, errors, scheme, start };
 }
@@ -185,7 +197,7 @@ class Unlocks {
   // Unlock or lock by the story (kept with the town); `by: 'cmd'` marks a
   // rule put in while making the game, so asStory() can take it back.
   apply(unlock, name, cap, by) {
-    this.world.story.unlocks.push({ unlock, name: normalName(name), ...(cap != null && { cap }), ...(by && { by }) });
+    this.world.story.unlocks.push({ unlock, name: ruleName(name), ...(cap != null && { cap }), ...(by && { by }) });
     this.changed();
     this.world.events.emit('story:changed');
   }
@@ -209,9 +221,17 @@ class Unlocks {
 
   // Is `name` anything a rule can lock?
   known(name) {
-    const n = normalName(name);
+    const n = ruleName(name);
     if (['all', 'controls', 'vehicles'].includes(n) || [...Object.values(NETWORKS), ...Object.values(CONTROLS), ...Object.values(VEHICLES)].some((ns) => ns.includes(n))) return true;
     return Object.values(this.namesFor()).some((names) => names.has(n));
+  }
+
+  // The building types a name means (none: a network, a button, traffic).
+  typesNamed(name) {
+    const n = ruleName(name);
+    // (`meadow`: the crop brush first, as allowsNetwork reads it)
+    if (n === 'all' || Object.values(NETWORKS).some((ns) => ns.includes(n))) return [];
+    return Object.entries(this.namesFor()).filter(([, names]) => names.has(n)).map(([id]) => id);
   }
 
   namesFor() {

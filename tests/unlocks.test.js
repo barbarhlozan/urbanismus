@@ -168,8 +168,15 @@ test('the showcase starts with three cottages', async () => {
   const story = parseStory(read('story.txt'));
   assert.deepEqual(story.errors, []);
   for (const b of story.branches.values()) for (const s of b.steps) if (s.kind === 'unlock') assert.ok(UNLOCKS.known(s.name), s.name);
+  // and what it opens can be built (a story waiting for a building the Build menu doesn't offer never goes on)
+  const { REVIEWED } = await import('../structures/index.js');
+  for (const b of story.branches.values()) for (const s of b.steps) {
+    const types = s.kind === 'unlock' && s.unlock ? UNLOCKS.typesNamed(s.name) : [];
+    if (types.length) assert.ok(types.some((id) => REVIEWED.has(id)), `${s.name} can't be built`);
+  }
   assert.equal(UNLOCKS.allows('house'), true);
   assert.equal(UNLOCKS.left('house'), 3);
+  assert.equal(UNLOCKS.allows('house-wide'), false); // (only the small one)
   assert.equal(UNLOCKS.allows('church'), false);
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
   assert.equal(UNLOCKS.allowsControl('photo'), false);
@@ -225,4 +232,20 @@ test("relock takes back what cmd opened or closed, not the story's", () => {
   assert.equal(UNLOCKS.asStory(), 2);
   assert.equal(UNLOCKS.allowsNetwork('rail'), true);
   assert.equal(UNLOCKS.allowsNetwork('road'), false);
+});
+
+// `only`: one size of a thing whose sizes share its name; the name alone
+// is them all.
+test('only opens one size', () => {
+  rules(`
+    lock all
+    allow only statek 1
+    unlock hospoda
+  `);
+  assert.equal(UNLOCKS.allows('statek'), true);
+  assert.equal(UNLOCKS.allows('statek-large'), false);
+  assert.equal(UNLOCKS.left('statek'), 1);
+  assert.equal(UNLOCKS.allows('hospoda'), true);
+  assert.equal(UNLOCKS.allows('hospoda-wide'), true);
+  assert.ok(UNLOCKS.known('only statek'));
 });

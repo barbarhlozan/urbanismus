@@ -1158,10 +1158,6 @@ body.touch #ui .close { min-width: var(--bar-h); min-height: var(--bar-h); }
 .ledger-has h5 { margin: 0; height: var(--rule); }
 .ledger-thing { margin: 0; break-inside: avoid; }
 
-/* the camera by the town's name (photo mode) */
-#ui .hud .hud-photo { position: relative; }
-.hud .hud-photo .camera-icon { width: 19px; height: 19px; }
-.hud .hud-photo .camera-icon path { stroke-width: calc(1.25px * var(--stroke, 1)); }
 .hud .dev-menu .stat-icon { width: 15px; height: 15px; }
 /* TEMPORARY: the time menu's one row, ‹ the hour › (src/ui/devMenus.js) */
 .popup .dev-arrow { display: block; min-width: 22px; font-size: 20px; line-height: 22px; }
@@ -2035,6 +2031,13 @@ body.print-open #ui .hud-photo { pointer-events: none; opacity: 0.4; }
 .photo-buttons { display: flex; justify-content: center; gap: 14px; }
 #ui .photo-buttons button { width: 34px; min-width: 0; height: 34px; padding: 0; border: 0; background: none; color: var(--main); display: grid; place-items: center; font-size: 26px; line-height: 1; }
 .photo-buttons .menu-art { width: 22px; height: 22px; }
+/* Konec (the story's last photo): a word, not a drawing */
+#ui .photo-buttons button.photo-end { width: auto; padding: 0 10px; font-size: 20px; font-family: inherit; }
+/* the postcard's back (ui/postcard.js): the writing and its rules in the pen */
+.photo-frame .postcard { display: block; width: 100%; height: auto; overflow: visible; background: var(--bg); }
+.postcard path { fill: none; stroke: var(--main); stroke-linecap: round; stroke-linejoin: round; }
+.postcard .pc-pen { stroke-width: calc(var(--pen-4) * var(--stroke, 1)); }
+.postcard .pc-rule { stroke-width: calc(var(--pen-2) * var(--stroke, 1)); opacity: 0.7; }
 .photo-buttons .menu-art .from-file * { fill: none !important; stroke: currentColor; stroke-width: calc(1.3px * var(--stroke, 1)) !important; stroke-linecap: round; stroke-linejoin: round; }
 .photo-buttons .menu-art :not(.from-file) > :is(path, circle) { fill: none !important; stroke: currentColor; stroke-width: 1.1 !important; }
 

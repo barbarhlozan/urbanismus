@@ -29,6 +29,8 @@
 //   set name = <expression>    remember a number for later conditions
 //   chronicle: text     write a line in the town's chronicle
 //   end / end: text     the game ends: its closing sheet, with that line
+//   end with photo: text   …once a photo is drawn and its Konec clicked
+//                       (turned over to a postcard's back, Konec again)
 //   unlock name / lock name    what may be built (see unlocks.js)
 //   allow name N        …and at most N of it standing
 //   scheme name         the colour scheme (as in unlocks.txt)
@@ -37,6 +39,14 @@
 //   pick name = <which> a building, by its house number, remembered as
 //                       `name`: a number, or [oldest | newest | random]
 //                       <type or tag>, or nearest <type or tag> to <place>
+//   spot name = <where> a place out on the map, remembered as `name`:
+//                       meadow, grain, potatoes or field (beside the biggest
+//                       of them, on open ground at its edge) or water (a
+//                       bank), each maybe
+//                       `near <place>` (the one nearest it); or `by <place>`,
+//                       on open ground beside that building (or `by pond`: a
+//                       type, the newest of it – numbered or not); `at name` then
+//                       has the speakers stand there, bubbles over their heads
 //   send <places> -> <place>   their people go there, stay, come home
 //   ignite <place>      it catches fire, and burns until put out or burnt
 //   ignite <place> for <n> minutes   …or burns down when they're up
@@ -47,6 +57,10 @@
 //   radio <place>       a song from a radio in it (`radio`: in a home at
 //                       random; `radio off`: quiet again)
 //   announce            the song from the village loudspeakers
+//   silence / sound     everything out there goes quiet (the birds, the
+//                       rain, the wind, the radio; nothing by itself) / back
+//   bells               the church bells now (heard in a silence too)
+//   songs off / songs on   whether a radio plays now and then by itself
 // A <place> is a house number or a name picked; exists(place) in a
 // condition is whether it stands (and isn't burnt).
 // '#' starts a comment (a whole line). {name} in a text is replaced by the
@@ -209,7 +223,7 @@ const JUMP = /^->\s*([^\s]+)\s*$/;
 const CHOICE = /^[>*]\s*(.+?)\s*->\s*([^\s]+)\s*$/;
 const SET = /^set\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 const CHRONICLE = /^chronicle\s*:\s*(.+)$/i;
-const END = /^end(?:\s*:\s*(.*))?$/i;
+const END = /^end(\s+with\s+photo)?(?:\s*:\s*(.*))?$/i;
 const UNLOCK = /^(unlock|lock)\s+([^:]+)$/i;
 const ALLOW = /^allow\s+([^:]+?)\s+(\d+)$/i;
 const SCHEME = /^scheme\s+([^:]+)$/i;
@@ -232,6 +246,8 @@ const DOTS = /^dots(?:\s+([^\s,.]+))?\s*$/i;
 const NARRATOR = /^narrator\s+(.+?)\s*$/i;
 const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
+const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
+export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'by'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
@@ -239,6 +255,8 @@ const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
 const DECAY = /^decay\s+([^\s,]+)\s+(\S+)\s*$/i;
 const RADIO = /^radio(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
+const SOUND = /^(silence|sound|bells)\s*$/i;
+const SONGS = /^songs\s+(on|off)\s*$/i;
 
 // A building named in the story: { no } (a house number) or { name } (one
 // picked, normalName).
@@ -309,7 +327,14 @@ export function parseStory(text) {
     }
 
     let m;
-    if ((m = PICK.exec(t))) {
+    if ((m = SPOT.exec(t))) {
+      // `meadow`, `meadow near farm`, `by farm`
+      const src = m[2].trim(), by = /^by\s+(\S+)$/i.exec(src);
+      const w = by ? [src, 'by', by[1]] : /^(\S+)(?:\s+(?:near|to)\s+(\S+))?$/i.exec(src);
+      const what = w && normalName(w[1]);
+      if (!what || !SPOT_KINDS.includes(what) || (what === 'by' && !by)) fail(line, `a spot is ${SPOT_KINDS.filter((k) => k !== 'by').join(', ')}, maybe near a place (spot louka = meadow near farm), or by one (spot breh = by pond), not "${src}"`);
+      else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), line });
+    } else if ((m = PICK.exec(t))) {
       try {
         branch.steps.push({ kind: 'pick', name: normalName(m[1]), which: parseWhich(m[2]), line });
       } catch (err) {
@@ -333,6 +358,10 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'radio', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if (ANNOUNCE.test(t)) {
       branch.steps.push({ kind: 'announce', line });
+    } else if ((m = SOUND.exec(t))) {
+      branch.steps.push({ kind: 'sound', what: m[1].toLowerCase(), line });
+    } else if ((m = SONGS.exec(t))) {
+      branch.steps.push({ kind: 'sound', what: 'songs', on: m[1].toLowerCase() === 'on', line });
     } else if ((m = JUMP_IF.exec(t))) {
       const expr = cond(m[1], line);
       if (expr) branch.steps.push({ kind: 'jump', expr, to: normalName(m[2]), target: m[2], line });
@@ -357,7 +386,7 @@ export function parseStory(text) {
     } else if ((m = UNLOCK.exec(t))) {
       branch.steps.push({ kind: 'unlock', unlock: m[1].toLowerCase() === 'unlock', name: m[2].trim(), line });
     } else if ((m = END.exec(t))) {
-      branch.steps.push({ kind: 'end', text: m[1]?.trim() ?? '', line });
+      branch.steps.push({ kind: 'end', text: m[2]?.trim() ?? '', ...(m[1] && { photo: true }), line });
     } else if ((m = CHRONICLE.exec(t))) {
       branch.steps.push({ kind: 'chronicle', text: m[1], line });
     } else if ((m = DOTS.exec(t))) {
@@ -383,8 +412,16 @@ export function parseStory(text) {
   // the names picked, so exists( ), send and burn only name those
   const picked = new Set();
   for (const b of all) for (const st of b.steps) if (st.kind === 'pick') picked.add(st.name);
+  // the spots out on the map: where lines are said (at, dots, @), not buildings
+  const spots = new Set();
+  for (const b of all) for (const st of b.steps) if (st.kind === 'spot') spots.add(st.name);
+  for (const b of all) for (const st of b.steps) if (st.kind === 'pick' && spots.has(st.name)) fail(st.line, `"${st.name}" is a spot already, a building needs another name`);
   const placeOk = (ref, text, line) => {
-    if (ref.name && !picked.has(ref.name)) fail(line, `"${text}" is no house number and nothing picked (pick ${text} = …)`);
+    if (ref.name && spots.has(ref.name)) fail(line, `"${text}" is a spot out on the map, not a building`);
+    else if (ref.name && !picked.has(ref.name)) fail(line, `"${text}" is no house number and nothing picked (pick ${text} = …)`);
+  };
+  const whereOk = (ref, text, line) => {
+    if (ref.name && !picked.has(ref.name) && !spots.has(ref.name)) fail(line, `"${text}" is no house number, nothing picked and no spot (pick ${text} = …, spot ${text} = …)`);
   };
   const seenIn = (e, line) => {
     if (!e || 'num' in e || 'var' in e) return;
@@ -401,13 +438,19 @@ export function parseStory(text) {
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
       if (s.kind === 'radio' && s.place) placeOk(s.place, s.text, s.line);
-      if (s.kind === 'at' && s.place) placeOk(s.place, s.text, s.line);
-      if (s.kind === 'say' && s.place) placeOk(s.place, s.placeText, s.line);
+      if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);
+      if (s.kind === 'say' && s.place) whereOk(s.place, s.placeText, s.line);
+      // (`by pond`: not a name picked, so a type – the storyteller checks it)
+      if (s.kind === 'spot' && s.what === 'by' && s.near.name && !picked.has(s.near.name)) {
+        s.byType = s.near.name;
+        delete s.near;
+      }
+      if (s.kind === 'spot' && s.near) placeOk(s.near, s.nearText, s.line);
       if (s.kind === 'pick' && s.which.to) placeOk(s.which.to, s.which.toText, s.line);
       if (s.kind === 'choice') for (const o of s.options) check(o.to, o.target, o.line);
     }
   }
-  return { rules, branches, errors, picked, narrators };
+  return { rules, branches, errors, picked, spots, narrators };
 }
 
 // {name} in a line: a variable's value (or the town's name for {town}).

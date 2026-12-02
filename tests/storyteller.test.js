@@ -177,3 +177,120 @@ test('hour and weather', async () => {
   sky.update();
   assert.equal(w.weather.held, undefined);
 });
+
+// `spot` and `at` it: the speakers walk up together and stand on the
+// meadow, each line over its speaker; when the talk is over they walk off
+// and are gone.
+test('a scene out on the meadow', async () => {
+  const w = flatWorld(30, 30);
+  w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
+  const at = [];
+  const actors = new Map();
+  let standing;
+  const dialogue = {
+    say: async (who, text, o) => { at.push(o.at); standing ??= [...actors.values()].map((a) => ({ ...a })); },
+    choose: async () => 0,
+    close() {},
+  };
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot louka = meadow\nat louka\nMilada: Srna.\nVáclav: To je po vojácích.\nMilada: Není.\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  let done = false;
+  const told = teller.play('A').then(() => { done = true; });
+  const walked = [];
+  for (let i = 0; i < 200 && !done; i++) {
+    teller.walk(0.1);
+    if (i === 1) walked.push(...[...actors.values()].map((a) => !!a.to));
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  await told;
+  assert.deepEqual(walked, [true, true]); // on their way first
+  const [x, y] = w.story.spots.louka;
+  assert.ok(x > 6 && x < 14 && Math.abs(y - 8) < 2.5, `${x} ${y}`);
+  assert.deepEqual(standing.map((a) => a.id), ['actor:milada', 'actor:vaclav']);
+  assert.ok(standing.every((a) => !a.to && Math.hypot(a.x - x, a.y - y) < 0.5)); // there before the first line
+  assert.equal(at[0], at[2]); // Milada both times
+  assert.notEqual(at[0], at[1]);
+  assert.ok(Math.hypot(standing[0].x - standing[1].x, standing[0].y - standing[1].y) > 0.2); // apart
+  assert.equal(actors.size, 2); // the talk over: walking off…
+  for (let i = 0; i < 100 && actors.size; i++) teller.walk(0.1);
+  assert.equal(actors.size, 0); // …and gone
+});
+
+test('a spot is no building', () => {
+  const s = parseStory(`::A::\nspot louka = meadow\nburn louka\nspot x = moon\n::`);
+  assert.deepEqual(s.errors.map((e) => e.line).sort(), [3, 4]);
+});
+
+// Walking up, each goes straight to their place: no two ways cross.
+test('the ways to a spot do not cross', async () => {
+  const w = flatWorld(30, 30);
+  w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
+  const actors = new Map();
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue: {}, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot louka = meadow\n::`);
+  const cross = ([a, b], [c, d]) => {
+    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+  };
+  for (let round = 0; round < 20; round++) {
+    w.story.spots = { louka: teller.spotAt('meadow') };
+    teller.stage({ name: 'louka' }, ['A', 'B', 'C', 'D', 'E'].map((who) => ({ kind: 'say', speaker: who })));
+    const ways = [...actors.values()].map((a) => [[a.x, a.y], a.to]);
+    assert.equal(ways.length, 5);
+    for (let i = 0; i < ways.length; i++) for (let j = i + 1; j < ways.length; j++) assert.ok(!cross(ways[i], ways[j]), `round ${round}: ${i} and ${j}`);
+    for (const a of actors.values()) teller.land(a);
+    teller.unstage(true);
+  }
+});
+
+// A reload in the middle of a talk: the branch is told again from its
+// start (what it opens after the cut included), not taken as told.
+test('a branch cut off by a reload is told again', async () => {
+  const w = flatWorld();
+  road(w, [2, 5], [10, 5]);
+  for (const x of [3, 4, 5]) w.placeStructure('house', w.grid.index(x, 6));
+  let cut;
+  const dialogue = { say: () => new Promise((r) => { cut = r; }), choose: async () => 0, close() {} };
+  const { story } = await teller(w, dialogue);
+  story.update(CONFIG.story.check);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(w.story.seen, ['introdialogue']); // begun…
+  const saved = World.fromJSON(JSON.parse(JSON.stringify(w.toJSON()))); // …and the page goes
+  const again = fakeDialogue([1]);
+  const { story: story2 } = await teller(saved, again);
+  assert.deepEqual(saved.story.seen, []);
+  await tick(story2);
+  assert.equal(again.said[0], 'Grandma: So in this village there were 3 houses and not much else.');
+  assert.equal(saved.story.telling, undefined);
+  cut();
+});
+
+test('a spot by a building is just beside it', () => {
+  const w = flatWorld(30, 30);
+  const p = w.freePlacement('house', 10, 10, { rotation: 0, seed: 1 });
+  const house = w.placeStructureAt('house', p.x, p.y, p.angle, { seed: 1 });
+  const teller = new Storyteller({ world: w, dialogue: {}, config: CONFIG });
+  teller.script = parseStory(`::A::\npick h = oldest house\nspot u = by h\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  w.story.places = { h: house.no };
+  const [x, y] = teller.spotAt('by', { name: 'h' });
+  const [cx, cy] = w.centerOf(house);
+  assert.ok(Math.hypot(x - cx, y - cy) < 2, `${x},${y} by ${cx},${cy}`);
+  assert.ok(!w.structureAt(w.grid.index(x, y)));
+});
+
+test('a spot by the newest pond (no house number)', () => {
+  const w = flatWorld(30, 30);
+  const p = w.freePlacement('pond', 12, 12, { rotation: 0, seed: 1 });
+  const pond = w.placeStructureAt('pond', p.x, p.y, p.angle, { seed: 1 });
+  assert.ok(pond && pond.no == null);
+  const teller = new Storyteller({ world: w, dialogue: {}, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot breh = by pond\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  const step = teller.script.branches.get('a').steps[0];
+  assert.equal(step.byType, 'pond');
+  const [x, y] = teller.spotAt(step.what, step.near, step.byType);
+  const [cx, cy] = w.centerOf(pond);
+  assert.ok(Math.hypot(x - cx, y - cy) < 2.5, `${x},${y} by ${cx},${cy}`);
+});

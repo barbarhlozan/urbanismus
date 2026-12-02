@@ -22,6 +22,7 @@ export const SHOWCASE = {
   dir: 'story/showcase/',
   storageKey: 'urbanismus.showcase.v1',
   seed: 1848,          // the map rolled when story/showcase/map.json isn't there
+  name: 'Bozděchov',   // the village's name, whatever map it starts on
   idle: 120,           // seconds nobody touches it before it starts again (once the story has begun)
   endFor: 45,          // seconds the closing sheet stays before it starts again
 };
@@ -49,6 +50,7 @@ export function showcaseMode(asked) {
   CONFIG.kecy.file = `${SHOWCASE.dir}kecy.md`;
   CONFIG.storageKey = SHOWCASE.storageKey;
   CONFIG.seed = SHOWCASE.seed;
+  CONFIG.townName = SHOWCASE.name;
   return { on: true, fresh };
 }
 

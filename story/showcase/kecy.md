@@ -3,20 +3,27 @@
 Kecy, které se objevují v ukázce (docs/showcase-plan.md). Formát jako
 story/kecy.md: `## Název`, pod ním řádky `KDO: co říká`.
 
+Ukázka je podzim, kdy se na louce objevují oka (story.txt). Kecy jsou to, co
+si ves říká mezitím: o Bohoušovi se mluví, jen když není slyšet. Zatím jen
+kostra, slova se dopíšou.
+
 ---
 
-## Hudák a voda 
-[mirek_a_jarka]
+## Manévry
+[hospoda]
 
-MIREK: ten Hudák je debil
-JARKA: nemluv o něm tak, má jen trochu jinej... temperament
-MIREK: ale o to mi nejde, dělá jako by mu to tu patřilo
-MIREK: ať si jede zpátky na Slovensko jestli chce ty pole takhle drancovat
-JARKA: ...
-MIREK: vždyť nám tu vyschne studna, už teď si pražáci vozej vodu v kanistrech, kdyby náhodou vyschla
-MIREK: my nemáme kam jít Jarko, vyschne to a co pak budeme dělat
-JARKA: však ona nevyschne Mirku
-JARKA: nevyschla tu celejch 50 let co tu bydlela mamka
-MIREK: protože tu nebyl ten debil Hudák
-JARKA: nech toho a pojď se najíst
-MIREK: ...
+HYNEK: [po vojácích tu zůstalo drátu, že by se tím dala obtočit celá ves]
+VÁCLAV: [a nikdo to neuklidí]
+HYNEK: [no právě]
+
+## Výstřel
+
+VÁCLAV: [v noci střílel někdo na statku]
+JIŘINA: [já nic neslyšela]
+VÁCLAV: [já taky ne]
+
+## Odpuštění
+
+JIŘINA: [pane faráři, je hřích něco vědět a mlčet?]
+FARÁŘ: [záleží na tom, co víte]
+JIŘINA: [nic, pane faráři]

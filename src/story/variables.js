@@ -68,6 +68,7 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   for (const crop of CROPS) v.set(`${crop}_area`, Math.round(fields.reduce((n, f) => n + (f.crop === crop ? f.area : 0), 0)));
 
   for (const a of agents?.visible?.() ?? []) {
+    if (a.actor) continue; // (the story's people, standing while they talk)
     if (a.bus) add('buses');
     else if (!a.truck) add(a.trip?.mode === 'drive' && !a.afoot ? 'driving' : a.trip?.mode === 'cycle' ? 'cycling' : 'walking');
   }
