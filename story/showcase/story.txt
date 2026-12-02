@@ -41,7 +41,7 @@ if seen(Zofka) trigger Vecer
 # Act 3: Rybník
 if seen(Vecer) and pond >= 1 trigger Rybnik
 if seen(Rybnik) trigger Umyvani
-if seen(Umyvani) and cemetery >= 1 trigger Pohreb
+if seen(Umyvani) and wayside_cross >= 1 trigger Pohreb
 if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
@@ -172,7 +172,7 @@ unlock footpath
 
 # ---------- Act 3: Rybník ----------
 
-# 9. U rybníka (venku), ráno – starts: the pond built – opens: the cemetery
+# 9. U rybníka (venku), ráno – starts: the pond built – opens: the cross
 # (from here all is quiet, till the end: only the bells at the funeral)
 ::Rybnik::
 spot breh = by pond
@@ -187,7 +187,7 @@ Václav: [přikyvuje]
 Milada: [všimne si: kolem jsou všude srní stopy, jako by tu stálo celý stádo]
 Václav: [ptá se Milady, jestli tu něco viděla]
 Milada: [jen srny]
-allow cemetery 1
+allow wayside-cross 1
 ::
 
 # 10. Umývání na statku – straight after the pond
@@ -205,13 +205,15 @@ Milada: [doktor se ptá, co viděla; ona oko sundá a schová]
 Milada: Utonul.
 ::
 
-# 11. Pohřeb – starts: the cemetery built
+# 11. Pohřeb u křížku (venku) – starts: the cross put up (where the player
+# likes: by the pond, the farm, the road)
 ::Pohreb::
-at kostel
+spot krizek = by wayside-cross
+at krizek
 hour 15 hold
 dots
 bells
-Farář: [nad hrobem: nešťastná náhoda]
+Farář: [u křížku: nešťastná náhoda]
 Hynek: [přikyvuje, sundá čepici]
 Farář: [zpovědní tajemství nese dál, tentokrát mu nevadí]
 chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost.]

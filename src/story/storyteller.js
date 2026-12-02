@@ -27,7 +27,7 @@
 import { parseStory, evaluate, fillIn, namesIn, normalName } from './script.js';
 import { townVariables } from './variables.js';
 import { UNLOCKS, loadUnlocks, resolveScheme, applyScheme } from './unlocks.js';
-import { STRUCTURE_TYPES, isNumbered } from '../../structures/index.js';
+import { STRUCTURE_TYPES, REVIEWED, isNumbered } from '../../structures/index.js';
 import { fieldsOf } from '../sim/fields.js';
 
 // The people of a scene out on the map stand this far (grid units) from
@@ -86,6 +86,11 @@ export class Storyteller {
       for (const s of b.steps) if (s.kind === 'scheme' && !resolveScheme(s.value)) problems.push(`${this.config.file} line ${s.line}: "${s.value}" is no colour scheme`);
       for (const s of b.steps) if (s.kind === 'weather' && !this.kinds.includes(s.weather)) problems.push(`${this.config.file} line ${s.line}: "${s.weather}" is no weather – ${this.kinds.join(', ')}`);
       for (const s of b.steps) if (s.kind === 'unlock' && !UNLOCKS.known(s.name)) problems.push(`${this.config.file} line ${s.line}: "${s.name}" is nothing that can be locked`);
+      // opened, but none of it offered yet (structures/index.js REVIEWED): the story would wait for it for ever
+      for (const s of b.steps) {
+        const types = s.kind === 'unlock' && s.unlock ? UNLOCKS.typesNamed(s.name) : [];
+        if (types.length && !types.some((id) => REVIEWED.has(id))) problems.push(`${this.config.file} line ${s.line}: "${s.name}" can't be built yet (not offered in the Build menu: REVIEWED in structures/index.js)`);
+      }
     }
     // names a condition reads that are neither the town's nor set anywhere
     const known = this.variables();

@@ -168,6 +168,12 @@ test('the showcase starts with three cottages', async () => {
   const story = parseStory(read('story.txt'));
   assert.deepEqual(story.errors, []);
   for (const b of story.branches.values()) for (const s of b.steps) if (s.kind === 'unlock') assert.ok(UNLOCKS.known(s.name), s.name);
+  // and what it opens can be built (a story waiting for a building the Build menu doesn't offer never goes on)
+  const { REVIEWED } = await import('../structures/index.js');
+  for (const b of story.branches.values()) for (const s of b.steps) {
+    const types = s.kind === 'unlock' && s.unlock ? UNLOCKS.typesNamed(s.name) : [];
+    if (types.length) assert.ok(types.some((id) => REVIEWED.has(id)), `${s.name} can't be built`);
+  }
   assert.equal(UNLOCKS.allows('house'), true);
   assert.equal(UNLOCKS.left('house'), 3);
   assert.equal(UNLOCKS.allows('house-wide'), false); // (only the small one)

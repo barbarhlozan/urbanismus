@@ -226,6 +226,14 @@ class Unlocks {
     return Object.values(this.namesFor()).some((names) => names.has(n));
   }
 
+  // The building types a name means (none: a network, a button, traffic).
+  typesNamed(name) {
+    const n = ruleName(name);
+    // (`meadow`: the crop brush first, as allowsNetwork reads it)
+    if (n === 'all' || Object.values(NETWORKS).some((ns) => ns.includes(n))) return [];
+    return Object.entries(this.namesFor()).filter(([, names]) => names.has(n)).map(([id]) => id);
+  }
+
   namesFor() {
     this.names ??= Object.fromEntries(Object.values(STRUCTURE_TYPES).map((def) => [def.id, namesOf(def)]));
     return this.names;
