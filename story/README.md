@@ -88,6 +88,7 @@ The wind blows over the meadow.
 | `if condition -> Branch` | …only if the condition holds |
 | `set name = value` | remember a number (`set asked = asked + 1`) for later conditions |
 | `chronicle: text` | write a line in the town's chronicle (the book by the town's name) |
+| `end with photo: text` | not the end yet: the next photo drawn has a **Konec** button – the sheet turns over to a postcard's back, written on, and Konec there ends the game as `end: text` does |
 | `end` / `end: text` | the game ends: a closing sheet with the town's name and that line (the showcase then starts again, for the next visitor) |
 | `unlock name` / `lock name` | what may be built, and which buttons show (see below) |
 | `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |

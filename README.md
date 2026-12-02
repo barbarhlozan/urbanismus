@@ -174,6 +174,10 @@ Nothing on screen says what to do next; the Build menu shows it in the pen: a do
 in the corner of a tile just opened (and on its tab, and on the Build button while folded) until
 it's picked, a tally stroke stands for each building still allowed, and with none left the tile
 is struck through. `cmd.story.counts()` (with `?dev`) shows what the rules see.
+While the story talks, the Build menu is put away; it comes back when the talk is over. The
+village's own kecy don't come up in the showcase. The camera opens only at the very end
+(`end with photo`): the photo drawn then has a **Konec** button, which turns the sheet over to a
+postcard's back, written on line by line (`src/ui/postcard.js`), and Konec there ends it.
 The story's `end` brings up a closing sheet (`src/ui/endSheet.js`): the town's name, the story's
 last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, starts the showcase
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in

@@ -126,8 +126,7 @@ Hynek: [aby mu nechodil za barák]
 allow church 1
 ::
 
-# 6. V kostele – starts: the church built – opens: the camera (more meadow
-# brings the next scene)
+# 6. V kostele – starts: the church built – (more meadow brings the next scene)
 ::Kostel::
 pick kostel = newest church
 at kostel
@@ -140,7 +139,6 @@ Farář: [mluví o odpuštění]
 Milada: [naléhá]
 Farář: [víc říct nesmí, zpovědní tajemství]
 Farář: [a sám tomu, co říká, nevěří]
-unlock photo
 ::
 
 # 7. Žofka na louce (venku) – starts: more meadow sown – goes straight on
@@ -219,7 +217,8 @@ Farář: [zpovědní tajemství nese dál, tentokrát mu nevadí]
 chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost.]
 ::
 
-# 12. Zase u Jiřiny – straight after the funeral – the end (the birds again)
+# 12. Zase u Jiřiny – straight after the funeral – opens: the camera; the
+# photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
 at jirina
 hour 7 hold
@@ -230,5 +229,6 @@ Milada: [zase měří Jiřině tlak, jako na začátku]
 Jiřina: [kouká z okna]
 Jiřina: Letos přijdou srny až k plotu.
 Milada: [hodí obě oka do kamen]
-end: [Závěrečná věta: Na statku se od toho podzimu nesvítí. Louka zarostla.]
+unlock photo
+end with photo: [Závěrečná věta: Na statku se od toho podzimu nesvítí. Louka zarostla.]
 ::

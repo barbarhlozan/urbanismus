@@ -106,3 +106,9 @@ test('the sound: silence, sound, bells, songs', () => {
     ['sound', 'silence', undefined], ['sound', 'bells', undefined], ['sound', 'songs', false], ['sound', 'sound', undefined], ['say', 'Songs', undefined],
   ]);
 });
+
+test('end with photo', () => {
+  const s = parseStory(`::A::\nend with photo: Konec.\nend: Jinak.\n::`);
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(s.branches.get('a').steps.map((x) => [x.text, !!x.photo]), [['Konec.', true], ['Jinak.', false]]);
+});

@@ -490,9 +490,9 @@ if (world.story.day) {
 }
 // now and then three dots over a house: clicked, two talk there (story/kecy.md)
 const kecy = new Kecy({ world, dialogue, config: CONFIG });
-// (in the showcase none of the village's own talk till its story has
-// ended: their dots would be taken for the story's)
-kecy.busy = () => story.telling || (showcase.on && world.story.ended == null);
+// (in the showcase none of the village's own talk: their dots would be
+// taken for the story's)
+kecy.busy = () => story.telling || showcase.on;
 story.waitAt = (s) => kecy.waitAt(s); // (the story's `dots`)
 story.busy = () => !!kecy.playing;
 // what the story waited for is done (its next part starts): building is
@@ -554,6 +554,13 @@ const photoPrint = new PhotoPrint(uiRoot, {
   onToggle: (open) => {
     if (open) popup.hide();
     document.body.classList.toggle('print-open', open);
+  },
+  // the story's `end with photo`: this photo has Konec, and it ends the game
+  ending: () => world.story.endPhoto != null && world.story.ended == null,
+  onEnd: () => {
+    world.story.ended = world.story.endPhoto;
+    world.events.emit('story:changed');
+    story.onEnd?.(world.story.ended);
   },
 });
 tools.register(createPhotoTool(ctx, {

@@ -131,6 +131,7 @@ export class Storyteller {
     delete this.state.telling;
     delete this.state.offered;
     delete this.state.ended;
+    delete this.state.endPhoto;
     delete this.state.day;
     UNLOCKS.changed();
     this.onSound?.('sound'); // (a silence lifted)
@@ -640,6 +641,12 @@ export class Storyteller {
           UNLOCKS.apply(step.unlock, step.name, step.cap);
           break;
         case 'end':
+          // with a photo: not yet – the next photo's Konec ends it (main.js)
+          if (step.photo) {
+            this.state.endPhoto = fill(step.text);
+            this.world.events.emit('story:changed');
+            break;
+          }
           this.state.ended = fill(step.text); // (kept: the sheet again after a reload)
           this.onEnd?.(this.state.ended); // (main.js: the closing sheet)
           break;
