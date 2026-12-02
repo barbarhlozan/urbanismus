@@ -602,6 +602,8 @@ const actions = {
   fullscreen: () => toggleFullscreen(),
   sound: () => ambience.toggle(),
   credits: () => showCredits(),
+  // the showcase from its beginning (the Menu's, only in the showcase)
+  restart: () => playShowcase(),
   mainMenu: () => backToMenu(),
   settings: () => {
     settingsPanel.toggle({ opener: uiRoot.querySelector('.controls [data-act="settings"]') });
@@ -710,7 +712,7 @@ async function importCity(from = null) {
 }
 
 // (the showcase's first tile dotted from the start: story/showcase.js)
-const hud = new Hud(uiRoot, { world, tools, chronicle, actions, newAtStart: showcase.on });
+const hud = new Hud(uiRoot, { world, tools, chronicle, actions, newAtStart: showcase.on, showcase: showcase.on });
 // what stands changes how many more the story allows (the tallies)
 for (const e of ['structure:added', 'structure:removed', 'structure:changed']) world.events.on(e, () => hud.buildMenu.refreshMarks());
 // the last one the story allows built: the tool in hand is put down

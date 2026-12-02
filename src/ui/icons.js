@@ -243,6 +243,8 @@ const CONTROLS = {
   lakes: '<path d="M1.8 9.6 C1.8 6.2 14.2 6.2 14.2 9.6 C14.2 13 1.8 13 1.8 9.6 Z M5.2 9.4 H7.8 M9.4 10.6 H11.2"/>',
   forest: '<path d="M8 1.8 L4.4 7 H6.4 L3.4 11.2 H12.6 L9.6 7 H11.6 Z M8 11.2 V14.2"/>',
   river: '<path d="M1.5 5.2 C4 3.6 6 6.8 8.5 5.2 C11 3.6 12.5 6.4 14.5 5.2 M1.5 10.2 C4 8.6 6 11.8 8.5 10.2 C11 8.6 12.5 11.4 14.5 10.2"/>',
+  // an arrow come round to where it started: the showcase from its beginning
+  restart: '<path d="M12.6 6.2 A5 5 0 1 0 13 9.6 M12.9 2.8 V6.4 H9.3"/>',
   // a blank sheet with a plus: a new one
   newMap: '<path d="M2 3.2 H14 V12.8 H2 Z M8 5.4 V10.6 M5.4 8 H10.6"/>',
 };
@@ -268,6 +270,7 @@ const MENU_FILES = {
   import: ['import', 'import'],
   newMap: ['newmap', 'newMap'],
   mainMenu: ['main-menu', 'mainMenu'],
+  restart: ['restart', 'restart'],
   settings: ['settings', 'settings'],
 };
 

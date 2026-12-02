@@ -9,6 +9,8 @@ allow only house 3
 # the main menu (Ukázka, or ?showcase in the address, starts it again);
 # the camera opens at the very end (story.txt: its photo ends the showcase)
 lock controls
+# …but it can be started again from the Menu (≡)
+unlock restart
 
 # a village before cars
 lock vehicles

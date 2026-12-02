@@ -49,6 +49,7 @@ drawing written in the code, the one each file was first exported from.
 | `export.svg` | Menu: Uložit do souboru / Save to a file (an arrow coming up out of a box) |
 | `import.svg` | Menu: Otevřít ze souboru / Open from a file (an arrow going down into a box) |
 | `newmap.svg` | Menu: Nová mapa / New map (a blank sheet with a plus) |
+| `restart.svg` | Menu, in the showcase only: Začít znovu / Start again (an arrow come round to where it started; not drawn yet, the stand-in shows) |
 | `rename.svg` | Top left: the pencil beside the town's name, to rename it |
 | `camera.svg` | Build menu, after Erase in the row under the rail (on a phone, the panel's bottom row): photo mode, **P**; and the dock while it's on, and on the map where the photographer stands (a sketchbook with a pencil drawing a hill on its page – a photo is drawn as an illustration) |
 | `rotate.svg` | Tool dock: rotate option, **Tab** |

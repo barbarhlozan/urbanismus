@@ -188,6 +188,7 @@ last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, s
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
 `src/story/showcase.js`).
 
+In the showcase the Menu (≡) holds one thing, **Začít znovu**: the showcase from its beginning.
 At the stand: **Ctrl+Alt+R** starts the showcase again from the beginning (from anywhere, the
 main menu too), **Ctrl+Alt+S** leaves it for the main menu and the free game. With `?dev`,
 `cmd.story.goto('Branch')` jumps to a scene, the ones before it taken as told (what they open

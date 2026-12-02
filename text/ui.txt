@@ -77,6 +77,11 @@ control.mainMenu
   cs: Hlavní menu
   en: Main menu
 
+# in the showcase only: start it again from the beginning
+control.restart
+  cs: Začít znovu
+  en: Start again
+
 control.settings
   cs: Nastavení
   en: Settings

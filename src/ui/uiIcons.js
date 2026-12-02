@@ -26,6 +26,7 @@ export const ICONS = {
   newmap: 'Menu: Nová mapa / New map',
   settings: 'Menu: Nastavení / Settings (three sliders, as in the panel it opens)',
   'main-menu': 'Menu: Hlavní menu / Main menu, last before the imprint (the cover: a sheet with the name underlined)',
+  restart: 'Menu, in the showcase only: Začít znovu / Start again (an arrow come round to where it started)',
   rename: 'Top left: beside the town\'s name, to rename it',
   'dev-time': 'Top left, after the chronicle, for now: the time menu (play, speed, the hour)',
   'dev-fire': 'Top left, after the time, for now: the fire menu (set alight, put out, burn down the building tapped last)',

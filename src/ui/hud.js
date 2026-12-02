@@ -52,7 +52,7 @@ const TOLD = 1600;
 
 
 export class Hud {
-  constructor(root, { world, tools, chronicle, actions, newAtStart = false }) {
+  constructor(root, { world, tools, chronicle, actions, newAtStart = false, showcase = false }) {
     this.chronicle = chronicle;
     this.tools = tools;
 
@@ -67,6 +67,7 @@ export class Hud {
         ${control('newMap')}
         ${control('settings')}
         ${control('mainMenu')}
+        ${showcase ? control('restart') : ''}
         <span class="imprint"><span>${CONFIG.app.name} v${CONFIG.app.version}</span> <span>${CONFIG.app.author}</span> <button data-act="credits" class="credits-link">${t('credits')}</button></span>
         <button class="close menu-toggle" aria-expanded="true">${menuButtonIcon()}</button>
       </div>`);
