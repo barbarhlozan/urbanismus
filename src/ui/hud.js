@@ -1,11 +1,11 @@
-// Screen furniture: the town's name and the camera beside it (top-left),
+// Screen furniture: the town's name (top-left),
 // the Menu (top-right), the Build menu (bottom centre, or a rail on the
-// right; see buildMenu.js). Zpět / Znovu (undo, redo) and Terrain
-// (tools/terrain.js) stand in the Build menu,
+// right; see buildMenu.js). Zpět / Znovu (undo, redo), the camera (photo
+// mode, P) and Terrain (tools/terrain.js) stand in the Build menu,
 // beside Erase; the Menu keeps what's set now and then (colours, files,
 // the settings…).
-// The name can be edited in place; the camera beside it is photo mode (P),
-// hatched while it's on. (The chronicle's book is gone from here for now.)
+// The name can be edited in place. (The chronicle's book is gone from here
+// for now.)
 // The Menu folds into its ≡ button: it starts folded and opens, on a wide
 // screen, as a line of drawings along the top edge, left of the button
 // (clear of the Build menu's rail below); narrower, as a column of them
@@ -23,7 +23,7 @@
 // app's name, version and author, small and quiet like a printer's line.
 
 import { BuildMenu } from './buildMenu.js';
-import { statIcon, menuIcon, cameraIcon } from './icons.js';
+import { statIcon, menuIcon } from './icons.js';
 import { drawing } from './uiIcons.js';
 import { resize, shrink } from './motion.js';
 import { CONFIG } from '../config.js';
@@ -58,7 +58,7 @@ export class Hud {
 
     root.insertAdjacentHTML('beforeend', `
       <div class="hud">
-        <div class="title"><label class="name-label"><span class="name-box"><input class="name" value="${esc(world.name)}" maxlength="40" spellcheck="false" autocomplete="off" aria-label="${t('town.name')}"><span class="name sizer" aria-hidden="true"></span></span>${statIcon('pen')}</label><button class="close hud-photo" data-act="photo" title="${t('control.photo')} (P)" aria-label="${t('control.photo')}" aria-pressed="false">${cameraIcon()}</button></div>
+        <div class="title"><label class="name-label"><span class="name-box"><input class="name" value="${esc(world.name)}" maxlength="40" spellcheck="false" autocomplete="off" aria-label="${t('town.name')}"><span class="name sizer" aria-hidden="true"></span></span>${statIcon('pen')}</label></div>
       </div>
       <div class="controls">
         ${control('colors')}
@@ -71,12 +71,6 @@ export class Hud {
         <button class="close menu-toggle" aria-expanded="true">${menuButtonIcon()}</button>
       </div>`);
 
-    this.photoEl = root.querySelector('.hud .hud-photo');
-    this.photoEl.addEventListener('click', () => actions.photo());
-    tools.onChange((tool) => {
-      this.photoEl.classList.toggle('on', tool.id === 'photo');
-      this.photoEl.setAttribute('aria-pressed', String(tool.id === 'photo'));
-    });
 
     // the town's name: typed over in place, kept in the save
     const nameEl = root.querySelector('.hud input.name');
@@ -153,6 +147,12 @@ export class Hud {
     }, true);
 
     this.buildMenu = new BuildMenu(root, tools, actions, world.history, { world, newAtStart });
+    // the camera beside Erase (photo mode): hatched while it's on
+    this.photoEl = root.querySelector('.hud-photo');
+    tools.onChange((tool) => {
+      this.photoEl.classList.toggle('on', tool.id === 'photo');
+      this.photoEl.setAttribute('aria-pressed', String(tool.id === 'photo'));
+    });
   }
 
   update() {

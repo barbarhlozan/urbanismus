@@ -123,6 +123,7 @@ export class Storyteller {
     delete this.state.ended;
     delete this.state.day;
     UNLOCKS.changed();
+    this.onSound?.('sound'); // (a silence lifted)
     this.world.events.emit('story:changed');
   }
 
@@ -575,6 +576,9 @@ export class Storyteller {
           break;
         case 'announce':
           this.onRadio?.('announce');
+          break;
+        case 'sound':
+          this.onSound?.(step.what, step.on); // (main.js: audio/ambience.js storySound)
           break;
         case 'set':
           if (v.has(step.name) && !(step.name in this.state.vars)) console.warn(`${this.config.file} line ${step.line}: ${step.name} is one of the town's numbers, the story can't change it`);

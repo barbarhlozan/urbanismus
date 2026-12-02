@@ -49,8 +49,8 @@ sliders `sketchSlider.js`.
 
 Full list of tools, keys and gestures: [docs/controls.md](docs/controls.md). In short: everything
 you can build is in the **Build** menu (bottom right, groups as the planners of the time had
-them); pick a tool, click to place it, Esc puts it down. Zpět/Znovu, Erase, Terrain and the
-camera sit along its bottom. On a phone, tap once to preview and again to confirm.
+them); pick a tool, click to place it, Esc puts it down. Zpět/Znovu, Erase, the
+camera and Terrain sit along its bottom. On a phone, tap once to preview and again to confirm.
 
 ## How it works, roughly
 

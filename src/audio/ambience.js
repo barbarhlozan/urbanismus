@@ -52,6 +52,9 @@ const SOUND = {
   // the voices: how loud, and a crowd's (lines over each other) softer
   voice: { volume: 0.45, crowd: 0.6 },
   rubOut: { length: [0.35, 0.12, 1.3], rate: 0.7, dull: 0.65, soft: 0.65 },
+  // the story's silence (`silence`, `sound`): how fast the birds, the rain
+  // and the wind die away, and come back (s, as `ease`)
+  hush: { out: 0.5, back: 1.2 },
 };
 
 export class Ambience {
@@ -85,6 +88,10 @@ export class Ambience {
     this.placeOf = () => null;
     // …and who speaks in which voice (story/voices.txt, main.js)
     this.voices = new Map();
+    // the story's say (storySound): everything out there gone quiet, and
+    // whether a radio plays now and then by itself
+    this.hushed = false;
+    this.songs = true;
     // the first click or key anywhere: the sound may start
     const first = () => {
       removeEventListener('pointerdown', first, true);
@@ -162,12 +169,32 @@ export class Ambience {
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = SOUND.every;
-    this.levels();
+    // (a silence falling or lifting: eased at its own pace a while)
+    this.levels(false, performance.now() < (this.hushing?.until ?? 0) ? this.hushing.ease : SOUND.ease);
     this.birds.frame();
     this.rain.frame();
     this.wind.frame();
-    this.bells.frame(this.hour, this.church);
-    this.radio.frame(this.hour, this.home, this.placeOf);
+    // (in a silence nothing by itself: the bells and the radio only when called)
+    this.bells.frame(this.hour, () => !this.hushed && this.church());
+    this.radio.frame(this.hour, this.home, this.placeOf, !this.hushed && this.songs);
+  }
+
+  // The story's say over the sound (story/README.md): `silence` – the
+  // birds, the rain, the wind and the radio go quiet, and nothing rings or
+  // plays by itself; `sound` – it all comes back; `bells` – a peal now,
+  // heard in a silence too; `songs` – whether a radio plays now and then
+  // by itself (on: true / false).
+  storySound(what, on) {
+    if (what === 'silence') {
+      this.hushed = true;
+      this.quiet();
+    } else if (what === 'sound') this.hushed = false;
+    else if (what === 'songs') this.songs = on;
+    else if (what === 'bells') this.ring();
+    if (what === 'silence' || what === 'sound') {
+      const ease = this.hushed ? SOUND.hush.out : SOUND.hush.back;
+      this.hushing = { ease, until: performance.now() + ease * 5000 };
+    }
   }
 
   build() {
@@ -279,12 +306,12 @@ export class Ambience {
 
   // Set every sound for the weather and the hour now (at once when `now`,
   // otherwise eased).
-  levels(now = false) {
-    const ease = now ? 0.01 : SOUND.ease;
-    this.birds.level(clamp(this.sky.birds ?? 0) * birdsAt(this.hour), ease);
+  levels(now = false, ease = now ? 0.01 : SOUND.ease) {
+    const heard = this.hushed ? 0 : 1; // (the story's silence)
+    this.birds.level(heard * clamp(this.sky.birds ?? 0) * birdsAt(this.hour), ease);
     const { rain, wind } = SOUND;
-    this.rain.level(rain.volume * clamp((this.sky.rain ?? 0) / rain.at) ** 0.7, ease);
-    this.wind.level(wind.volume * clamp((this.sky.wind ?? 0) / wind.at) ** 1.3, ease);
+    this.rain.level(heard * rain.volume * clamp((this.sky.rain ?? 0) / rain.at) ** 0.7, ease);
+    this.wind.level(heard * wind.volume * clamp((this.sky.wind ?? 0) / wind.at) ** 1.3, ease);
   }
 }
 

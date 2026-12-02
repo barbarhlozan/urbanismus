@@ -50,6 +50,10 @@
 //   radio <place>       a song from a radio in it (`radio`: in a home at
 //                       random; `radio off`: quiet again)
 //   announce            the song from the village loudspeakers
+//   silence / sound     everything out there goes quiet (the birds, the
+//                       rain, the wind, the radio; nothing by itself) / back
+//   bells               the church bells now (heard in a silence too)
+//   songs off / songs on   whether a radio plays now and then by itself
 // A <place> is a house number or a name picked; exists(place) in a
 // condition is whether it stands (and isn't burnt).
 // '#' starts a comment (a whole line). {name} in a text is replaced by the
@@ -243,6 +247,8 @@ const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|m
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
 const RADIO = /^radio(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
+const SOUND = /^(silence|sound|bells)\s*$/i;
+const SONGS = /^songs\s+(on|off)\s*$/i;
 
 // A building named in the story: { no } (a house number) or { name } (one
 // picked, normalName).
@@ -339,6 +345,10 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'radio', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if (ANNOUNCE.test(t)) {
       branch.steps.push({ kind: 'announce', line });
+    } else if ((m = SOUND.exec(t))) {
+      branch.steps.push({ kind: 'sound', what: m[1].toLowerCase(), line });
+    } else if ((m = SONGS.exec(t))) {
+      branch.steps.push({ kind: 'sound', what: 'songs', on: m[1].toLowerCase() === 'on', line });
     } else if ((m = JUMP_IF.exec(t))) {
       const expr = cond(m[1], line);
       if (expr) branch.steps.push({ kind: 'jump', expr, to: normalName(m[2]), target: m[2], line });

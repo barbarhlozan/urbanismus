@@ -48,7 +48,7 @@
 // hand. Picking a tool folds the drawer, and it stays folded when the tool
 // is put down: the rail is enough to come back.
 
-import { toolIcon } from './icons.js';
+import { toolIcon, cameraIcon } from './icons.js';
 import { iconSvg, drawing } from './uiIcons.js';
 import { historyOffer } from './historyOffer.js';
 import { isNarrow, isWide } from './device.js';
@@ -123,7 +123,8 @@ export class BuildMenu {
         <span class="bm-name">${esc(t.label)}</span>
         <span class="key">${esc(t.hotkey ? keyLabel(t.hotkey) : '')}</span>
       </button>`;
-    // Zpět, Znovu and Terrain beside Erase: a drawing and its name
+    // Zpět, Znovu, the camera (photo mode, P) and Terrain beside Erase: a
+    // drawing and its name
     const act = (name, icon, label, attrs = '', more = '') => `
       <button class="bm-act ${more}" data-act="${name}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">
         <span class="bm-icon">${option(icon)}</span>
@@ -157,6 +158,10 @@ export class BuildMenu {
           ${act('undo', 'undo', t('undo'), 'disabled', 'bm-hist')}
           ${act('redo', 'redo', t('redo'), 'hidden', 'bm-hist')}
           ${shown.filter((t) => !t.group).map(tile).join('')}
+          <button class="bm-act hud-photo" data-act="photo" aria-pressed="false" title="${esc(t('control.photo'))} (P)" aria-label="${esc(t('control.photo'))}">
+            <span class="bm-icon">${cameraIcon()}</span>
+            <span class="bm-name">${esc(t('control.photo'))}</span>
+          </button>
           ${act('terrain', 'terrain', t('terrain'), 'aria-pressed="false"')}
         </div>
       </div>

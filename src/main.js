@@ -134,6 +134,7 @@ function loadWorld() {
     try {
       const start = readCity(showcaseStart);
       start.story = { seen: [], vars: {}, unlocks: [], places: {} };
+      start.name = SHOWCASE.name;
       return start;
     } catch (err) {
       console.warn('story/showcase/map.json could not be loaded; a map rolled instead.', err);
@@ -160,7 +161,7 @@ function loadWorld() {
     }
   }
   const seed = pending?.seed ?? CONFIG.seed ?? Math.floor(Math.random() * 1e9);
-  const world = new World({ ...CONFIG.grid, seed, name: pending?.name, hilliness: pending?.hilliness, land: 'round' });
+  const world = new World({ ...CONFIG.grid, seed, name: pending?.name ?? CONFIG.townName, hilliness: pending?.hilliness, land: 'round' });
   generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, ...pending?.terrain } });
   return world;
 }
@@ -477,6 +478,11 @@ fetch(CONFIG.story.voices, { cache: 'no-store' }).then((r) => (r.ok ? r.text() :
   for (const e of errors) console.warn(`${CONFIG.story.voices} line ${e.line}: ${e.msg}`);
 }, () => {});
 // (a place that isn't standing: a home at random)
+// the story's `silence`, `sound`, `bells` and `songs off / on`; in the
+// showcase no radio by itself (its day goes through many hours, and a song
+// would start at every few)
+story.onSound = (what, on) => ambience.storySound(what, on);
+if (showcase.on) ambience.songs = false;
 story.onRadio = (what, house) => (what === 'off' ? ambience.quiet() : what === 'announce' ? ambience.announce() : ambience.playRadio(house ?? undefined));
 if (world.story.day) {
   DAY.shift = world.story.day.shift;
@@ -713,7 +719,7 @@ const followUnlocks = () => {
   if (tools.active && !tools.allowed(tools.active)) tools.use(tools.defaultId);
   // cars, trucks and buses: off the map if locked
   agents.followVehicles();
-  for (const btn of uiRoot.querySelectorAll('.controls [data-act], .bm-loose [data-act="terrain"], .hud .hud-photo')) {
+  for (const btn of uiRoot.querySelectorAll('.controls [data-act], .bm-loose [data-act="terrain"], .hud-photo')) {
     btn.classList.toggle('locked', !UNLOCKS.allowsControl(btn.dataset.act ?? 'chronicle'));
   }
   const panels = { chronicle: chronicleBook, assets: assetsPage, colors: colorMenu, newMap: newMapMenu, settings: settingsPanel };

@@ -13,6 +13,6 @@ lock controls
 # a village before cars
 lock vehicles
 
-# before dawn, with the morning mist; the first talk turns it to seven
+# early morning, fair; the first talk turns it to seven
 hour 7:30 hold
 weather fair hold

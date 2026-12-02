@@ -124,12 +124,14 @@ export class Radio {
   // A few times a second: the radio follows its house on the screen; and at
   // the turn of an hour, maybe one by itself (`home()`: a house to play
   // from, picked at random, or null; asked only then).
-  frame(hour, home, placeOf) {
+  // (byItself: false – none begun by itself, the story's silence or its
+  // `songs off`)
+  frame(hour, home, placeOf, byItself = true) {
     if (this.now && !this.playing) this.now = null;
     if (this.now?.kind === 'radio') this.follow(RADIO.fade / 3);
     const was = this.hour;
     this.hour = hour;
-    if (was == null || this.playing) return;
+    if (was == null || this.playing || !byItself) return;
     const passed = ((hour - was) % 24 + 24) % 24;
     if (passed <= 0 || passed > RADIO.leap || Math.floor(hour) === Math.floor(was)) return;
     const h = Math.floor(hour);

@@ -98,3 +98,11 @@ at nowhere
   assert.equal(steps.at(-1).place, null);
   assert.match(parseStory('::A::\nat farm\n::').errors[0].msg, /nothing picked/);
 });
+
+test('the sound: silence, sound, bells, songs', () => {
+  const s = parseStory(`::A::\nsilence\nbells\nsongs off\nsound\nSongs: are sung\n::`);
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(s.branches.get('a').steps.map((x) => [x.kind, x.what ?? x.speaker, x.on]), [
+    ['sound', 'silence', undefined], ['sound', 'bells', undefined], ['sound', 'songs', false], ['sound', 'sound', undefined], ['say', 'Songs', undefined],
+  ]);
+});

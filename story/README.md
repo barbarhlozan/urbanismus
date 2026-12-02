@@ -101,6 +101,9 @@ The wind blows over the meadow.
 | `put out place` | the fire there is put out, the building stays |
 | `burn place` | the building burns down |
 | `radio place` / `radio` / `radio off` | a song from a radio in that building, heard near it (`radio`: in a home at random; `off`: quiet again) |
+| `silence` / `sound` | everything out there goes quiet – the birds, the rain, the wind, the radio, and nothing rings or plays by itself – over a moment / it all comes back; the voices are still heard. A silence lasts till `sound`, from one branch into the next |
+| `bells` | the church bells now, a whole peal (heard in a silence too) |
+| `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |
 | `announce` | the song from the village loudspeakers, heard everywhere |
 | `# …` | a comment |
 

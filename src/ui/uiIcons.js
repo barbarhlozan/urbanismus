@@ -29,7 +29,7 @@ export const ICONS = {
   rename: 'Top left: beside the town\'s name, to rename it',
   'dev-time': 'Top left, after the chronicle, for now: the time menu (play, speed, the hour)',
   'dev-fire': 'Top left, after the time, for now: the fire menu (set alight, put out, burn down the building tapped last)',
-  camera: 'Top left, beside the town\'s name: photo mode, P',
+  camera: 'Build menu, after Erase: photo mode, P',
   rotate: 'Tool dock: rotate option, Tab',
   'bend-diagonal': 'Tool dock: a line\'s bend, diagonal first, Tab',
   'bend-straight': 'Tool dock: a line\'s bend, straight first, Tab',

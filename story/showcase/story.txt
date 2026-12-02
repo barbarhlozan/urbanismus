@@ -52,7 +52,6 @@ pick jirina = oldest house
 pick vaclav = nearest house to jirina
 at jirina
 hour 7 hold
-weather mist
 dots
 Milada: [pozdraví Jiřinu, jde jí změřit tlak]
 Jiřina: [stěžuje si na Žofku, psa, co se jí plete pod nohy]
@@ -83,12 +82,14 @@ unlock meadow
 spot louka = meadow near vaclav
 at louka
 dots
+silence
 Milada: [volá Václava: v trávě leží srna, mrtvá, v oku]
 Václav: [přijde, podívá se: to je po vojácích]
 Milada: [ukáže mu drát: ten vojenskej je zrezlej, tohle je lesklý, čerstvě utažený]
 Václav: [ztichne: to bude Bohouš]
 Václav: [hned dodá: ale já nic neřek]
 Milada: [oko si sundá a schová do kapsy]
+sound
 chronicle: [Kronika: na louce nalezeny zbytky drátu po vojenském cvičení.]
 allow statek 1
 ::
@@ -160,22 +161,26 @@ at hospoda
 hour 21 hold
 weather fair hold
 dots
+silence
 Bohouš: [opilý, vrávorá k Miladě]
 Bohouš: [ví, že má jeho drát: vrať mi ho]
 Milada: [neodpoví]
 Bohouš: [nebo si dej pozor, kudy chodíš]
 Hynek: [leští sklenice, nic neřekne]
+sound
 unlock footpath
 ::
 
 # ---------- Act 3: Rybník ----------
 
 # 9. U rybníka (venku), ráno – starts: a path four long – opens: the cemetery
+# (from here all is quiet, till the end: only the bells at the funeral)
 ::Rybnik::
 spot breh = water near statek
 at breh
 hour 6 hold
 weather mist hold
+silence
 dots
 Václav: [ukazuje do rákosí: leží tam Bohouš, zamotanej v drátu]
 Hynek: [hned výmluva: opilej, zamotal se do drátu po vojácích]
@@ -206,17 +211,19 @@ Milada: Utonul.
 at kostel
 hour 15 hold
 dots
+bells
 Farář: [nad hrobem: nešťastná náhoda]
 Hynek: [přikyvuje, sundá čepici]
 Farář: [zpovědní tajemství nese dál, tentokrát mu nevadí]
 chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost.]
 ::
 
-# 12. Zase u Jiřiny – straight after the funeral – the end
+# 12. Zase u Jiřiny – straight after the funeral – the end (the birds again)
 ::Konec::
 at jirina
 hour 7 hold
-weather mist hold
+weather fair hold
+sound
 dots
 Milada: [zase měří Jiřině tlak, jako na začátku]
 Jiřina: [kouká z okna]
