@@ -80,6 +80,11 @@ export const ROOF_DECAY = {
 export function letGo(g) {
   const level = g.decay;
   if (!level) return;
+  letGoRoofs(g, level);
+  letGoWalls(g, level);
+}
+
+function letGoRoofs(g, level) {
   const keep = g.current;
   for (const r of g.roofs) {
     if (!r.solid) continue;
@@ -159,6 +164,106 @@ export function letGo(g) {
         strip(f * rs, -half, f * rs + rs * 0.06, half, wide);
       }
       if (level >= 3) strip(-rs * 0.8, rt * 0.25, rs * 0.75, rt * 0.2, wide * 0.8);
+    }
+  }
+  g.current = keep;
+}
+
+// The walls of a building let go (not of wood): patches where the plaster
+// has fallen off, the bricks showing in them, and from level 2 cracks
+// running up from the windows' top corners. Patches a grid step² of wall,
+// by level; their size; a crack's share of the windows' corners.
+export const WALL_DECAY = {
+  patches: [0, 14, 28, 45],
+  patch: [0.07, 0.04],    // the smallest: width along the wall, height
+  grow: [0.08, 0.035],    // …and up to this much bigger
+  brick: [0.022, 0.011],  // a brick's length and a course's height
+  cracks: [0, 0, 0.3, 0.55],
+  small: 0.006,           // walls smaller than this (area) are left be
+};
+
+function letGoWalls(g, level) {
+  const keep = g.current;
+  for (const w of g.walls) {
+    if (w.wood || !w.solid || !g._facing(w.n, w.pts[0])) continue;
+    const h = Math.hypot(w.n[0], w.n[1]), n = [w.n[0] / h, w.n[1] / h];
+    const e1 = [-n[1], n[0]], o = w.pts[0];
+    // the wall's own plane: s along it, t up
+    const flat = w.pts.map((p) => [(p[0] - o[0]) * e1[0] + (p[1] - o[1]) * e1[1], p[2] - o[2]]);
+    const ss = flat.map((p) => p[0]), ts = flat.map((p) => p[1]);
+    const s0 = Math.min(...ss), s1 = Math.max(...ss), t0 = Math.min(...ts), t1 = Math.max(...ts);
+    const W = s1 - s0, H = t1 - t0;
+    if (W * H < WALL_DECAY.small) continue;
+    const at = (s, t) => [o[0] + s * e1[0], o[1] + s * e1[1], o[2] + t];
+    const inside = (s, t) => {
+      let ok = false;
+      for (let i = 0, j = flat.length - 1; i < flat.length; j = i++) {
+        const [si, ti] = flat[i], [sj, tj] = flat[j];
+        if ((ti > t) !== (tj > t) && s < ((sj - si) * (t - ti)) / (tj - ti) + si) ok = !ok;
+      }
+      return ok;
+    };
+    // its windows: those lying in it, as [s0, t0, s1, t1]
+    const open = [];
+    for (const q of g.openings) {
+      const off = q.map((p) => Math.abs((p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1]));
+      if (Math.max(...off) > 0.012) continue;
+      const qs = q.map((p) => (p[0] - o[0]) * e1[0] + (p[1] - o[1]) * e1[1]), qt = q.map((p) => p[2] - o[2]);
+      open.push([Math.min(...qs), Math.min(...qt), Math.max(...qs), Math.max(...qt)]);
+    }
+    const cx = w.pts.reduce((a, p) => a + p[0], 0) / w.pts.length, cy = w.pts.reduce((a, p) => a + p[1], 0) / w.pts.length;
+    const ask = (salt, k = 0) => fate(g.seed, cx, cy, k, salt);
+    const line = (pts, lod) => g.current.parts.push(g._outline(pts.map(([s, t]) => at(s, t)), false, {}, lod));
+    g.current = w.solid;
+
+    // patches of plaster gone: a ragged outline, the courses of bricks in it
+    const taken = open.map(([a, b, c, d]) => [a - 0.012, b - 0.012, c + 0.012, d + 0.012]);
+    const count = Math.round(WALL_DECAY.patches[level] * W * H);
+    for (let i = 0; i < count; i++) {
+      // a few places tried for it, between the windows (its own, for good)
+      let s, t, rw, rh, box = null;
+      for (let k = 0; k < 8 && !box; k++) {
+        const j = i * 8 + k, f = 1 - k * 0.08; // (each try a little smaller)
+        rw = (f * Math.min(W * 0.45, WALL_DECAY.patch[0] + WALL_DECAY.grow[0] * ask(200, j))) / 2;
+        rh = (f * Math.min(H * 0.5, WALL_DECAY.patch[1] + WALL_DECAY.grow[1] * ask(201, j))) / 2;
+        s = s0 + rw + (W - 2 * rw) * ask(202, j);
+        t = t0 + rh + 0.004 + Math.max(0, H - 2 * rh - 0.004) * ask(203, j);
+        const b = [s - rw, t - rh, s + rw, t + rh];
+        if (taken.some(([a, c, d, e]) => b[0] < d && b[2] > a && b[1] < e && b[3] > c)) continue;
+        if ([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].every(([a, c]) => inside(a, c))) box = b;
+      }
+      if (!box) continue;
+      taken.push(box);
+      const ring = Array.from({ length: 9 }, (_, k) => {
+        const a = (k / 9) * 2 * Math.PI, m = 0.7 + 0.35 * ask(210 + k, i);
+        return [s + Math.cos(a) * rw * m, t + Math.sin(a) * rh * m];
+      });
+      line([...ring, ring[0]], 1);
+      // the courses: across the patch, each a little short of its edge, the
+      // joints between bricks staggered course to course
+      const [bl, bh] = WALL_DECAY.brick;
+      for (let r = 0, tt = t - rh * 0.7; tt <= t + rh * 0.7; r++, tt += bh) {
+        const half = rw * 0.8 * Math.sqrt(Math.max(0, 1 - ((tt - t) / rh) ** 2));
+        if (half < bl * 0.5) continue;
+        line([[s - half, tt], [s + half, tt]], 2);
+        for (let j = s - half + (r % 2 ? bl / 2 : bl); j < s + half - 0.004; j += bl) line([[j, tt], [j, tt + bh]], 2);
+      }
+    }
+
+    // cracks: up and away from a window's top corner, zigzagging
+    for (const [a, b, c, d] of open) {
+      for (const [k, sx, dir] of [[0, a, -1], [1, c, 1]]) {
+        if (fate(g.seed, cx + sx, cy + d, k, 230) >= WALL_DECAY.cracks[level]) continue;
+        // (short steps, now steep, now across, each its own length)
+        const pts = [[sx, d]];
+        for (let i = 0; i < 5; i++) {
+          const [ps, pt] = pts[pts.length - 1], z = fate(g.seed, sx, d, i, 231 + k);
+          const next = i % 2 ? [ps + dir * (0.004 + 0.005 * z), pt + 0.002 + 0.002 * z] : [ps + dir * 0.0015 * z, pt + 0.005 + 0.004 * z];
+          if (!inside(...next)) break;
+          pts.push(next);
+        }
+        if (pts.length > 2) line(pts, 2);
+      }
     }
   }
   g.current = keep;

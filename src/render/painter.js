@@ -307,6 +307,8 @@ export class Painter {
     this.spots = [];
     this.vents = [];      // chimney mouths: { x, y } scene, `at` world, kind, k, seed (see vent())
     this.roofs = [];      // the faces drawn turned up: { pts (local), n, solid }, for onRoof()
+    this.walls = [];      // the walls drawn: { pts (local), n, solid, wood }, for letGo() (render/decay.js)
+    this.openings = [];   // the windows drawn: their outline's four corners (local), the same
     this.lod = 0;
     // the detail worth drawing at all: levels up to `keep`, hatching tiers
     // up to `keepTier` (Renderer.paintStructure: what the band it is drawn
@@ -816,6 +818,7 @@ export class Painter {
     this._spread(points);
     const n = newellNormal(points);
     if (n[2] > 1e-9 && !this._onRoof) this.roofs.push({ pts: points, n, solid: this.current });
+    else if (!this._onRoof && this._wallNormal(n)) this.walls.push({ pts: points, n, solid: this.current, wood: this.wood });
     if (opts.shadow !== false && !this._footOf(points, n)) this._castFace(points);
     this._lastPaint = '';
     if (!this._facing(n, points[0])) return this;
@@ -1806,6 +1809,7 @@ export class Painter {
     const [a, b, c, e] = points;
     const scr = (p) => this._project(...this._world(p[0], p[1], p[2]));
     const [sa, sb, sc] = [scr(a), scr(b), scr(c)];
+    this.openings.push([a, b, c, e]);
     // on a building let go, broken and boarded up – and dark at night
     const fate = windowFate(this.seed, this.decay, a, c);
     // kept for the night, with its number, 0–99, seeded by where it is: the
@@ -1861,7 +1865,8 @@ export class Painter {
     return true;
   }
 
-  // A building let go (render/decay.js): once it's drawn, holes in its roof.
+  // A building let go (render/decay.js): once it's drawn, holes in its
+  // roof, its plaster fallen off its walls and cracks in them.
   letGo() {
     letGo(this);
     return this;

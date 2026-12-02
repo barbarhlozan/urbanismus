@@ -229,7 +229,8 @@ Wherever a place goes you can write a name picked or a house number:
   bring it back; that was the town's doing, not the player's.
 
 - `decay`: the building is let go, as far as the number says – windows
-  broken and boarded up, holes in the roof, the chimney broken off, the
+  broken and boarded up, holes in the roof, the plaster fallen off in
+  patches, the chimney broken off, the
   fence falling apart and the garden grown over with weeds and saplings;
   `decay farm 0` mends it. Only how it looks: whoever lives there stays.
   What's broken at one level stays broken at the next, so a house let go

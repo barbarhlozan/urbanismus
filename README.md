@@ -137,7 +137,8 @@ camera sit along its bottom. On a phone, tap once to preview and again to confir
   (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the
   story's `radio` and `announce`).
 - A building can be let go (0 kept … 3 falling down): its windows broken and boarded up, holes
-  in the roof, the chimney broken off, the fence falling apart and the garden grown over with
+  in the roof, the plaster fallen off its walls in patches and cracks over the windows, the
+  chimney broken off, the fence falling apart and the garden grown over with
   weeds and saplings – drawn only, whoever lives there stays (`src/render/decay.js`; the story's
   `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so).
 - Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own
