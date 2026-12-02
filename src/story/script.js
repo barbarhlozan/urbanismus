@@ -42,6 +42,8 @@
 //   ignite <place> for <n> minutes   …or burns down when they're up
 //   put out <place>     the fire there is put out: it stays
 //   burn <place>        it burns down (now, burning or not)
+//   decay <place> <0–3> it's let go: 1 neglected … 3 falling down, 0
+//                       mended (render/decay.js; only how it looks)
 //   radio <place>       a song from a radio in it (`radio`: in a home at
 //                       random; `radio off`: quiet again)
 //   announce            the song from the village loudspeakers
@@ -234,6 +236,7 @@ const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
+const DECAY = /^decay\s+([^\s,]+)\s+(\S+)\s*$/i;
 const RADIO = /^radio(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
 
@@ -315,6 +318,9 @@ export function parseStory(text) {
     } else if ((m = SEND.exec(t))) {
       const from = m[1].split(/\s*,\s*|\s+and\s+|\s+/i).filter(Boolean);
       branch.steps.push({ kind: 'send', from: from.map(placeRef), fromText: from, to: placeRef(m[2]), toText: m[2], line });
+    } else if ((m = DECAY.exec(t))) {
+      if (!/^[0-3]$/.test(m[2])) fail(line, `decay ${m[1]} takes 0, 1, 2 or 3 (how far it's let go), not "${m[2]}"`);
+      else branch.steps.push({ kind: 'decay', place: placeRef(m[1]), text: m[1], level: Number(m[2]), line });
     } else if ((m = BURN.exec(t))) {
       branch.steps.push({ kind: 'burn', place: placeRef(m[1]), text: m[1], line });
     } else if ((m = IGNITE.exec(t))) {
@@ -393,7 +399,7 @@ export function parseStory(text) {
     for (const s of b.steps) {
       if (s.kind === 'jump') check(s.to, s.target, s.line);
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
-      if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut') placeOk(s.place, s.text, s.line);
+      if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
       if (s.kind === 'radio' && s.place) placeOk(s.place, s.text, s.line);
       if (s.kind === 'at' && s.place) placeOk(s.place, s.text, s.line);
       if (s.kind === 'say' && s.place) placeOk(s.place, s.placeText, s.line);

@@ -20,3 +20,4 @@ František: regular +1
 Lukáčová: woman
 Jiřina: woman
 Anička: woman +1
+Bohouš: deep +1

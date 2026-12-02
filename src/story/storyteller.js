@@ -335,6 +335,12 @@ export class Storyteller {
           if (s) this.world.history.aside(() => (this.fires ? this.fires.burnDown(s) : this.world.burnStructure(s.id)));
           break;
         }
+        case 'decay': {
+          // let go (or mended): the town's doing, not a step ⌘Z takes back
+          const s = this.standing(step.place);
+          if (s) this.world.history.aside(() => this.world.setDecay(s.id, step.level));
+          break;
+        }
         case 'ignite': {
           const s = this.standing(step.place);
           if (s && !s.burning) this.world.history.aside(() => this.fires?.ignite(s, step.minutes === null ? null : step.minutes * 60));

@@ -99,6 +99,7 @@ The wind blows over the meadow.
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |
 | `burn place` | the building burns down |
+| `decay place 2` | the building is let go: 1 neglected, 2 derelict, 3 falling down; 0 mended |
 | `radio place` / `radio` / `radio off` | a song from a radio in that building, heard near it (`radio`: in a home at random; `off`: quiet again) |
 | `announce` | the song from the village loudspeakers, heard everywhere |
 | `# …` | a comment |
@@ -227,12 +228,19 @@ Wherever a place goes you can write a name picked or a house number:
   counts for nothing until the player clears it away. Undo doesn't
   bring it back; that was the town's doing, not the player's.
 
-A line that starts with `send`, `ignite`, `put out`, `burn` or `pick` is read as one of these,
+- `decay`: the building is let go, as far as the number says – windows
+  broken and boarded up, holes in the roof, the chimney broken off, the
+  fence falling apart and the garden grown over with weeds and saplings;
+  `decay farm 0` mends it. Only how it looks: whoever lives there stays.
+  What's broken at one level stays broken at the next, so a house let go
+  step by step only gets worse. Undo doesn't take it back.
+
+A line that starts with `send`, `ignite`, `put out`, `burn`, `decay` or `pick` is read as one of these,
 so narration like "Send them to bed." is listed as a mistake (`them` was
 never picked). Say it another way.
 
 To try it from the browser console: `cmd.house(4)`, `cmd.send([1, 2], 4)`,
-`cmd.ignite(4)`, `cmd.putOut(4)`, `cmd.burn(4)`.
+`cmd.ignite(4)`, `cmd.putOut(4)`, `cmd.burn(4)`, `cmd.decay(4, 2)`.
 
 ## What can be built
 

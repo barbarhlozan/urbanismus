@@ -28,3 +28,25 @@ test('a window broken stays broken as the house goes on falling', () => {
   }
   assert.ok(broken[1] < broken[2] && broken[2] < broken[3]);
 });
+
+test('the story lets a house go', async () => {
+  const { parseStory } = await import('../src/story/script.js');
+  const { Storyteller } = await import('../src/story/storyteller.js');
+  const { Chronicle } = await import('../src/sim/chronicle.js');
+  const { CONFIG } = await import('../src/config.js');
+  assert.deepEqual(parseStory('::A::\npick farm = oldest house\ndecay farm 2\ndecay 4 0\n::').errors, []);
+  assert.equal(parseStory('::A::\ndecay 4 7\n::').errors.length, 1);
+  assert.equal(parseStory('::A::\ndecay nobody 2\n::').errors.length, 1); // (never picked)
+
+  const w = flatWorld(20, 20);
+  road(w, [1, 5], [18, 5]);
+  const s = w.placeStructure('house', w.grid.index(6, 6));
+  const script = 'if house >= 1 trigger A\n::A::\npick farm = oldest house\ndecay farm 3\n::';
+  globalThis.fetch = async (url) => new Response(String(url).includes('unlocks') ? '' : script);
+  const dialogue = { say: async () => {}, choose: async () => 0, close: () => {} };
+  const story = new Storyteller({ world: w, dialogue, chronicle: new Chronicle(w, CONFIG), config: CONFIG });
+  await story.load();
+  story.update(CONFIG.story.check);
+  for (let i = 0; i < 20 && story.telling; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(s.data.decay, 3);
+});

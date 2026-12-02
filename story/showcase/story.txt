@@ -15,6 +15,7 @@ if house >= 3 trigger Rano
 if seen(Rano) and grain_area >= 3 trigger Poledne
 if seen(Poledne) and house >= 5 trigger Odpoledne
 if seen(Odpoledne) and church >= 1 trigger Kostel
+if seen(Odpoledne) and statek >= 1 trigger Bohous
 if seen(Kostel) and photos >= 1 trigger Obrazek
 if seen(Obrazek) and vymenek >= 1 and footpaths >= 2 and photos >= 2 trigger Vecer
 
@@ -57,6 +58,21 @@ Jarka: [v poli je díra, v ní lžíce]
 Lukáčová: [dej ji Marii]
 Jarka: [je na ní cizí jméno]
 allow church 1
+allow statek 1
+::
+
+# a statek built (beside the church, any time after the afternoon): it's
+# Bohouš's, who got it and lets it go to ruin – it stands derelict as
+# soon as it's his; Marie asks there after the dog
+::Bohous::
+pick bohous = newest statek
+decay bohous 3
+at bohous
+dots
+Marie: [ptá se Bohouše na psa]
+Bohouš: [statek dostal, nic na něm nedělá]
+Marie: [že by se aspoň střecha spravila]
+Bohouš: [pes tu nebyl, jen kočky ve stodole]
 ::
 
 # the church built: by it the illustrations open (the drawing button at
