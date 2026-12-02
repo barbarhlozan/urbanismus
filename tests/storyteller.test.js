@@ -221,3 +221,25 @@ test('a spot is no building', () => {
   const s = parseStory(`::A::\nspot louka = meadow\nburn louka\nspot x = moon\n::`);
   assert.deepEqual(s.errors.map((e) => e.line).sort(), [3, 4]);
 });
+
+// Walking up, each goes straight to their place: no two ways cross.
+test('the ways to a spot do not cross', async () => {
+  const w = flatWorld(30, 30);
+  w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
+  const actors = new Map();
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue: {}, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot louka = meadow\n::`);
+  const cross = ([a, b], [c, d]) => {
+    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+  };
+  for (let round = 0; round < 20; round++) {
+    w.story.spots = { louka: teller.spotAt('meadow') };
+    teller.stage({ name: 'louka' }, ['A', 'B', 'C', 'D', 'E'].map((who) => ({ kind: 'say', speaker: who })));
+    const ways = [...actors.values()].map((a) => [[a.x, a.y], a.to]);
+    assert.equal(ways.length, 5);
+    for (let i = 0; i < ways.length; i++) for (let j = i + 1; j < ways.length; j++) assert.ok(!cross(ways[i], ways[j]), `round ${round}: ${i} and ${j}`);
+    for (const a of actors.values()) teller.land(a);
+    teller.unstage(true);
+  }
+});

@@ -296,6 +296,7 @@ export class Storyteller {
       if (s.kind === 'say' && s.speaker && !this.narrates(s.speaker) && here(s) && !who.includes(normalName(s.speaker))) who.push(normalName(s.speaker));
     }
     const walkers = who.map((name, k) => this.actor(name, k, who.length, true));
+    this.lineUp(walkers.filter((a) => a.to));
     return this.arrived(walkers);
   }
 
@@ -325,6 +326,15 @@ export class Storyteller {
       if (dry(toward + turn)) return [cx + Math.cos(toward + turn) * len, cy + Math.sin(toward + turn) * len];
     }
     return [cx, cy];
+  }
+
+  // As they set off: a little group, the ring they'll stand in drawn half
+  // as big where they come from. Each going straight to their place, every
+  // way leads back to one point behind them, so no two ways cross (and
+  // walking off, the same backwards: unstage).
+  lineUp(walkers) {
+    const [fx, fy] = this.staged.from, [cx, cy] = this.staged.at;
+    for (const a of walkers) [a.x, a.y] = [fx + (a.to[0] - cx) * 0.5, fy + (a.to[1] - cy) * 0.5];
   }
 
   // Resolves when every one of them has got where they were going (or a
@@ -370,8 +380,7 @@ export class Storyteller {
 
   // One of them, the k-th of n, standing in the ring (on dry land: pulled
   // in towards the middle where the ring would be in the water); walking
-  // in, from just by where the group comes from, a step behind the one
-  // before.
+  // in, from where the group comes from (lineUp: where in it).
   actor(name, k = this.agents?.actors.size ?? 0, n = k + 1, walking = false) {
     const [cx, cy] = this.staged.at, t = this.world.terrain, g = this.world.grid;
     let r = n > 1 ? RING.least + RING.each * n : RING.one;
@@ -385,11 +394,7 @@ export class Storyteller {
     const facing = n > 1 ? [cx, cy] : null;
     const actor = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, watch: facing, facing, group: this.spotMark(this.staged.ref) };
     const [fx, fy] = this.staged.from;
-    if (walking && Math.hypot(fx - x, fy - y) > 0.05) {
-      const side = (k - (n - 1) / 2) * 0.12; // (side by side, across the way they come)
-      const l = Math.hypot(cx - fx, cy - fy) || 1;
-      Object.assign(actor, { x: fx - ((cy - fy) / l) * side, y: fy + ((cx - fx) / l) * side, to: [x, y], watch: null, wait: k * 0.25 });
-    }
+    if (walking && Math.hypot(fx - x, fy - y) > 0.05) Object.assign(actor, { x: fx, y: fy, to: [x, y], watch: null });
     this.agents?.actors.delete(actor.id);
     this.agents?.actors.set(actor.id, actor);
     return actor;
@@ -402,17 +407,18 @@ export class Storyteller {
     return this.agents?.actors.get(`actor:${normalName(speaker)}`) ?? this.actor(normalName(speaker));
   }
 
-  // The scene over: they walk off the way they came, one after another
+  // The scene over: they walk off together the way they came
   // (`now`: a new scene begins – gone at once).
   unstage(now = false) {
     const actors = this.agents?.actors;
     if (actors && (now || !this.staged)) actors.clear();
     else if (actors) {
       const [fx, fy] = this.staged.from;
-      [...actors.values()].forEach((a, k) => {
+      [...actors.values()].forEach((a) => {
         a.landed = null;
         if (Math.hypot(fx - a.x, fy - a.y) < 0.05) return void actors.delete(a.id);
-        Object.assign(a, { to: [fx + (a.x - this.staged.at[0]) * 0.5, fy + (a.y - this.staged.at[1]) * 0.5], leaving: true, watch: null, wait: 0.4 + k * 0.3 });
+        // (the group they came as: their ways don't cross, lineUp)
+        Object.assign(a, { to: [fx + (a.x - this.staged.at[0]) * 0.5, fy + (a.y - this.staged.at[1]) * 0.5], leaving: true, watch: null, wait: 0.4 });
       });
     }
     this.staged = null;
