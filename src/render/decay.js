@@ -21,6 +21,26 @@ export const DECAY = {
 // chimneys broken off short, by level (kit.chimney)
 export const CHIMNEY_BROKEN = [0, 0, 0.5, 0.9];
 
+// Fences and gardens let go (structures/kit.js): by level, the share of a
+// picket fence's pickets gone and of those left leaning; of a plank
+// fence's stretches gone and broken off low; the gates hanging open, and
+// from level 3 off altogether; a hedge grown this much higher, its top
+// ragged; and what grows up in a garden nobody keeps, a grid step² of it:
+// clumps of tall weeds, burdock and nettles, and self-sown saplings.
+export const FENCE_DECAY = {
+  pickets: [0, 0.12, 0.3, 0.5],
+  lean: [0, 0.15, 0.25, 0.35],
+  planks: [0, 0.08, 0.2, 0.35],
+  low: [0, 0.15, 0.3, 0.4],
+  gates: [0, 0, 0.6, 0.9],
+  hedge: [0, 0.3, 0.6, 1],
+};
+export const OVERGROWN = {
+  weeds: [0, 30, 60, 100],
+  shrubs: [0, 4, 10, 18],
+  saplings: [0, 0, 1.5, 3],
+};
+
 // A number in [0, 1) for one thing on one building: its seed, where the
 // thing is (local coordinates, so it stays put as the map turns) and a
 // salt for which question is asked of it.
@@ -113,7 +133,8 @@ export function letGo(g) {
     const R = ROOF_DECAY.hole[level];
     const holes = []; // (each its own, apart: [s, t, size])
     for (let k = 0; k < ROOF_DECAY.holes[level]; k++) {
-      const rs = R * W * (k ? 0.7 : 1), rt = R * H * (k ? 0.7 : 1) * 1.3;
+      // (sized by the face's shorter side: on a long barn roof not a long rip)
+      const m = Math.min(W, H * 1.4), rs = R * m * (k ? 0.7 : 1), rt = R * m * (k ? 0.7 : 1);
       const ring = Array.from({ length: 10 }, (_, i) => {
         const a = (i / 10) * 2 * Math.PI, m = 0.6 + 0.5 * ask(60 + k * 10 + i);
         return [Math.cos(a) * rs * m, Math.sin(a) * rt * m];

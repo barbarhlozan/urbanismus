@@ -7,7 +7,7 @@
 import { clipSegment, splitRuns } from '../src/core/geom2d.js';
 import { drawTree, drawShrub, pickKind } from '../features/trees.js';
 import { LOOK } from '../src/render/painter.js';
-import { fate, CHIMNEY_BROKEN } from '../src/render/decay.js';
+import { fate, CHIMNEY_BROKEN, FENCE_DECAY, OVERGROWN } from '../src/render/decay.js';
 
 // A structure that comes in kinds lists them as def.kinds, a pick list (a
 // kind in it twice comes twice as often), and starts its draw(g, s) with
@@ -50,7 +50,9 @@ export function hedgeAlong(g, pts, h = 0.045) {
     g.detailed(2, () => {
       g.solid(mid[0], mid[1], h / 2, { bend: true });
       if (g.camera.perspective) return hedgeSide(g, run, h);
-      g.line([[a[0], a[1], 0], ...run.map(([x, y]) => [x, y, h]), [b[0], b[1], 0]]);
+      // let go (render/decay.js): grown up higher, its top ragged
+      const top = g.decay ? ([x, y]) => h * (1 + FENCE_DECAY.hedge[g.decay] * (0.6 + 0.8 * fate(g.seed, x, y, 0, 40))) : () => h;
+      g.line([[a[0], a[1], 0], ...run.map(([x, y]) => [x, y, top([x, y])]), [b[0], b[1], 0]]);
       g.line(run.map(([x, y]) => [x, y, 0]));
     });
   }
@@ -78,11 +80,37 @@ function hedgeSide(g, run, h) {
 export function fence(g, a, b, h = 0.06) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   g.solid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, h / 2, { bend: true });
-  g.line([[a[0], a[1], h], [b[0], b[1], h]]);
-  const n = Math.max(1, Math.round(len / 0.1));
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-    g.line([[x, y, 0], [x, y, h]]);
+  const n = Math.max(1, Math.round(len / 0.1)), posts = [];
+  for (let i = 0; i <= n; i++) posts.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]);
+  pickets(g, posts, h);
+}
+
+// A picket fence's pickets standing at `posts` ([x, y]…, in order along
+// it) and its rail along their tops. On a building let go (render/decay.js)
+// some are gone and some lean, and the rail hangs down where a picket
+// that held it is gone.
+function pickets(g, posts, h) {
+  if (!g.decay) {
+    g.line(posts.map(([x, y]) => [x, y, h]));
+    for (const [x, y] of posts) g.line([[x, y, 0], [x, y, h]]);
+    return;
+  }
+  const lv = g.decay;
+  const gone = posts.map(([x, y]) => fate(g.seed, x, y, 0, 30) < FENCE_DECAY.pickets[lv]);
+  posts.forEach(([x, y], i) => {
+    if (gone[i]) return;
+    // leaning along the fence, towards one neighbour or the other
+    const lean = fate(g.seed, x, y, 0, 31) < FENCE_DECAY.lean[lv];
+    const o = posts[i + 1] ?? posts[i - 1], k = (fate(g.seed, x, y, 0, 32) < 0.5 ? 1 : -1) * (posts[i + 1] ? 1 : -1);
+    const d = Math.hypot(o[0] - x, o[1] - y) || 1, tip = lean ? (0.35 * h * k) / d : 0;
+    g.line([[x, y, 0], [x + (o[0] - x) * tip, y + (o[1] - y) * tip, lean ? h * 0.92 : h]]);
+  });
+  for (let i = 0; i < posts.length - 1; i++) {
+    const [p, q] = [posts[i], posts[i + 1]];
+    if (!gone[i] && !gone[i + 1]) g.line([[p[0], p[1], h], [q[0], q[1], h]]);
+    // the next one gone: the rail hangs from this one halfway down to the
+    // ground (the other way it has fallen off)
+    else if (!gone[i]) g.line([[p[0], p[1], h], [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, h * 0.25]]);
   }
 }
 
@@ -424,18 +452,47 @@ export function fenceAlong(g, pts, h = 0.06, spacing = 0.1) {
 function fenceRun(g, pts, h, spacing) {
   const mid = pts[Math.floor(pts.length / 2)];
   g.solid(mid[0], mid[1], h / 2, { bend: true });
-  g.line(pts.map(([x, y]) => [x, y, h]));
+  if (!g.decay) g.line(pts.map(([x, y]) => [x, y, h])); // (let go, the rail goes from picket to picket: pickets())
+  const posts = [];
   let run = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
     const len = Math.hypot(bx - ax, by - ay);
     for (; run <= len; run += spacing) {
       const t = run / len;
-      const x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
-      g.line([[x, y, 0], [x, y, h]]);
+      posts.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
     }
     run -= len;
   }
+  if (!g.decay) for (const [x, y] of posts) g.line([[x, y, 0], [x, y, h]]);
+  else pickets(g, posts, h);
+}
+
+// What grows up in a garden nobody keeps (render/decay.js, OVERGROWN), on a
+// building let go: clumps of tall weeds, burdock and nettles, and from
+// level 2 a self-sown sapling or two – scattered over the rectangle
+// [x0, y0, x1, y1] where `inside(x, y, r)` lets them, clear of paths. Each
+// has its place for good, so a garden let go further only grows more.
+export function overgrow(g, [x0, y0, x1, y1], inside = () => true) {
+  const lv = g.decay;
+  if (!lv) return;
+  const area = Math.abs((x1 - x0) * (y1 - y0));
+  const at = (salt, i) => [x0 + (x1 - x0) * fate(g.seed, x0, y0, i, salt), y0 + (y1 - y0) * fate(g.seed, x1, y1, i, salt + 1)];
+  const many = (kind, salt, r, draw) => {
+    const n = Math.round(OVERGROWN[kind][lv] * area);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = at(salt, i);
+      if (inside(x, y, r) && g.isFree(x, y, r)) draw(x, y, fate(g.seed, x, y, 0, salt + 2));
+    }
+  };
+  many('saplings', 50, 0.05, (x, y, u) => tree(g, x, y, 0.35 + 0.25 * u, 'sapling'));
+  many('shrubs', 60, 0.03, (x, y, u) => g.detailed(1, () => drawShrub(g, x, y, 0.07 + 0.06 * u)));
+  // a clump of weeds: a few stalks fanning up from one root
+  many('weeds', 70, 0.015, (x, y, u) => g.detailed(1, () => {
+    const h = 0.035 + 0.035 * u;
+    g.solid(x, y, h / 2);
+    for (const k of [-1, -0.3, 0.4, 1]) g.line([[x, y, 0], [x + k * h * 0.35, y, h * (1 - Math.abs(k) * 0.25)]], { cls: 'tuft' });
+  }));
 }
 
 // ----- joined buildings (g.join, see structures/index.js) -----

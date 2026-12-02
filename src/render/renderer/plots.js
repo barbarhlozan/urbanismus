@@ -6,6 +6,7 @@ import { Painter } from '../painter.js';
 import { STRUCTURE_TYPES, drawSeed, yardOf, joinSides, joinedRow, tiltOf, roadFront, courtSides, freeTilt, footprintOffsets } from '../../../structures/index.js';
 import { drawCourt } from '../../../structures/courts.js';
 import { drawRuin } from '../../../structures/ruin.js';
+import { overgrow } from '../../../structures/kit.js';
 import { YARDS } from '../../../structures/yards.js';
 import { drawPlot, boundaryChance, SPREAD, SPREAD_DENSITY } from '../../../structures/plots.js';
 import { rotateQuarter } from '../../core/grid.js';
@@ -104,6 +105,7 @@ export class PlotDrawing {
       cp.rigid = rigid;
       cp.relief = relief;
       cp.level = painter.level;
+      cp.decay = painter.decay;
       cp.sways = live;
       cp.trees = trees;
       keep(cp);
@@ -125,8 +127,11 @@ export class PlotDrawing {
       yp.trees = trees;
       yp.follow = true;
       yp.lod = 1;
+      yp.decay = painter.decay;
       keep(yp);
       YARDS[yard.style].draw(yp, yard, s);
+      // let go: grown over, but for the way in to the door (x = 0)
+      overgrow(yp, [yard.x0, yard.y0, yard.x1, yard.y1], (lx, ly, r) => Math.abs(lx) > 0.07 + r && pointInPolygon([lx, ly], yard.outline));
       if (live) this.agents.cars?.setSpots(s, yp.spots); // (the stalls cars park in, sim/cars.js)
       painter.merge(yp, { aside: true });
       yardWorld = yard.outline.map(([lx, ly]) => yp.toWorld(lx, ly));
@@ -145,6 +150,7 @@ export class PlotDrawing {
       pp.trees = trees;
       pp.follow = true;
       pp.lod = 1;
+      pp.decay = painter.decay;
       keep(pp);
       const plot = this.plotFor(s, plotDef, painter, core, yardWorld, courtWorld);
       drawPlot(pp, plot);

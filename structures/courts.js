@@ -20,6 +20,7 @@
 
 import { mulberry32 } from '../src/core/random.js';
 import { wooden } from './kit.js';
+import { fate, FENCE_DECAY } from '../src/render/decay.js';
 
 const WALL_H = 0.085, WALL_D = 0.03;
 const GATE_H = 0.1;
@@ -89,8 +90,19 @@ export function wallY(g, x, ya, yb, dir) {
 }
 
 // A plank gate (or a branka, narrower) between xa and xb in the wall on y.
+// On a building let go (render/decay.js) it may hang open, askew on its
+// hinge – or, falling down, be gone off it.
 export function gate(g, xa, xb, y, h = GATE_H) {
   const [a, b] = xa < xb ? [xa, xb] : [xb, xa];
+  if (g.decay && fate(g.seed, a, y, 0, 33) < FENCE_DECAY.gates[g.decay]) {
+    if (g.decay >= 3 && fate(g.seed, a, y, 0, 34) < 0.5) return;
+    // swung in on its hinge at a, sagging: its far end lower
+    const t = 0.35 + 0.3 * fate(g.seed, a, y, 0, 35), [c, s] = [Math.cos(t), Math.sin(t)], L = b - a, w = 0.015;
+    const base = [[a, y], [a + L * c, y + L * s], [a + L * c - w * s, y + L * s + w * c], [a - w * s, y + w * c]];
+    g.stand([[a - w, y], [a + L * c, y + L * s + w]]);
+    g.prism(base, 0, h * 0.95);
+    return;
+  }
   g.stand([[a, y], [b, y + 0.02]]);
   g.box(a, y + 0.005, 0, b - a, 0.015, h);
   g.detailed(2, () => {

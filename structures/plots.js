@@ -13,7 +13,7 @@
 //
 // Coordinates: plot painters use world axes, (0, 0) = the building's anchor dot.
 
-import { tree, bush, shed, wooden, outhouse, shrine, bench, bins, crates, pallets, bricks, cableDrum, concreteRings, woodpile, trailer, fenceAlong, hedgeAlong, carpetRack, dryingFrame, sandpit, climbingFrame, barrels, timber, heap, tank, transformer } from './kit.js';
+import { tree, bush, shed, wooden, outhouse, shrine, bench, bins, crates, pallets, bricks, cableDrum, concreteRings, woodpile, trailer, fenceAlong, hedgeAlong, overgrow, carpetRack, dryingFrame, sandpit, climbingFrame, barrels, timber, heap, tank, transformer } from './kit.js';
 
 // Share of the trees a plot would have that it gets (the rest of their
 // spots stay open lawn), so a building stands in the open with a tree or
@@ -202,4 +202,6 @@ export function drawPlot(g, plot) {
     used.set(prop, (used.get(prop) ?? 0) + 1);
     placed.push([x, y, r]);
   }
+  // let go (render/decay.js): grown over round all that
+  overgrow(g, plot.cell, (x, y, r) => plot.inside(x, y, r) && !placed.some(([px, py, pr]) => Math.hypot(px - x, py - y) < pr + r));
 }

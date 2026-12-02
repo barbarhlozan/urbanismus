@@ -6,7 +6,8 @@
 // Local area covers x from about -0.4 to 2.4 and y from -0.4 to 1.4 (three
 // dots wide, two deep), front on -y.
 
-import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile, fence, chimney } from './kit.js';
+import { door, stack, heap, tree, tractor, haystack, tank, transformer, hoops, kindOf, wooden, woodpile, fence, chimney, overgrow } from './kit.js';
+import { fate, FENCE_DECAY } from '../src/render/decay.js';
 import { LOOK } from '../src/render/painter.js';
 import { steps, wallX, wallY, gate } from './courts.js';
 import { farmstead as farmhouseOfHouse, longHouse as farmLongHouse, barn } from './residential.js';
@@ -150,10 +151,12 @@ function boundaryX(g, planks, xa, xb, y) {
   if (!planks) return wallX(g, xa, xb, y);
   for (const p of steps(g, xa, xb, (u0, u1) => [[u0, y], [u1, y + 0.012]])) {
     g.level = p.level;
-    g.box(p[0], y, 0, p[1] - p[0], 0.012, 0.075);
-    g.detailed(1, () => {
-      for (let x = p[0] + 0.02; x < p[1] - 0.005; x += 0.02) g.line([[x, y, 0.006], [x, y, 0.07]], { facing: FRONT });
-    });
+    for (const [u0, u1, h] of plankRuns(g, p[0], p[1], y)) {
+      g.box(u0, y, 0, u1 - u0, 0.012, h);
+      g.detailed(1, () => {
+        for (let x = u0 + 0.02; x < u1 - 0.005; x += 0.02) g.line([[x, y, 0.006], [x, y, h - 0.005]], { facing: FRONT });
+      });
+    }
   }
 }
 
@@ -162,11 +165,31 @@ function boundaryY(g, planks, x, ya, yb) {
   if (!planks) return wallY(g, x, ya, yb, 1);
   for (const p of steps(g, ya, yb, (u0, u1) => [[x - 0.012, u0], [x, u1]])) {
     g.level = p.level;
-    g.box(x - 0.012, p[0], 0, 0.012, p[1] - p[0], 0.075);
-    g.detailed(1, () => {
-      for (let y = p[0] + 0.02; y < p[1] - 0.005; y += 0.02) g.line([[x, y, 0.006], [x, y, 0.07]], { facing: [1, 0, 0] });
-    });
+    for (const [u0, u1, h] of plankRuns(g, p[0], p[1], x)) {
+      g.box(x - 0.012, u0, 0, 0.012, u1 - u0, h);
+      g.detailed(1, () => {
+        for (let y = u0 + 0.02; y < u1 - 0.005; y += 0.02) g.line([[x, y, 0.006], [x, y, h - 0.005]], { facing: [1, 0, 0] });
+      });
+    }
   }
+}
+
+// A plank fence from u0 to u1 along its line (at `w` across it) as the
+// stretches standing, [u0, u1, height]…: the whole of it, or on a farm let
+// go (render/decay.js) with stretches gone and some broken off low.
+const PLANK_H = 0.075, STRETCH = 0.06;
+function plankRuns(g, u0, u1, w) {
+  if (!g.decay) return [[u0, u1, PLANK_H]];
+  const out = [], n = Math.max(1, Math.round((u1 - u0) / STRETCH)), d = (u1 - u0) / n;
+  for (let i = 0; i < n; i++) {
+    const a = u0 + i * d, f = fate(g.seed, a, w, 0, 36);
+    if (f < FENCE_DECAY.planks[g.decay]) continue;
+    const h = fate(g.seed, a, w, 0, 37) < FENCE_DECAY.low[g.decay] ? PLANK_H * (0.35 + 0.35 * f) : PLANK_H;
+    const last = out[out.length - 1];
+    if (last && Math.abs(last[1] - a) < 1e-9 && last[2] === h) last[1] = a + d;
+    else out.push([a, a + d, h]);
+  }
+  return out;
 }
 
 // A statek (2×2): a courtyard farm as in the South Bohemian villages. At
@@ -264,6 +287,12 @@ function statekYard(g) {
   if (yard !== 'bed') {
     on(g, sx1 + 0.05, sy0 + 0.45);
     woodpile(g, sx1 + 0.05, sy0 + 0.45, false);
+  }
+  // let go (render/decay.js): weeds up all over the yard, the way in from
+  // the gate trodden clear
+  if (g.decay) {
+    const back = (layout === 'side' ? B : side) - 0.04;
+    overgrow(g, [sx1 + 0.04, F + 0.05, reach - 0.04, back], (x, y) => Math.abs(x - (ga + gw / 2)) > gw / 2 || y > F + 0.35);
   }
 }
 
