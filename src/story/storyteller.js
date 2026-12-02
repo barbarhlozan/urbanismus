@@ -249,7 +249,7 @@ export class Storyteller {
   }
 
   // `spot`: where a place out on the map is ([x, y], world units), or null:
-  // the middle of the biggest field of that crop (any crop: field), or of
+  // beside the biggest field of that crop (any crop: field), or of
   // the one nearest `near`; for water, a bank – the dry dot by a pond (by
   // a river if there's none) nearest `near`, or the map's middle, out in
   // the open where there's one (the people standing there would be lost
@@ -296,9 +296,21 @@ export class Storyteller {
     const field = from
       ? fields.reduce((a, b) => (far(nearest(centres(b), [fx, fy])) < far(nearest(centres(a), [fx, fy])) ? b : a))
       : fields.reduce((a, b) => (b.area > a.area ? b : a));
-    // (the square nearest its middle: an L-shaped field's middle may be off it)
+    // at its edge, on the side towards `near` (or its middle's nearest),
+    // on open ground just off it: out in it they'd be lost among the crop
     const pts = centres(field), mid = [0, 1].map((k) => pts.reduce((n, p) => n + p[k], 0) / pts.length);
-    return nearest(pts, mid);
+    const edge = nearest(pts, from ? [fx, fy] : mid);
+    const g = w.grid, t = w.terrain;
+    const sown = (x, y) => { const c = w.cropCellAt(x, y); return c >= 0 && !!w.crops[c]; };
+    let best = null, d = Infinity;
+    for (let n = 0; n < g.size; n++) {
+      const [x, y] = g.xy(n);
+      if (Math.abs(x - edge[0]) > 3 || Math.abs(y - edge[1]) > 3) continue;
+      if (t.isWater(n) || w.structureAt(n) || w.featureAt(n) || sown(x, y)) continue;
+      const dd = (x - edge[0]) ** 2 + (y - edge[1]) ** 2;
+      if (dd < d) [best, d] = [[x, y], dd];
+    }
+    return best ?? nearest(pts, mid);
   }
 
   // What the dots over a spot hang from, and the view looks at.

@@ -516,11 +516,12 @@ const lookAtTalk = async (s) => {
   const r = Math.hypot(d[0] / near[0], d[1] / near[1]), k = r > 1 ? 1 / r : 1;
   screenAt = [screenAt[0] + d[0] * k, screenAt[1] + d[1] * k];
   // the Build menu folds away, so it doesn't cover the house (it opens
-  // again on its button, as ever)
-  if (!hud.buildMenu.folded) hud.buildMenu.fold(true, false);
+  // again on its button, as ever); the story's talks put it away whole
+  if (!story.telling && !hud.buildMenu.folded) hud.buildMenu.fold(true, false);
   talkAt = screenAt;
   await camera.flyTo([cx, cy, z], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
 };
+let storyShown = false; // (the Build menu put away while the story talks: the frame loop)
 const talkOver = () => camera.zoomBy(1 / CONFIG.camera.talk.closer, { screenAt: talkAt });
 kecy.look = lookAtTalk;
 story.look = lookAtTalk;
@@ -1272,6 +1273,12 @@ function loop(now) {
     chronicle.update(dt);
     if (!opening && !atMenu) story.update(dt); // (the story waits for the map to be drawn, and for the player)
     if (!opening && !atMenu) kecy.update(dt);
+    // while the story talks the Build menu is put away, so all there is is
+    // the talk; it's back when the talk is over – the sign to build again
+    if (story.telling !== storyShown) {
+      storyShown = story.telling;
+      reveal(hud.buildMenu.el, !storyShown, { from: [16, 0] });
+    }
     dialogue.frame();
     kecy.frame();
   } catch (err) {

@@ -96,7 +96,7 @@ The wind blows over the meadow.
 | `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
-| `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (the middle of the biggest), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well). `at name` then has the speakers stand there (see below) |
+| `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well). `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |

@@ -38,8 +38,9 @@
 //                       `name`: a number, or [oldest | newest | random]
 //                       <type or tag>, or nearest <type or tag> to <place>
 //   spot name = <where> a place out on the map, remembered as `name`:
-//                       meadow, grain, potatoes or field (the middle of the
-//                       biggest of them) or water (a bank), each maybe
+//                       meadow, grain, potatoes or field (beside the biggest
+//                       of them, on open ground at its edge) or water (a
+//                       bank), each maybe
 //                       `near <place>` (the one nearest it); or `by <place>`,
 //                       on open ground beside that building (or `by pond`: a
 //                       type, the newest of it – numbered or not); `at name` then
