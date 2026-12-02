@@ -7,6 +7,7 @@
 import { clipSegment, splitRuns } from '../src/core/geom2d.js';
 import { drawTree, drawShrub, pickKind } from '../features/trees.js';
 import { LOOK } from '../src/render/painter.js';
+import { fate, CHIMNEY_BROKEN } from '../src/render/decay.js';
 
 // A structure that comes in kinds lists them as def.kinds, a pick list (a
 // kind in it twice comes twice as often), and starts its draw(g, s) with
@@ -471,10 +472,21 @@ export function aerials(g, x0, x1, y, z, n = 3) {
 
 // Brick chimney standing on the roof (starts at z, pokes out above the
 // ridge); a stove's smoke comes out of it now and then (render/particles.js).
+// On a building let go (render/decay.js) it may be broken off short, and
+// falling down it smokes no more.
 export function chimney(g, x, y, z, h, s = 0.045) {
+  const broken = g.decay && fate(g.seed, x, y, z, 5) < CHIMNEY_BROKEN[g.decay];
+  if (broken) h *= 0.8;
   // (standing on the roof's own slope, its top where that leaves it:
   // Painter.onRoof)
   const top = g.onRoof?.(x, y, z, s, h) || (g.box(x - s / 2, y - s / 2, z, s, s, h), z + h);
+  if (broken) {
+    // what's left of its top: one corner of the masonry still standing
+    const [dx, dy] = [fate(g.seed, x, y, z, 6) < 0.5 ? 0 : s / 2, fate(g.seed, x, y, z, 7) < 0.5 ? 0 : s / 2];
+    g.box(x - s / 2 + dx, y - s / 2 + dy, top, s / 2, s / 2, s * 0.6);
+    g.onTop();
+    if (g.decay >= 3) return;
+  }
   g.vent?.(x, y, top, 'house', Math.min(1.3, Math.max(0.7, s / 0.1)));
 }
 

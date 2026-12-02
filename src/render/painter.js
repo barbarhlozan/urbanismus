@@ -95,7 +95,7 @@ import { mulberry32 } from '../core/random.js';
 import { convexHull } from '../core/geom2d.js';
 import { MinHeap } from '../core/heap.js';
 import { siteWalks } from '../roads/siteWalks.js';
-import { windowFate } from './decay.js';
+import { windowFate, letGo } from './decay.js';
 import { SUN, sunFor, tierOf, tierClass, penClass, awayFrom, strokeShare, wallStrokes, hash } from './shadows.js';
 import { SUN_FREE, wallDir, strokeLevel } from './sunFree.js';
 
@@ -1859,6 +1859,12 @@ export class Painter {
     bar(mix(a, b, 0.5), mix(e, c, 0.5));
     bar(mix(a, e, 0.68), mix(b, c, 0.68));
     return true;
+  }
+
+  // A building let go (render/decay.js): once it's drawn, holes in its roof.
+  letGo() {
+    letGo(this);
+    return this;
   }
 
   // A window on a building let go (render/decay.js), `points` as _window's:

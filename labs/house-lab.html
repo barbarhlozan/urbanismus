@@ -330,6 +330,7 @@
         let svg = '';
         try {
           def.draw(g, s);
+          g.letGo();
           const shade = SUN.on ? shadowSVG({ feet: g.feet, casts: g.casts, project: g.groundProjector() }, sunFor(cam)) : '';
           svg = g.toGroundSVG() + shade + g.toSVG();
         } catch (e) { console.warn(e); }

@@ -89,7 +89,10 @@ export class PlotDrawing {
     painter.roadGap = world.nodesOf(s).length === 1 ? roadFront(world, s).gap : 1; // see busStop.js
     painter.decay = s.data?.decay ?? 0; // let go (World.setDecay, render/decay.js)
     if (s.ruin) drawRuin(painter, def); // burnt down (World.burnStructure)
-    else def.draw(painter, s);
+    else {
+      def.draw(painter, s);
+      painter.letGo(); // its roof's holes, if it's let go
+    }
     const core = painter.bounds;
 
     // Courts: the walled yard beside a village house (structures/courts.js),
