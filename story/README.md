@@ -95,6 +95,7 @@ The wind blows over the meadow.
 | `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
+| `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (the middle of the biggest), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building. `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |
@@ -136,6 +137,21 @@ Mirek @chalupa: Trochu.
 rather than being in it: their lines, narration and the choices are at the
 bottom of the screen, not on the map. So is a line when no place was given
 with `at` or `@`, or when that building isn't standing.
+
+Out on the map, `at` a spot: everyone who speaks there (up to the next `at`)
+stands round it as a little figure, facing the others, and each line is a
+bubble over its speaker's head; `dots` hang over the spot. When the branch
+is over they're gone. The same speaker looks the same at every spot.
+
+```
+::Srna::
+spot louka = meadow near vaclav
+at louka
+dots
+Milada: Tady leží srna.
+Václav: To je po vojácích.
+::
+```
 
 Under `~crowd` each line comes a moment after the last without waiting for
 the player, and goes by itself (a crowd at a fire); `~calm` waits again.

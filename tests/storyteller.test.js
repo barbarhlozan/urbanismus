@@ -177,3 +177,31 @@ test('hour and weather', async () => {
   sky.update();
   assert.equal(w.weather.held, undefined);
 });
+
+// `spot` and `at` it: the speakers stand on the meadow, facing each other,
+// each line over its speaker; when the talk is over they're gone.
+test('a scene out on the meadow', async () => {
+  const w = flatWorld(30, 30);
+  w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
+  const at = [];
+  const dialogue = { say: async (who, text, o) => { at.push(o.at); }, choose: async () => 0, close() {} };
+  const actors = new Map();
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot louka = meadow\nat louka\nMilada: Srna.\nVáclav: To je po vojácích.\nMilada: Není.\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  let standing;
+  dialogue.say = async (who, text, o) => { at.push(o.at); standing ??= [...actors.values()]; };
+  await teller.play('A');
+  const [x, y] = w.story.spots.louka;
+  assert.ok(x > 6 && x < 14 && Math.abs(y - 8) < 2.5, `${x} ${y}`);
+  assert.deepEqual(standing.map((a) => a.id), ['actor:milada', 'actor:vaclav']);
+  assert.equal(at[0], at[2]); // Milada both times
+  assert.notEqual(at[0], at[1]);
+  assert.ok(Math.hypot(standing[0].x - standing[1].x, standing[0].y - standing[1].y) > 0.2); // apart
+  assert.equal(actors.size, 0); // the talk over: gone
+});
+
+test('a spot is no building', () => {
+  const s = parseStory(`::A::\nspot louka = meadow\nburn louka\nspot x = moon\n::`);
+  assert.deepEqual(s.errors.map((e) => e.line).sort(), [3, 4]);
+});

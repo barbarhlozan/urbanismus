@@ -122,6 +122,9 @@ export class AgentSystem {
     this.trains = null;  // TrainSystem, set by main: closed level crossings
     this.fires = null;   // FireSystem, set by main: fire engines pulling up
     this.queues = new Map(); // closed crossing + heading + kind -> people queued there
+    // the story's people standing out on the map, still, while they talk
+    // (story/storyteller.js, `at` a spot): drawn as walkers, nobody's agents
+    this.actors = new Map();
     this.cars = new CarSystem(world, this);
     this.carTimer = 0;
 
@@ -236,6 +239,7 @@ export class AgentSystem {
 
   *visible() {
     for (const a of this.agents.values()) if (VISIBLE.has(a.state)) yield a;
+    yield* this.actors.values();
   }
 
   profile(s) {

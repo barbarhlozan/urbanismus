@@ -37,6 +37,11 @@
 //   pick name = <which> a building, by its house number, remembered as
 //                       `name`: a number, or [oldest | newest | random]
 //                       <type or tag>, or nearest <type or tag> to <place>
+//   spot name = <where> a place out on the map, remembered as `name`:
+//                       meadow, grain, potatoes or field (the middle of the
+//                       biggest of them) or water (a bank), each maybe
+//                       `near <place>` (the one nearest it); `at name` then
+//                       has the speakers stand there, bubbles over their heads
 //   send <places> -> <place>   their people go there, stay, come home
 //   ignite <place>      it catches fire, and burns until put out or burnt
 //   ignite <place> for <n> minutes   …or burns down when they're up
@@ -230,6 +235,8 @@ const DOTS = /^dots(?:\s+([^\s,.]+))?\s*$/i;
 const NARRATOR = /^narrator\s+(.+?)\s*$/i;
 const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
+const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
+export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
@@ -306,7 +313,12 @@ export function parseStory(text) {
     }
 
     let m;
-    if ((m = PICK.exec(t))) {
+    if ((m = SPOT.exec(t))) {
+      const w = /^(\S+)(?:\s+(?:near|by|to)\s+(\S+))?$/i.exec(m[2].trim());
+      const what = w && normalName(w[1]);
+      if (!what || !SPOT_KINDS.includes(what)) fail(line, `a spot is ${SPOT_KINDS.join(', ')}, maybe near a place (spot louka = meadow near farm), not "${m[2].trim()}"`);
+      else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), line });
+    } else if ((m = PICK.exec(t))) {
       try {
         branch.steps.push({ kind: 'pick', name: normalName(m[1]), which: parseWhich(m[2]), line });
       } catch (err) {
@@ -377,8 +389,16 @@ export function parseStory(text) {
   // the names picked, so exists( ), send and burn only name those
   const picked = new Set();
   for (const b of all) for (const st of b.steps) if (st.kind === 'pick') picked.add(st.name);
+  // the spots out on the map: where lines are said (at, dots, @), not buildings
+  const spots = new Set();
+  for (const b of all) for (const st of b.steps) if (st.kind === 'spot') spots.add(st.name);
+  for (const b of all) for (const st of b.steps) if (st.kind === 'pick' && spots.has(st.name)) fail(st.line, `"${st.name}" is a spot already, a building needs another name`);
   const placeOk = (ref, text, line) => {
-    if (ref.name && !picked.has(ref.name)) fail(line, `"${text}" is no house number and nothing picked (pick ${text} = …)`);
+    if (ref.name && spots.has(ref.name)) fail(line, `"${text}" is a spot out on the map, not a building`);
+    else if (ref.name && !picked.has(ref.name)) fail(line, `"${text}" is no house number and nothing picked (pick ${text} = …)`);
+  };
+  const whereOk = (ref, text, line) => {
+    if (ref.name && !picked.has(ref.name) && !spots.has(ref.name)) fail(line, `"${text}" is no house number, nothing picked and no spot (pick ${text} = …, spot ${text} = …)`);
   };
   const seenIn = (e, line) => {
     if (!e || 'num' in e || 'var' in e) return;
@@ -395,13 +415,14 @@ export function parseStory(text) {
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut') placeOk(s.place, s.text, s.line);
       if (s.kind === 'radio' && s.place) placeOk(s.place, s.text, s.line);
-      if (s.kind === 'at' && s.place) placeOk(s.place, s.text, s.line);
-      if (s.kind === 'say' && s.place) placeOk(s.place, s.placeText, s.line);
+      if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);
+      if (s.kind === 'say' && s.place) whereOk(s.place, s.placeText, s.line);
+      if (s.kind === 'spot' && s.near) placeOk(s.near, s.nearText, s.line);
       if (s.kind === 'pick' && s.which.to) placeOk(s.which.to, s.which.toText, s.line);
       if (s.kind === 'choice') for (const o of s.options) check(o.to, o.target, o.line);
     }
   }
-  return { rules, branches, errors, picked, narrators };
+  return { rules, branches, errors, picked, spots, narrators };
 }
 
 // {name} in a line: a variable's value (or the town's name for {town}).

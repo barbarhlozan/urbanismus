@@ -1,5 +1,6 @@
 // Boot: create / load the world, wire systems together, run the loop.
 
+import { PEOPLE } from './render/people.js';
 import { CONFIG } from './config.js';
 import { applyTheme } from './theme.js';
 import { STYLE } from './render/style.js';
@@ -415,11 +416,17 @@ agents.log = growth.log = trains.log = (text, pos) => annotations.log(text, pos)
 UNLOCKS.setWorld(world); // (what may be built: story/unlocks.txt, read with the story)
 const chronicle = new Chronicle(world, CONFIG);
 // what's said shows over the building it's said at (ui/bubbles.js): its
-// roof, as drawn, in client px
+// roof, as drawn, in client px; out on the map (the story's `spot`s), over
+// the speaker's head – or the spot's middle, a head high, for its dots
+const HEAD = PEOPLE.height * PEOPLE.scale + 1.5; // scene px, foot to a little over the head
 const dialogue = new Bubbles(uiRoot, {
   typing: CONFIG.story.typing,
   avoid: '.build-menu',
   roofOf: (s) => {
+    if (s.actor) {
+      const [x, y] = renderer.projectDeck(s.x, s.y, 0.04);
+      return [x * camera.zoom + camera.panX, (y - HEAD) * camera.zoom + camera.panY];
+    }
     if (!world.structures.has(s.id)) return null;
     const top = renderer.objs.get(`s${s.id}`)?.at?.top ?? 1;
     const [ax, ay] = world.anchorOf(s), [cx, cy] = world.centerOf(s);
@@ -493,7 +500,7 @@ let talkAt = CONFIG.camera.talk.screenAt; // (where the house was put: stepped b
 const lookAtTalk = async (s) => {
   const { zoom, closer, lean, near } = CONFIG.camera.talk;
   let { screenAt } = CONFIG.camera.talk;
-  const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s), z = world.terrain.heightAt(ax, ay);
+  const [cx, cy] = s.actor ? [s.x, s.y] : world.centerOf(s), [ax, ay] = s.actor ? [s.x, s.y] : world.anchorOf(s), z = world.terrain.heightAt(ax, ay);
   // a house already near the spot (within `near` of it, an oval) stays where
   // it is, one further away comes only as far as the oval's edge: the talk
   // is read in about the same place every time, without the view jumping

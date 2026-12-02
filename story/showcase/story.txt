@@ -20,9 +20,8 @@
 # "knows the meadow better than he does".
 #
 # The lines in [brackets] are what a line has to do, waiting for the words.
-# Scenes marked "venku" are meant to be spoken by people standing out on the
-# map (meadow, pond), which the game can't do yet: until it can, their
-# bubbles hang over the nearest cottage.
+# The meadow and the pond are spots (`spot`): there the speakers stand out
+# on the map, bubbles over their heads.
 
 # Act 1: Nález
 if house >= 3 trigger Rano
@@ -69,9 +68,10 @@ Milada: [...]
 unlock meadow
 ::
 
-# 3. venku, on the meadow: the dead doe; the excuse, then the name
+# 3. out on the meadow, by Václav's: the dead doe; the excuse, then the name
 ::Srna::
-at vaclav
+spot louka = meadow near vaclav
+at louka
 hour 12 hold
 dots
 Milada: [najde srnu v oku, mrtvou]
@@ -127,9 +127,11 @@ Farář: [sám tomu, co říká, nevěří]
 unlock photo
 ::
 
-# 7. venku, more meadow sown: Žofka in a snare, alive; Milada stitches the leg
+# 7. more meadow sown, out on it by Jiřina's: Žofka in a snare, alive;
+# Milada stitches the leg
 ::Zofka::
-at jirina
+spot louka2 = meadow near jirina
+at louka2
 hour 18:30 hold
 dots
 Jiřina: [Žofka! křičí]
@@ -152,9 +154,10 @@ unlock footpath
 
 # ---------- Act 3: Rybník ----------
 
-# 9. a path down to the pond: venku, next morning; Bohouš in the reeds
+# 9. a path down to the pond: on its bank, next morning; Bohouš in the reeds
 ::Rybnik::
-at vaclav
+spot breh = water near statek
+at breh
 hour 6 hold
 weather mist hold
 dots
