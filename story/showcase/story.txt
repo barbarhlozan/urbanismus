@@ -12,20 +12,22 @@
 # red apple. Here it is the feast of St Wenceslas, 1966 – Václav's name day.
 # Old Jiřina tells the tale in the morning; by ten half the village is up on
 # the hill behind the JZD digging, and the church is empty. Milada, the
-# postwoman, goes up only to look, sets her bag down by the hole – the whole
-# village's pensions are in it – and comes down without it.
+# postwoman, goes up only to look, ties her dog Azor by the hole, climbs
+# down into it – and the rope is empty when she comes up.
 #
 # The rest is her going from house to house, and whom each one suspects
-# says who they are: Jiřina the publican, Hynek the one man who wasn't
-# digging (Václav), the farář blames his own sermon, Václav no one, and
-# Milada only herself. Someone was seen riding off on the farář's bicycle
-# with a bag over his back.
+# says who they are: Jiřina the Polednice, or the dog-catcher who came
+# through with his cart; Hynek knows the dog-catcher pays twenty crowns a
+# dog, and that the one man who wasn't digging (Václav) was seen riding off
+# on the farář's bicycle with a sack that moved; the farář blames his own
+# sermon; Václav no one; Milada only herself.
 #
-# What the player can piece together, and nobody says outright: Václav
-# found the bag on the hill and, rather than let the old ones wait on a
-# feast day, rode the farář's bicycle round the farms and paid out every
-# pension himself. In the evening the bag hangs on the well's crank, empty
-# of money and with a red apple in it. The hill gave up fourteen buttons.
+# What the player can piece together, and nobody says outright: Azor fell
+# into another hole and hurt a paw; Václav found him at noon and rode him in
+# a sack on the farář's bicycle to the vet in town. In the evening the dog
+# is tied to the well's crank with a bandaged paw and a red apple by him.
+# And Jiřina was the child in her grandmother's tale: she was three, and
+# they gave her an apple too. The hill gave up fourteen buttons.
 #
 # Each talk turns the day on to its hour as its dots come up, and holds it
 # there, so the day goes on only with the story.
@@ -46,13 +48,13 @@ at jirina
 hour 7 hold
 weather mist
 dots
-Milada: Dobrý ráno, Jiřino. Důchod nesu odpoledne, dneska je pouť.
+Milada: Dobrý ráno, Jiřino. Azore, sedni! Dneska nic nenesu, je pouť.
 Jiřina: Svatýho Václava. Víš, co se za pouti děje na kopci za družstvem?
 Milada: Kopou tam brambory.
 Jiřina: Když farář čte evangelium, otevře se tam skála. A v ní zlato.
 Jiřina: Babička to viděla. Nechala tam víc, než si odnesla.
 Milada: A co tam nechala?
-Jiřina: To ti neřeknu. Nesmíš tam chodit.
+Jiřina: To ti neřeknu. Nechoď tam. A se psem už vůbec ne.
 unlock grain
 ::
 
@@ -65,43 +67,42 @@ dots
 Milada: Všechno nejlepší, Václave. K svátku.
 Václav: Díky. Slyšelas? Půl vsi je na kopci s lopatama.
 Václav: Hynek kope od šesti. Farář bude kázat lavicím.
-Milada: Já se tam jen kouknu.
+Milada: Já se tam jen kouknu. S Azorem.
 Václav: Kdo se jde jen kouknout, ten tam většinou něco nechá.
 allow house 5
 allow stodola 1
 ::
 
-# five cottages and a barn: the noon bell, and the bag is gone
+# five cottages and a barn: the noon bell, and the dog is gone
 ::Poledne::
 pick stodola = newest stodola
 at stodola
 hour 12 hold
 dots
 Jiřina: Milado, co hledáš? Bledá jsi jak stěna.
-Milada: Brašnu. Měla jsem ji na kopci. Položila jsem ji k tý díře.
-Jiřina: A v ní?
-Milada: Důchody. Celá ves.
-Jiřina: I můj?
-Milada: I váš, Jiřino.
-Jiřina: Poledne. Co necháš v poledne ležet, to si vezme Polednice.
-Jiřina: Nebo Hynek. Ten počítá peníze i ve spaní.
+Milada: Azora. Uvázala jsem ho u tý díry a slezla dolů. Jen na chvilku.
+Milada: Když jsem vylezla, byl provaz prázdnej.
+Jiřina: Poledne. Co necháš v poledne bez dozoru, to si vezme Polednice.
+Milada: Jiřino…
+Jiřina: Nebo pohodný. Jezdil ráno vsí s vozem.
 allow hospoda 1
 unlock footpath
 ::
 
-# the pub built: Hynek, muddy from the hill, has a suspect and a book of bets
+# the pub built: Hynek, muddy from the hill, knows prices and takes bets
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
 hour 14 hold
 dots
 Hynek: Milado! Pivo, nebo jen drby?
-Milada: Byls na kopci. Neviděls mou brašnu?
+Milada: Byls na kopci. Neviděls Azora?
 Hynek: Viděl jsem díru, hlínu a čtrnáct knoflíků. Z uniforem.
+Hynek: Pohodný platí za psa dvacet korun. To je dvacet piv.
 Hynek: Na kopci byli všichni. Jenom jeden ne.
 Milada: Václav.
-Hynek: A pak jel někdo po silnici na farářově kole. S brašnou přes záda.
-Hynek: Šlapal jak o život. Sázky beru, Milado. Na Václava dva ku jedný.
+Hynek: A pak jel někdo po silnici na farářově kole. S pytlem na zádech.
+Hynek: A ten pytel se hejbal, Milado.
 chronicle: Farářovi odcizeno jízdní kolo značky Favorit.
 allow church 1
 ::
@@ -115,12 +116,12 @@ hour 16:30 hold
 weather cloudy hold
 dots
 Farář: Paní Milado. Na mši vás nevídám, tak jdete pro něco.
-Milada: Pro brašnu. A prej vám zmizelo kolo.
+Milada: Pro psa. A prej vám zmizelo kolo.
 Farář: Kázal jsem dneska o pokladech, co je mol nežere.
 Farář: Lavice byly prázdný. Všichni šli hledat ty, co je mol žere.
-Farář: Jestli někdo vzal vaše peníze, poslal jsem ho tam já.
+Farář: Jestli se vám něco ztratilo, poslal jsem vás tam já.
 Milada: Tam jsem šla sama, pane faráři.
-Farář: A kolo… Bože, odpusť mi. Kolo mě mrzí víc než oni.
+Farář: Psi se vracej, paní Milado. To kola ne. Bože, odpusť mi.
 unlock photo
 allow jzd 1
 ::
@@ -133,28 +134,28 @@ hour 18 hold
 dots
 Václav: Krávy řvou, Milado. Ještě jsem nedojil.
 Milada: Kdes byl celej den? Na svátek?
-Václav: Po kopcích.
-Milada: Máš kolomaz na kalhotách, Václave.
+Václav: Po kopcích. A ve městě.
+Milada: Voníš jak od doktora, Václave. A máš kolomaz na kalhotách.
 Václav: Dělám u traktorů.
-Milada: Hynek na tebe sází.
-Václav: Ať sází. A ty se běž podívat ke studni.
+Milada: Hynek říká, žes vezl pytel. Co se hejbal.
+Václav: Hynek toho říká. Běž se podívat ke studni.
 allow well 1
 ::
 
-# the well, and a path up to it: in the evening the bag hangs on the crank
+# the well, and a path up to it: in the evening Azor is tied to the crank
 ::Studna::
 pick studna = newest well
 at studna
 hour 20:30 hold
 weather mist hold
 dots
-Jiřina: Milado! Byl tu Václav s důchodem. Prej máš dneska volno.
-Jiřina: Obešel všechny. Až k samotě, na farářově kole.
-Milada: A brašna?
-Jiřina: Visí tamhle na rumpálu. Peníze žádný. Jenom jablko.
-Milada: Červený.
-Jiřina: Z jeho zahrady. Co ti tam babička nechala, se ptáš?
-Jiřina: Tohle. Že se jí to vrátilo.
+Jiřina: Milado! Je tady. Uvázanej u rumpálu.
+Jiřina: Tlapu má obvázanou. Obvaz jak z nemocnice.
+Milada: A vedle něj jablko.
+Jiřina: Červený. Z Václavovy zahrady.
+Milada: Co tam babička tehdy nechala, Jiřino?
+Jiřina: Mě. Byly mi tři.
+Jiřina: Za rok mě tam našla. A taky jsem měla jablko.
 chronicle: Na sv. Václava kopáno na kopci za družstvem. Nalezeno 14 knoflíků.
-end: Skála na kopci se otevírá jednou za rok. Milada od té doby brašnu z ramene nesundala.
+end: Skála na kopci se otevírá jednou za rok. Azor od té doby na kopec nechodí.
 ::
