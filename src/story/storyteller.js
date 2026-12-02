@@ -96,6 +96,9 @@ export class Storyteller {
         if (s.kind !== 'pick') continue;
         if (s.which.what && !PICKABLE(s.which.what)) problems.push(`${this.config.file} line ${s.line}: "${s.which.what}" is nothing that can be built (a type or tag, or building)`);
       }
+      for (const s of b.steps) {
+        if (s.kind === 'spot' && s.byType && !PICKABLE(s.byType)) problems.push(`${this.config.file} line ${s.line}: "${s.byType}" is nothing picked and nothing that can be built`);
+      }
     }
     const conditions = [
       ...this.script.rules.map((r) => [r.expr, r.line]),
@@ -173,7 +176,7 @@ export class Storyteller {
     for (const step of branch.steps) {
       if (step.kind === 'unlock') UNLOCKS.apply(step.unlock, step.name, step.cap);
       else if (step.kind === 'pick') this.state.places[step.name] = this.pick(step.name, step.which);
-      else if (step.kind === 'spot') (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near);
+      else if (step.kind === 'spot') (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType);
       else if (step.kind === 'set') this.state.vars[step.name] = evaluate(step.expr, lookup, (k) => this.seen(k), (ref) => !!this.standing(ref));
     }
   }
@@ -251,10 +254,25 @@ export class Storyteller {
   // a river if there's none) nearest `near`, or the map's middle, out in
   // the open where there's one (the people standing there would be lost
   // among trees).
-  spotAt(what, near) {
-    const w = this.world, from = near ? this.standing(near) : null;
+  // `by` a building: the open dot nearest it, outside it (none standing:
+  // null); `byType`, the newest of that type or tag standing, numbered or not.
+  spotAt(what, near, byType) {
+    const w = this.world;
+    const newest = byType && [...w.structures.values()].filter((s) => !s.ruin && [STRUCTURE_TYPES[s.type]?.id, ...(STRUCTURE_TYPES[s.type]?.tags ?? [])].some((n) => normalName(n) === byType)).at(-1);
+    const from = near ? this.standing(near) : newest ?? null;
     const [fx, fy] = from ? w.centerOf(from) : [w.grid.width / 2, w.grid.height / 2];
     const far = ([x, y]) => (x - fx) ** 2 + (y - fy) ** 2;
+    if (what === 'by') {
+      if (!from) return null;
+      const t = w.terrain, g = w.grid, taken = (n) => w.structureAt(n) || w.featureAt(n) || t.isWater(n);
+      let best = null;
+      for (let n = 0; n < g.size; n++) {
+        if (taken(n)) continue;
+        const p = g.xy(n);
+        if (!best || far(p) < far(best) || far(p) === far(best) && !g.neighbors(n).some(taken)) best = p;
+      }
+      return best;
+    }
     if (what === 'water') {
       const t = w.terrain, g = w.grid;
       const taken = (n) => w.structureAt(n) || w.featureAt(n);
@@ -530,7 +548,7 @@ export class Storyteller {
           }
           break;
         case 'spot':
-          (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near);
+          (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType);
           this.world.events.emit('story:changed');
           break;
         case 'dots': {

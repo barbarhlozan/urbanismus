@@ -265,3 +265,32 @@ test('a branch cut off by a reload is told again', async () => {
   assert.equal(saved.story.telling, undefined);
   cut();
 });
+
+test('a spot by a building is just beside it', () => {
+  const w = flatWorld(30, 30);
+  const p = w.freePlacement('house', 10, 10, { rotation: 0, seed: 1 });
+  const house = w.placeStructureAt('house', p.x, p.y, p.angle, { seed: 1 });
+  const teller = new Storyteller({ world: w, dialogue: {}, config: CONFIG });
+  teller.script = parseStory(`::A::\npick h = oldest house\nspot u = by h\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  w.story.places = { h: house.no };
+  const [x, y] = teller.spotAt('by', { name: 'h' });
+  const [cx, cy] = w.centerOf(house);
+  assert.ok(Math.hypot(x - cx, y - cy) < 2, `${x},${y} by ${cx},${cy}`);
+  assert.ok(!w.structureAt(w.grid.index(x, y)));
+});
+
+test('a spot by the newest pond (no house number)', () => {
+  const w = flatWorld(30, 30);
+  const p = w.freePlacement('pond', 12, 12, { rotation: 0, seed: 1 });
+  const pond = w.placeStructureAt('pond', p.x, p.y, p.angle, { seed: 1 });
+  assert.ok(pond && pond.no == null);
+  const teller = new Storyteller({ world: w, dialogue: {}, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot breh = by pond\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  const step = teller.script.branches.get('a').steps[0];
+  assert.equal(step.byType, 'pond');
+  const [x, y] = teller.spotAt(step.what, step.near, step.byType);
+  const [cx, cy] = w.centerOf(pond);
+  assert.ok(Math.hypot(x - cx, y - cy) < 2.5, `${x},${y} by ${cx},${cy}`);
+});

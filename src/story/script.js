@@ -40,7 +40,9 @@
 //   spot name = <where> a place out on the map, remembered as `name`:
 //                       meadow, grain, potatoes or field (the middle of the
 //                       biggest of them) or water (a bank), each maybe
-//                       `near <place>` (the one nearest it); `at name` then
+//                       `near <place>` (the one nearest it); or `by <place>`,
+//                       on open ground beside that building (or `by pond`: a
+//                       type, the newest of it – numbered or not); `at name` then
 //                       has the speakers stand there, bubbles over their heads
 //   send <places> -> <place>   their people go there, stay, come home
 //   ignite <place>      it catches fire, and burns until put out or burnt
@@ -240,7 +242,7 @@ const NARRATOR = /^narrator\s+(.+?)\s*$/i;
 const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
-export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water'];
+export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'by'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
@@ -320,9 +322,11 @@ export function parseStory(text) {
 
     let m;
     if ((m = SPOT.exec(t))) {
-      const w = /^(\S+)(?:\s+(?:near|by|to)\s+(\S+))?$/i.exec(m[2].trim());
+      // `meadow`, `meadow near farm`, `by farm`
+      const src = m[2].trim(), by = /^by\s+(\S+)$/i.exec(src);
+      const w = by ? [src, 'by', by[1]] : /^(\S+)(?:\s+(?:near|to)\s+(\S+))?$/i.exec(src);
       const what = w && normalName(w[1]);
-      if (!what || !SPOT_KINDS.includes(what)) fail(line, `a spot is ${SPOT_KINDS.join(', ')}, maybe near a place (spot louka = meadow near farm), not "${m[2].trim()}"`);
+      if (!what || !SPOT_KINDS.includes(what) || (what === 'by' && !by)) fail(line, `a spot is ${SPOT_KINDS.filter((k) => k !== 'by').join(', ')}, maybe near a place (spot louka = meadow near farm), or by one (spot breh = by pond), not "${src}"`);
       else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), line });
     } else if ((m = PICK.exec(t))) {
       try {
@@ -427,6 +431,11 @@ export function parseStory(text) {
       if (s.kind === 'radio' && s.place) placeOk(s.place, s.text, s.line);
       if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);
       if (s.kind === 'say' && s.place) whereOk(s.place, s.placeText, s.line);
+      // (`by pond`: not a name picked, so a type – the storyteller checks it)
+      if (s.kind === 'spot' && s.what === 'by' && s.near.name && !picked.has(s.near.name)) {
+        s.byType = s.near.name;
+        delete s.near;
+      }
       if (s.kind === 'spot' && s.near) placeOk(s.near, s.nearText, s.line);
       if (s.kind === 'pick' && s.which.to) placeOk(s.which.to, s.which.toText, s.line);
       if (s.kind === 'choice') for (const o of s.options) check(o.to, o.target, o.line);
