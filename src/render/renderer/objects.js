@@ -269,7 +269,7 @@ export class ObjectDrawing {
         orderChanged = true;
       }
       const s = key[0] === 's' && world.structures.get(id);
-      const sig = s && `${s.type}|${s.seed}|${s.ruin ? 'ruin' : ''}`; // (burning down: the house rubbed out, the ruin drawn)
+      const sig = s && `${s.type}|${s.seed}|${s.ruin ? 'ruin' : ''}|${s.data?.decay ?? 0}`; // (burning down: the house rubbed out, the ruin drawn)
       if (sig !== entry.sig && entry.sig && animate && swaps < DRAW.cap && !this.born.has(key) && entry.shown !== false) {
         // the old drawing is erased as a ghost, the new one drawn after it
         swaps++;

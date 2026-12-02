@@ -218,6 +218,16 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     return world.history.aside(() => fires.burnDown(s));
   }
 
+  // House `no` let go to `level`: 0 kept, 1 neglected, 2 derelict, 3
+  // falling down (render/decay.js) – as the story's own doing, not a step
+  // ⌘Z takes back.
+  function decay(no, level = 2) {
+    const s = world.structureByNo(no);
+    if (!s) return house(no);
+    if (s.ruin) return fail(`č. p. ${no}`, 'burnt down');
+    return world.history.aside(() => world.setDecay(s.id, level));
+  }
+
   // What's burning, and who's there doing what (src/sim/fire.js).
   function fire() {
     return [...(fires?.fires.values() ?? [])].map((f) => {
@@ -266,6 +276,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     ignite,
     putOut,
     burn,
+    decay,
     build,
     road,
     way,
@@ -397,6 +408,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
       'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
       'cmd.burn(4)               č. p. 4 burns down now (a ruin until demolished)',
+      'cmd.decay(4, 2)           č. p. 4 let go: 0 kept, 1 neglected, 2 derelict, 3 falling down',
       'cmd.erase(x, y)           what the eraser would take there',
       'cmd.undo() / cmd.redo()   the last change to the town, as ⌘Z / ⇧⌘Z',
       'cmd.sun({ length, hatch: { gap, pen }, strokes: { gap, pen } })   shadows; pens 1…5',

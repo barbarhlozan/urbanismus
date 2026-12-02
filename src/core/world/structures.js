@@ -137,6 +137,20 @@ export class WorldStructures {
     this.events.emit('structure:changed', s);
   }
 
+  // A building let go to `level` (0 kept … 3 falling down, render/decay.js):
+  // broken windows and the like, drawn only – who lives there stays.
+  setDecay(id, level) {
+    const s = this.structures.get(id);
+    if (!s) return false;
+    const n = Math.max(0, Math.min(3, Math.round(Number(level) || 0)));
+    if ((s.data.decay ?? 0) === n) return true;
+    this.history.touch();
+    if (n) s.data.decay = n;
+    else delete s.data.decay;
+    this.events.emit('structure:changed', s);
+    return true;
+  }
+
   // Give a building a new random look.
   // Another look: a new seed, and `kind` (one of its def.kinds) if given.
   restyleStructure(id, kind = null) {

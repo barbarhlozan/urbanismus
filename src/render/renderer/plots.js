@@ -87,6 +87,7 @@ export class PlotDrawing {
     painter.court = courtSides(world, s);
     painter.setTilt(tiltOf(def, s, painter.join, world), !!s.free);
     painter.roadGap = world.nodesOf(s).length === 1 ? roadFront(world, s).gap : 1; // see busStop.js
+    painter.decay = s.data?.decay ?? 0; // let go (World.setDecay, render/decay.js)
     if (s.ruin) drawRuin(painter, def); // burnt down (World.burnStructure)
     else def.draw(painter, s);
     const core = painter.bounds;

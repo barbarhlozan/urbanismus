@@ -95,6 +95,7 @@ import { mulberry32 } from '../core/random.js';
 import { convexHull } from '../core/geom2d.js';
 import { MinHeap } from '../core/heap.js';
 import { siteWalks } from '../roads/siteWalks.js';
+import { windowFate } from './decay.js';
 import { SUN, sunFor, tierOf, tierClass, penClass, awayFrom, strokeShare, wallStrokes, hash } from './shadows.js';
 import { SUN_FREE, wallDir, strokeLevel } from './sunFree.js';
 
@@ -288,6 +289,8 @@ export class Painter {
   constructor(camera, origin, rotation = 0, seed = 1) {
     this.camera = camera;
     this.random = mulberry32(seed);
+    this.seed = seed;
+    this.decay = 0;       // how far the building is let go, 0–3 (set by the renderer, see render/decay.js)
     // the coloured schemes' colours for this drawing (wash()): which roof
     // and which wall paint, seeded apart from the drawing's own randomness
     this.paint = Math.floor(mulberry32(seed ^ 0x51ed27)() * 12);
@@ -1803,12 +1806,14 @@ export class Painter {
     const [a, b, c, e] = points;
     const scr = (p) => this._project(...this._world(p[0], p[1], p[2]));
     const [sa, sb, sc] = [scr(a), scr(b), scr(c)];
+    // on a building let go, broken or boarded up – and dark at night
+    const fate = windowFate(this.seed, this.decay, a, c);
     // kept for the night, with its number, 0–99, seeded by where it is: the
     // map lights so many hundredths of its windows, the lowest numbers first;
     // and one low on its wall the light it throws on the ground in front
     // (SPILL), out along the wall's normal and widening (opts.facing: the
     // wall's outward normal, as windows() gives it)
-    if (!photo) {
+    if (!photo && !fate) {
       const mid = this._world((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2);
       const n = Math.min(99, Math.floor(hash(mid[0] * 31.7 + mid[2] * 13.1, mid[1] * 17.3) * 100));
       let spill = null;
@@ -1830,9 +1835,11 @@ export class Painter {
     }
     const wide = Math.hypot(sb[0] - sa[0], sb[1] - sa[1]), high = Math.hypot(sc[0] - sb[0], sc[1] - sb[1]);
     const out = this.current.parts;
+    // the map's windows are 1–3 px at zoom 1: bars (and shards) only where there's room
+    const room = !(photo ? wide < PHOTO_PANE : !this.near || (wide * 32) / this.camera.tile < LOOK.pane);
+    if (fate) return this._brokenWindow(points, opts, lod, fate, room), true;
     out.push(this._outline(points, false, { ...opts, cls: 'pane', round: LOOK.round.windows }, lod));
-    // the map's windows are 1–3 px at zoom 1: bars only where there's room
-    if (photo ? wide < PHOTO_PANE : !this.near || (wide * 32) / this.camera.tile < LOOK.pane) return true;
+    if (!room) return true;
     const late = photo ? out : (this.current.late ??= []);
     const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
     const bar = (p, q) => late.push(this._outline([p, q], false, { ...opts, cls: 'pane bar' }, lod));
@@ -1852,6 +1859,32 @@ export class Painter {
     bar(mix(a, b, 0.5), mix(e, c, 0.5));
     bar(mix(a, e, 0.68), mix(b, c, 0.68));
     return true;
+  }
+
+  // A window on a building let go (render/decay.js), `points` as _window's:
+  // boarded up, two planks nailed across its dark hole; broken, the hole with what
+  // glass is left in the frame's corners (only where there's `room` to see
+  // it); gone, just the hole.
+  _brokenWindow(points, opts, lod, fate, room) {
+    const [a, b, c, e] = points;
+    const out = this.current.parts;
+    const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+    const at = (u, v) => mix(mix(a, b, u), mix(e, c, u), v); // u across, v up
+    out.push(this._outline(points, false, { ...opts, cls: 'ink', round: LOOK.round.windows }, lod));
+    if (fate === 'boarded') {
+      // two planks over the hole, running on a little past the frame, one
+      // a bit askew
+      const plank = (v0, v1, t) => out.push(this._outline([at(-0.14, v0), at(1.14, v1), at(1.14, v1 + t), at(-0.14, v0 + t), at(-0.14, v0)], false, { ...opts, cls: 'pane', wobble: 0.4 }, lod));
+      plank(0.14, 0.26, 0.24);
+      plank(0.6, 0.54, 0.24);
+      return;
+    }
+    if (fate !== 'broken' || !room) return;
+    // shards: a jagged piece in one bottom corner and one top corner
+    const lo = hash2(a[0] * 97, a[1] * 89, 7) > 0, hi = hash2(c[0] * 83, c[2] * 79, 11) > 0;
+    const shard = (pts) => out.push(this._outline([...pts, pts[0]], false, { ...opts, cls: 'pane', wobble: 0.3 }, lod));
+    shard(lo ? [at(0, 0), at(0.55, 0), at(0.3, 0.22), at(0.16, 0.5), at(0, 0.62)] : [at(1, 0), at(1, 0.48), at(0.78, 0.3), at(0.6, 0.12), at(0.42, 0)]);
+    shard(hi ? [at(1, 1), at(0.5, 1), at(0.7, 0.82), at(1, 0.66)] : [at(0, 1), at(0, 0.7), at(0.24, 0.84), at(0.4, 1)]);
   }
 
   disc(x, y, z, r, opts = {}) {

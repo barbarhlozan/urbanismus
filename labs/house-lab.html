@@ -70,7 +70,7 @@
       // `grainSize` screen px, its edges `rough` px ragged
       // (as the game's, src/render/brush.js: its fade and wave in scene px, here on screen at zoom 2)
       brush: { on: BRUSH.on, width: BRUSH.width, taper: BRUSH.taper, swell: BRUSH.swell, wave: BRUSH.wave * 2, weight: BRUSH.weight, corners: true, grain: 0, grainSize: 1.2, rough: 0 },
-      kind: 'street', seed: 16, zooms: [1, 2, 4], seeds: 0, paints: true, roofGap: CONFIG.render.roofGap,
+      kind: 'street', seed: 16, decay: 0, zooms: [1, 2, 4], seeds: 0, paints: true, roofGap: CONFIG.render.roofGap,
       // Countryside's colours, as styles.css has them (html:is(.wc, .tint)
       // and html.tint): paper, ink, the roofs' paints (r0 tiles, r1 ochre
       // tiles, r2 slate, r3 timber) lit and on the dark side, the walls'
@@ -144,6 +144,7 @@
       html.push('<h1>House lab</h1>');
       html.push(`<label><span>house</span><select data-k="kind">${KINDS.map((k) => `<option>${k}</option>`).join('')}</select><span></span></label>`);
       range('seed', 'seed', 1, 40, 1);
+      range('decay', 'let go', 0, 3, 1); // (render/decay.js)
       html.push('<h3>Hand</h3>');
       range('look.sketch', 'wobble', 0, 8, 0.25);
       range('look.overshoot', 'overshoot', 0, 4, 0.1);
@@ -324,6 +325,7 @@
         g.keepTier = roof;
         g.near = LOOK.open && z >= lod.near;
         g.setTilt(tiltOf(def, s));
+        g.decay = st.decay;
         if (paint !== undefined) g.paint = paint;
         let svg = '';
         try {
