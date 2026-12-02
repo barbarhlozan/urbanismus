@@ -154,7 +154,8 @@ function grass(g, n) {
 // draws from it.
 function firePond(g, x, y, hw, hd) {
   const box = (w, d) => [[x - w, y - d], [x + w, y - d], [x + w, y + d], [x - w, y + d], [x - w, y - d]];
-  g.groundPoly(box(hw, hd), { fill: 'url(#hatch-water)' });
+  // (the water as the map's ponds and lakes are: paper inside its edge)
+  g.groundPoly(box(hw, hd), { fill: 'bg' });
   g.groundLine(box(hw, hd));
   g.groundLine(box(hw + 0.025, hd + 0.025));
   // the ramp in, on the near side
@@ -186,7 +187,8 @@ function villagePond(g, x, y, rx, ry) {
     bank.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, k]);
   }
   const pts = bank.map(([u, v]) => [u, v]);
-  g.groundPoly(pts, { fill: 'url(#hatch-water)' });
+  // (the water as the map's ponds and lakes are: paper inside its bank)
+  g.groundPoly(pts, { fill: 'bg' });
   g.groundLine(pts);
   // rushes along the bank at one end
   const end = g.pick([-1, 1]);
