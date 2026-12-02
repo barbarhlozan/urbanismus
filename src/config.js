@@ -623,6 +623,10 @@ export const CONFIG = {
     voices: 'story/voices.txt', // who speaks in which voice (src/audio/voice.js)
     check: 2,             // real seconds between looks at the rules
     typing: 55,           // letters a second as a line is written out (0: all at once)
+    // the story's people out on the map (`at` a spot) walk up together and
+    // off again: grid units a real second, and at most this many seconds
+    // on the way (from further, they come into sight that close)
+    walk: { pace: 0.45, most: 4 },
   },
 
   // Kecy (src/story/kecy.js, written in story/kecy.md): now and then three

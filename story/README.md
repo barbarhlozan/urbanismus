@@ -138,10 +138,13 @@ rather than being in it: their lines, narration and the choices are at the
 bottom of the screen, not on the map. So is a line when no place was given
 with `at` or `@`, or when that building isn't standing.
 
-Out on the map, `at` a spot: everyone who speaks there (up to the next `at`)
-stands round it as a little figure, facing the others, and each line is a
-bubble over its speaker's head; `dots` hang over the spot. When the branch
-is over they're gone. The same speaker looks the same at every spot.
+Out on the map, `at` a spot: the view goes there, and everyone who speaks
+there (up to the next `at`) walks up together from the side of the nearest
+building – coming into sight at most a few seconds' walk away – and stands
+round it, facing the others. The lines are written on one sheet over them,
+its tail to whoever spoke last; `dots` hang over the spot. When the branch
+is over they walk off the way they came. The same speaker looks the same at
+every spot. How fast and how far: `story.walk` in src/config.js.
 
 ```
 ::Srna::

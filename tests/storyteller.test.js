@@ -178,27 +178,43 @@ test('hour and weather', async () => {
   assert.equal(w.weather.held, undefined);
 });
 
-// `spot` and `at` it: the speakers stand on the meadow, facing each other,
-// each line over its speaker; when the talk is over they're gone.
+// `spot` and `at` it: the speakers walk up together and stand on the
+// meadow, each line over its speaker; when the talk is over they walk off
+// and are gone.
 test('a scene out on the meadow', async () => {
   const w = flatWorld(30, 30);
   w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
   const at = [];
-  const dialogue = { say: async (who, text, o) => { at.push(o.at); }, choose: async () => 0, close() {} };
   const actors = new Map();
+  let standing;
+  const dialogue = {
+    say: async (who, text, o) => { at.push(o.at); standing ??= [...actors.values()].map((a) => ({ ...a })); },
+    choose: async () => 0,
+    close() {},
+  };
   const teller = new Storyteller({ world: w, agents: { actors }, dialogue, config: CONFIG });
   teller.script = parseStory(`::A::\nspot louka = meadow\nat louka\nMilada: Srna.\nVáclav: To je po vojácích.\nMilada: Není.\n::`);
   assert.deepEqual(teller.script.errors, []);
-  let standing;
-  dialogue.say = async (who, text, o) => { at.push(o.at); standing ??= [...actors.values()]; };
-  await teller.play('A');
+  let done = false;
+  const told = teller.play('A').then(() => { done = true; });
+  const walked = [];
+  for (let i = 0; i < 200 && !done; i++) {
+    teller.walk(0.1);
+    if (i === 1) walked.push(...[...actors.values()].map((a) => !!a.to));
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  await told;
+  assert.deepEqual(walked, [true, true]); // on their way first
   const [x, y] = w.story.spots.louka;
   assert.ok(x > 6 && x < 14 && Math.abs(y - 8) < 2.5, `${x} ${y}`);
   assert.deepEqual(standing.map((a) => a.id), ['actor:milada', 'actor:vaclav']);
+  assert.ok(standing.every((a) => !a.to && Math.hypot(a.x - x, a.y - y) < 0.5)); // there before the first line
   assert.equal(at[0], at[2]); // Milada both times
   assert.notEqual(at[0], at[1]);
   assert.ok(Math.hypot(standing[0].x - standing[1].x, standing[0].y - standing[1].y) > 0.2); // apart
-  assert.equal(actors.size, 0); // the talk over: gone
+  assert.equal(actors.size, 2); // the talk over: walking off…
+  for (let i = 0; i < 100 && actors.size; i++) teller.walk(0.1);
+  assert.equal(actors.size, 0); // …and gone
 });
 
 test('a spot is no building', () => {
