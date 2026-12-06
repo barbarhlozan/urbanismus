@@ -618,10 +618,12 @@ const actions = {
 
 // Another language (the Menu's language button, or picked on the opening cover):
 // everything on screen was written in the old one, so the town is saved
-// straight away and the game loads again (behind the opening cover).
-function switchLanguage(code) {
+// straight away and the game loads again (behind the opening cover). Picked
+// on the cover, a first-time player comes to the main menu as a player who
+// had it already would, not to the Settings (only the language is asked).
+function switchLanguage(code, { cover = false } = {}) {
   saveLanguage(code);
-  goStraightIn(atMenu ? 'settings' : '1');
+  if (!(cover && atMenu)) goStraightIn(atMenu ? 'settings' : '1');
   if (atMenu && !hasSave) return location.reload(); // (the village for the picture isn't saved)
   stopAutosave();
   try {
@@ -1189,7 +1191,7 @@ async function openIntro() {
   // opens (the guess it's loaded in, from the browser, comes ticked)
   if (card && needsLanguage()) {
     const code = await askLanguage(card);
-    if (code !== language()) return switchLanguage(code);
+    if (code !== language()) return switchLanguage(code, { cover: true });
     saveLanguage(code);
     const url = new URL(location.href);
     if (url.searchParams.has('ask-language')) {

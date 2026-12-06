@@ -124,7 +124,6 @@ export class DevMenus {
     root.querySelector('.hud [data-dev="fire"]').addEventListener('click', (e) => open(e.currentTarget, fireMenu));
     root.querySelector('.hud [data-dev="radio"]').addEventListener('click', (e) => open(e.currentTarget, radioMenu));
     root.querySelector('.hud [data-dev="kecy"]').addEventListener('click', (e) => open(e.currentTarget, kecyMenu));
-  }
     root.querySelector('.hud [data-dev="off"]').addEventListener('click', () => cmd.devmode());
   }
 
@@ -132,6 +131,7 @@ export class DevMenus {
   remove() {
     this.popup.hide();
     for (const b of this.root.querySelectorAll('.hud .dev-menu')) b.remove();
+  }
 
   // A building's card was opened: the fire and radio menus act on it.
   pick(s) {
