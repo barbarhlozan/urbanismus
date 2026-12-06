@@ -197,7 +197,7 @@ town's name shows the hour, and each scene comes at its hour if what it needs is
 not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
 it's ready (rules `at 10:00 when …`, story/README.md). Scenes that need nothing built come
-straight after the one before; while a scene is talked the clock stands (its `hour … hold`),
+straight after the one before; while a scene is talked the clock stands by itself,
 and it goes on when the talk is over. The story's people come out of their houses and
 walk to where each scene is (the dots come once they're there), and home again after; for a
 scene told by the clock they set off early enough to be there at its hour, so the player sees
@@ -230,7 +230,7 @@ and the print of a photo has no download button (`export` is locked); the camera
 works without placing the photographer first.
 
 The story sets the time and the weather: `hour 19` turns the day on to seven in the evening over a
-few seconds (`hour 19 hold` keeps it there), `weather mist hold` brings mist and keeps it; in
+few seconds (`hour 19 hold` keeps it there; while people talk it stands anyway), `weather mist hold` brings mist and keeps it; in
 `unlocks.txt` the same lines say how a town begins. Otherwise the day runs on (30 minutes long,
 from 8:00) and the weather changes by itself. Its tab stays in it across reloads; a visitor can't leave for the main menu
 (`lock main_menu`).

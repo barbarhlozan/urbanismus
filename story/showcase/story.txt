@@ -77,7 +77,7 @@ if house >= 0 trigger Domy
 # the player's to see to; the clock beside its name winds on to the next
 # scene once it's ready, and its people set off from home in time for it.
 # The others come straight after the one before. While they talk the clock
-# stands (each scene's `hour … hold`); it goes on when they're done.
+# stands by itself; it goes on when they're done.
 # Act 1: Nález
 if seen(Domy) trigger Rano at 7:00 when house >= 3
 # (both: Václav's house and the field by it)
@@ -89,7 +89,8 @@ if seen(Pole) trigger Srna at 11:00 when meadow_area >= louka_bylo + 3
 if seen(Srna) trigger Statek at 12:00 when statek >= 1
 if seen(Statek) trigger Hospoda at 15:30 when hospoda >= 1
 if seen(Hospoda) trigger Kostel at 16:00 when church >= 1
-if seen(Kostel) trigger Vecer
+if seen(Kostel) trigger Ovce at 18:00
+if seen(Ovce) trigger Vecer
 # Act 3: Rybník
 # (any footpath, wherever it leads, counted as the meadow is: `cest_bylo`)
 if seen(Vecer) trigger Noc at 23:00 when footpaths >= cest_bylo + 4
@@ -112,7 +113,7 @@ home vaclav = house-wide "Václav" "Dům Václava"
 # (the large one) and grain
 ::Rano::
 at jirina
-hour 7 hold
+hour 7
 dots
 Milada: No tak to bychom měli, bereš ty prášky?
   en: Right, that should do it. Are you taking your pills?
@@ -148,7 +149,7 @@ unlock grain
 # opens: meadow
 ::Pole::
 at vaclav
-hour 10 hold
+hour 10
 weather fair
 dots
 Václav: Já se na něj můžu vysrat
@@ -241,7 +242,7 @@ allow only statek 1
 pick statek = newest statek
 decay statek 3
 at statek
-hour 12 hold
+hour 12
 dots
 bark statek
 weather rain
@@ -280,7 +281,7 @@ allow only hospoda 1
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
-hour 15:30 hold
+hour 15:30
 dots
 
 Hynek: Ahoj, chceš pivo?
@@ -316,11 +317,11 @@ Milada: Díky
 allow church 1
 ::
 
-# 6. V kostele – starts: the church built – goes straight on
+# 6. V kostele – starts: the church built
 ::Kostel::
 pick kostel = newest church
 at kostel
-hour 16 hold
+hour 16
 weather cloudy hold
 dots
 Farář: Milado, zdravím
@@ -351,10 +352,39 @@ Farář: Můžeme se jen modlit, že bude líp
   en: We can only pray for better days
 ::
 
-# 7. Večer v hospodě – straight after the church – opens: footpaths
+# 7. Ovce u Václava – at 18:00, after the church; opens nothing (it says
+# where Bohouš is in the evenings, and that they'll go)
+::Ovce::
+at vaclav
+hour 18
+dots
+Václav: Tady sou, ty dvě
+  en: Here they are, these two
+Milada: Podrž ji... Tak
+  en: Hold her... There
+Milada: Do tejdne to bude dobrý
+  en: It'll be fine in a week
+Václav: Bylas u faráře?
+  en: Were you at the priest's?
+Milada: Byla. Prej je to jeho věc
+  en: I was. He says it's his business
+Václav: No vidíš
+  en: Well, there you go
+Milada: Kde ho večer najdu?
+  en: Where will I find him tonight?
+Václav: Kde asi. V hospodě, sedí tam každej večer
+  en: Where do you think. At the pub, he's there every night
+Milada: Tak se tam stavim
+  en: Then I'll drop by
+Václav: ...
+Václav: Tak du s tebou
+  en: Then I'm coming with you
+::
+
+# 8. Večer v hospodě – straight after the sheep – opens: footpaths
 ::Vecer::
 at hospoda
-hour 21 hold
+hour 21
 weather fair hold
 dots
 silence
@@ -438,11 +468,11 @@ unlock footpath
 
 # ---------- Act 3: Rybník ----------
 
-# 8. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
+# 9. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
 # goes straight on (nobody's there: Bohouš goes down to the pond with a
 # torch and it goes out there; then only the herd, and Jiřina's dog far off)
 ::Noc::
-hour 23 hold
+hour 23
 weather fair hold
 silence
 spot breh = water near hospoda
@@ -456,13 +486,13 @@ bark jirina
 wait 4
 ::
 
-# 9. U rybníka, ráno – straight after the night; from Václav's down to the
+# 10. U rybníka, ráno – straight after the night; from Václav's down to the
 # pond – opens: the cross
 # (the rain is heard, then all is quiet till the end: only the bells at the
 # funeral)
 ::Rybnik::
 at milada
-hour 7 hold
+hour 7
 weather rain hold
 sound
 dots
@@ -503,10 +533,10 @@ Václav: ...
 allow wayside-cross 1
 ::
 
-# 10. Umývání na statku – straight after the pond
+# 11. Umývání na statku – straight after the pond
 ::Umyvani::
 at statek
-hour 9 hold
+hour 9
 weather cloudy hold
 dots
 Jiřina: Tady máš lavor, dala jsem tam i hadr, co jsem tu našla
@@ -537,12 +567,12 @@ Jiřina: Asi bych ti radši zavolala Václava
   en: I think I'd better call Václav for you
 ::
 
-# 11. Pohřeb u křížku (venku) – starts: the cross put up (where the player
+# 12. Pohřeb u křížku (venku) – starts: the cross put up (where the player
 # likes: by the pond, the farm, the road)
 ::Pohreb::
 spot krizek = by wayside-cross
 at krizek
-hour 12 hold
+hour 12
 weather fair hold
 dots
 bells
@@ -558,11 +588,11 @@ Farář: Budiž mu země lehká
   en: May the earth lie light upon him
 ::
 
-# 12. Zase u Jiřiny – straight after the funeral – opens: the camera; the
+# 13. Zase u Jiřiny – straight after the funeral – opens: the camera; the
 # photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
 at jirina
-hour 14 hold
+hour 14
 weather fair hold
 sound
 dots

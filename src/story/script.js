@@ -40,7 +40,9 @@
 //   unlock name / lock name    what may be built (see unlocks.js)
 //   allow name N        …and at most N of it standing
 //   scheme name         the colour scheme (as in unlocks.txt)
-//   hour 19 / hour 19:30 hold   the day turned on to that hour (and held there)
+//   hour 19 / hour 19:30 hold   the day turned on to that hour (and held there
+//                       after the talk too: while they talk it stands anyway)
+//   time runs           the day goes on while they talk here (it stands by itself)
 //   weather mist / weather mist hold   the weather now (and kept so)
 //   pick name = <which> a building, by its house number, remembered as
 //                       `name`: a number, or [oldest | newest | random]
@@ -427,6 +429,8 @@ export function parseStory(text) {
     } else if ((m = SET.exec(t))) {
       const expr = cond(m[2], line);
       if (expr) branch.steps.push({ kind: 'set', name: normalName(m[1]), expr, line });
+    } else if (/^time\s+runs\s*$/i.test(t)) {
+      branch.steps.push({ kind: 'timeRuns', line });
     } else if ((m = parseHour(t))) {
       branch.steps.push({ kind: 'hour', ...m, line });
     } else if ((m = parseWeather(t))) {

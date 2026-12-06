@@ -115,7 +115,8 @@ The wind blows over the meadow.
 | `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |
 | `allow only statek 1` | `only`: that one size alone – `statek`, `house` or `hospoda` by itself is the small and the large together (the large alone: `statek-large`, `house-wide`, `hospoda-wide`). A count in a condition (`statek >= 1`) is that one size only, so open only what the story counts |
 | `scheme name` | switch the colour scheme (`scheme Black pen`) |
-| `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` |
+| `hour 19` / `hour 19:30 hold` | the day turned on to that hour over a few seconds (the light, the shadows and the lamps through the hours between) and on from there; `hold`: it stays at that hour till the next `hour` (while a scene is talked the day stands anyway: `hour` alone goes on when the talk ends, `hold` stays) |
+| `time runs` | the day goes on while this scene is talked (by default it stands till the talk ends) |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
 | `home milada = house "Milada" "Dům Milady"` | the next house built is Milada's, remembered as `milada` (as `pick`); homes are taken in the order named. Written in the register beside the town's name ("č. p. 3 – Milada"; "? – Milada" while it waits, "? – ?" before the story names it), and while it waits the Build menu's tile reads the second name. Erased, it waits again |

@@ -889,8 +889,11 @@ export class Storyteller {
     // (kept with the town till it's over: a reload meanwhile tells it again, load)
     if (key !== 'run') this.state.telling = { branch: key, before: this.state.seen.length };
     this.mark('begins', key);
-    // told by the clock: it stands while they talk, and goes on after
-    const timed = this.script.rules.some((r) => r.at != null) && this.hours?.() != null;
+    // the day stands while they talk (unless the branch says `time runs`),
+    // and goes on after – unless an `hour … hold` keeps it there
+    const timed = this.hours?.() != null;
+    this.timeRuns = false;
+    this.keepHeld = false;
     if (timed) this.onStop?.(this.hours());
     this.scene = null; // (where the lines are said: `at`)
     this.crowd = false;
@@ -908,7 +911,7 @@ export class Storyteller {
       this.dialogue.close();
       this.unstage(); // (they go as the bubbles do)
       this.ahead = null;
-      if (timed && !this.state.stopped) this.onGo?.();
+      if (timed && !this.state.stopped && !this.keepHeld) this.onGo?.();
     }
   }
 
@@ -1069,7 +1072,14 @@ export class Storyteller {
           this.world.events.emit('story:changed');
           break;
         case 'hour':
-          this.onHour?.(step.hour, step.hold); // (main.js: the day turned on to it)
+          // (main.js: the day turned on to it; held there while they talk)
+          if (step.hold) this.keepHeld = true;
+          this.onHour?.(step.hour, step.hold || !this.timeRuns);
+          break;
+        case 'timeRuns':
+          this.timeRuns = true;
+          this.keepHeld = false;
+          this.onGo?.();
           break;
         case 'weather':
           this.onWeather?.(step.weather, step.hold);
