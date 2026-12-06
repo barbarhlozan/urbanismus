@@ -13,6 +13,11 @@
 //
 // Rules, one per line, outside branches:
 //   if <condition> trigger <Branch>
+//   if <condition> trigger <Branch> at 10:00 when <condition>
+//                       its turn comes with the first condition, it starts
+//                       when the clock gets to that hour – if what `when`
+//                       asks for is there; if not, the clock stops at the
+//                       hour till it is (either part may be left out)
 //   narrator Name       whose lines are the caption, not a bubble (any number)
 // Branches:
 //   ::Name::            starts one (a line of just '::' ends it)
@@ -223,7 +228,7 @@ export function namesIn(e, out = []) {
 // ---------- the file ----------
 
 const BRANCH_HEAD = /^::\s*([^:]+?)\s*::$/;
-const RULE = /^if\s+(.+?)\s+(?:trigger|->|then)\s+([^\s]+)\s*$/i;
+const RULE = /^if\s+(.+?)\s+(?:trigger|->|then)\s+([^\s]+)(?:\s+at\s+(\d{1,2})(?::(\d{2}))?)?(?:\s+when\s+(.+?))?\s*$/i;
 const JUMP_IF = /^if\s+(.+?)\s*->\s*([^\s]+)\s*$/i;
 const JUMP = /^->\s*([^\s]+)\s*$/;
 const CHOICE = /^[>*]\s*(.+?)\s*->\s*([^\s]+)\s*$/;
@@ -330,7 +335,11 @@ export function parseStory(text) {
       const rule = RULE.exec(t);
       if (!rule) return fail(line, `outside a branch only rules go ("if … trigger Branch"), not "${t}"`);
       const expr = cond(rule[1], line);
-      if (expr) rules.push({ expr, branch: normalName(rule[2]), target: rule[2], line, src: rule[1] });
+      const at = rule[3] != null ? Number(rule[3]) + Number(rule[4] ?? 0) / 60 : null;
+      if (at != null && (at >= 24 || Number(rule[4] ?? 0) >= 60)) return fail(line, `"at ${rule[3]}:${rule[4] ?? '00'}" is no hour of the day`);
+      const when = rule[5] != null ? cond(rule[5], line) : null;
+      if (rule[5] != null && !when) return;
+      if (expr) rules.push({ expr, branch: normalName(rule[2]), target: rule[2], line, src: rule[1], ...(at != null && { at }), ...(when && { when }) });
       return;
     }
 
@@ -448,7 +457,7 @@ export function parseStory(text) {
     seenIn(e.a, line);
     seenIn(e.b, line);
   };
-  for (const r of rules) seenIn(r.expr, r.line);
+  for (const r of rules) { seenIn(r.expr, r.line); seenIn(r.when, r.line); }
   for (const b of all) for (const st of b.steps) seenIn(st.expr, st.line);
   for (const b of all) {
     for (const s of b.steps) {

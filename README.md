@@ -186,7 +186,12 @@ narrow road winding in to it from the map's edge, woods to the north and wild me
 in that order. A ledger beside the town's name opens the register, who lives where written as a
 chronicler would ("Č. p. 1, u rybníka – Jiřina.", then who still waits for a house; a house
 number clicked takes the view there); a dot beats on it when a home is built till it's read.
-The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`. Nobody
+The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`.
+The showcase is told by the clock: its day is eight minutes long, a little clock beside the
+town's name shows the hour, and each scene comes at its hour if what it needs is built; if
+not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
+village is the player's to see to, and the clock, clicked, winds on to the next scene once
+it's ready (rules `at 10:00 when …`, story/README.md). Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
 off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats

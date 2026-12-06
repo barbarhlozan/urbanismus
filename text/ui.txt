@@ -26,6 +26,17 @@ town.name
   cs: Jméno obce
   en: Name of the town
 
+# the clock beside the town's name, in a story told by the clock
+# (ui/storyClock.js): its title while it waits for a building, and when it
+# can be turned on to the next scene
+clock.stopped
+  cs: {time} – hodiny stojí, dokud se nepostaví, na co se čeká
+  en: {time} – the clock stands still till what's waited for is built
+
+clock.wind
+  cs: Přetočit na {time}
+  en: Wind on to {time}
+
 # the register beside the town's name: who lives where (ui/register.js),
 # written as a chronicler would: "Č. p. 1, u rybníka – Jiřina."
 register

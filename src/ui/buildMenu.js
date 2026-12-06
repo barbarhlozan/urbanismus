@@ -57,6 +57,10 @@ import { corner, drawer, fadeIn, cascade } from './motion.js';
 import { t } from '../core/text.js';
 import { UNLOCKS } from '../story/unlocks.js';
 import { waitingHome } from '../story/storyteller.js';
+import { normalName } from '../story/script.js';
+
+// a story's name for something built that isn't its tool's (want)
+const WANT_ALIAS = { footpath_water: 'path', footpath: 'path', footpaths: 'path' };
 import { sketchLine, seedOf } from '../render/sketch.js';
 
 // The menu's tabs. Few buildings are offered for now, so the groups
@@ -278,6 +282,7 @@ export class BuildMenu {
     if (open.length && !open.some((g) => g.id === this.group)) this.openGroup(open[0].id, false);
     this.giveKeys(open);
     this.refreshMarks({ unlocked: true });
+    this.want();
   }
 
   // The dots on what's new and the tallies of what's left (above); again
@@ -311,6 +316,26 @@ export class BuildMenu {
     }
     this.el.classList.toggle('has-new', fresh.size > 0);
     this.toggleEl.classList.toggle('is-new', fresh.size > 0 && this.folded);
+  }
+
+  // The tiles of what the story waits to see built before its next scene
+  // can start (storyteller.js `wanted`: names from a rule's `when` –
+  // `meadow_area` is the meadow, `statek` the farm, `footpath_water` the
+  // footpath) beat, and their tab and the Build button with them, while the
+  // clock stands still for them.
+  want(names = this.wantedNames ?? []) {
+    this.wantedNames = names;
+    const bases = new Set(names.map((n) => WANT_ALIAS[n] ?? n.replace(/_(area|water|fields?)$/, '')));
+    const wanted = (tool) => !!tool && [tool.id, ...(tool.def ? [tool.def.id, ...(tool.def.tags ?? [])] : [])].some((n) => bases.has(normalName(n)));
+    let any = false;
+    for (const b of this.el.querySelectorAll('.bm-tool')) {
+      const on = !b.classList.contains('locked') && wanted(this.tools.registry.get(b.dataset.tool));
+      b.classList.toggle('wanted', on);
+      any ||= on;
+    }
+    for (const tab of this.el.querySelectorAll('.bm-tab')) tab.classList.toggle('wanted', !!this.el.querySelector(`.bm-tool.wanted[data-group="${tab.dataset.tab}"]`));
+    this.toggleEl.classList.toggle('wanted', any);
+    this.el.classList.toggle('has-wanted', any);
   }
 
   // A tool's name, or the home the story waits for it to build ("Dům

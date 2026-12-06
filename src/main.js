@@ -19,7 +19,7 @@ import { World } from './core/world.js';
 import { generateWorld } from './terrain/generate.js';
 import { Camera } from './render/camera.js';
 import { Renderer } from './render/renderer.js';
-import { sunAt, DAY, hourAt, holdDay, goOnDay, stepAt } from './render/shadows.js';
+import { sunAt, DAY, hourAt, holdDay, goOnDay, stepAt, dayLength } from './render/shadows.js';
 import { OverlayKit } from './render/overlay.js';
 import { AgentSystem } from './sim/agents.js';
 import { FireSystem } from './sim/fire.js';
@@ -60,6 +60,7 @@ import { NewMapMenu } from './ui/newMapMenu.js';
 import { MainMenu } from './ui/mainMenu.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
 import { Register } from './ui/register.js';
+import { StoryClock } from './ui/storyClock.js';
 import { askLanguage } from './ui/languages.js';
 import { loadIcons } from './ui/uiIcons.js';
 import { AssetsPage } from './ui/assetsPage.js';
@@ -446,7 +447,7 @@ const story = new Storyteller({ world, agents, fires, trains, dialogue, chronicl
 // (world.story.day: DAY's shift and the hour held).
 const DAY_GLIDE = 4; // real seconds a day is turned on in
 let dayGlide = null;
-const keepDay = () => { world.story.day = { shift: DAY.shift ?? 0, held: DAY.held ?? null }; };
+const keepDay = () => { world.story.day = { shift: DAY.shift ?? 0, held: DAY.held ?? null, length: DAY.day }; };
 const holdAt = (hour) => holdDay(hour); // (the loop then draws its step: sunOrHeld)
 story.onHour = (hour, hold, { now = false } = {}) => {
   goOnDay(world.time); // (from an hour held before, too)
@@ -469,6 +470,12 @@ function glideDay(dt) {
   dayGlide = null;
   keepDay();
 }
+// the story told by the clock (rules `at 10:00`): the hour now, the clock
+// stopped at a scene's hour while it waits for a building, and going on
+story.hours = () => DAY.held ?? hourAt(world.time);
+story.onStop = (hour) => { dayGlide = null; holdAt(hour); keepDay(); };
+story.onGo = () => { goOnDay(world.time); keepDay(); };
+story.onDayLength = (seconds) => { dayLength(seconds, world.time); keepDay(); };
 story.onWeather = (kind, hold) => weather.set(kind, hold);
 // the voices the story's and the kecy's people speak in (story/voices.txt):
 // heard as each line comes up, stopped when it's gone on from
@@ -489,6 +496,7 @@ story.onSound = (what, on) => ambience.storySound(what, on);
 if (showcase.on) ambience.songs = false;
 story.onRadio = (what, house) => (what === 'off' ? ambience.quiet() : what === 'announce' ? ambience.announce() : ambience.playRadio(house ?? undefined));
 if (world.story.day) {
+  DAY.day = world.story.day.length ?? DAY.day; // (the shift was worked out with it)
   DAY.shift = world.story.day.shift;
   if (world.story.day.held != null) holdAt(world.story.day.held);
 }
@@ -720,11 +728,14 @@ async function importCity(from = null) {
 // (the showcase's first tile dotted from the start: story/showcase.js)
 const hud = new Hud(uiRoot, { world, tools, chronicle, actions, newAtStart: showcase.on, showcase: showcase.on });
 // what stands changes how many more the story allows (the tallies)
+// the story's clock beside the town's name (rules told at an hour)
+new StoryClock(uiRoot, { story, hours: () => DAY.held ?? hourAt(world.time) });
 // who lives where, under the town's name: clicked, the view goes to the house
 new Register(uiRoot, { world, story, onPick: (s) => {
   const [x, y] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
   camera.flyTo([x, y, world.terrain.heightAt(ax, ay)], { zoom: Math.max(camera.zoom, CONFIG.camera.talk.zoom) });
 } });
+world.events.on('story:waiting', () => hud.buildMenu.want(story.wanted));
 for (const e of ['structure:added', 'structure:removed', 'structure:changed', 'story:homes']) world.events.on(e, () => hud.buildMenu.refreshMarks());
 // the last one the story allows built: the tool in hand is put down
 world.events.on('structure:added', () => {

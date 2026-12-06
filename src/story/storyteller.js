@@ -46,6 +46,13 @@ export function waitingHome(story, def) {
   return story?.homes?.find((h) => h.no == null && names.includes(h.what)) ?? null;
 }
 
+// Did the clock, going from hour `from` to `to` (0–24, round the day),
+// come to `at`? (A jump back, or of half a day or more, is no going on.)
+export function passed(from, to, at) {
+  const gone = (((to - from) % 24) + 24) % 24, ahead = (((at - from) % 24) + 24) % 24;
+  return gone < 12 && ahead <= gone;
+}
+
 export class Storyteller {
   constructor({ world, agents, fires, trains, dialogue, chronicle, config }) {
     this.world = world;
@@ -87,6 +94,8 @@ export class Storyteller {
       if (weather && this.kinds.includes(weather.weather)) this.onWeather?.(weather.weather, weather.hold);
     }
     this.state.started ??= Date.now();
+    // (how long its day is: every load, it isn't kept)
+    if (UNLOCKS.start?.day) this.onDayLength?.(UNLOCKS.start.day);
     // a branch cut off by a reload (the game loaded again mid-talk): as if
     // never told, so it's told again from its start, with all it opens
     if (this.state.telling) {
@@ -122,6 +131,7 @@ export class Storyteller {
     }
     const conditions = [
       ...this.script.rules.map((r) => [r.expr, r.line]),
+      ...this.script.rules.filter((r) => r.when).map((r) => [r.when, r.line]),
       ...[...this.script.branches.values()].flatMap((b) => b.steps.filter((s) => s.expr).map((s) => [s.expr, s.line])),
     ];
     for (const [expr, line] of conditions) {
@@ -149,6 +159,9 @@ export class Storyteller {
   reset() {
     Object.assign(this.state, { seen: [], vars: {}, places: {}, spots: {}, homes: [], unlocks: [], times: [], started: Date.now() });
     delete this.state.telling;
+    delete this.state.due;
+    if (this.state.stopped) this.onGo?.();
+    delete this.state.stopped;
     delete this.state.offered;
     delete this.state.ended;
     delete this.state.endPhoto;
@@ -551,9 +564,51 @@ export class Storyteller {
     const seen = (k) => this.seen(k);
     const exists = (ref) => !!this.standing(ref);
     const rule = this.script.rules.find((r) => !this.seen(r.branch) && evaluate(r.expr, lookup, seen, exists));
-    if (!rule) return;
+    const ready = !rule?.when || evaluate(rule.when, lookup, seen, exists);
+    const hour = this.hours?.();
+    // (its hour come: the turn of the clock since the last look passed it)
+    const came = rule?.at == null || hour == null || this.state.due === rule.branch || passed(this.lastHour ?? hour, hour, rule.at);
+    this.lastHour = hour;
+    this.next = rule ? { branch: rule.branch, at: hour == null ? null : rule.at ?? null, ready } : null;
+    if (!rule || !came) return void this.waitFor(null);
+    if (!ready) {
+      // its hour, and what it needs isn't there: the clock stops at the
+      // hour till it is, and the Build menu shows what's wanted
+      if (rule.at != null && hour != null) {
+        this.state.due = rule.branch;
+        if (!this.state.stopped) {
+          this.state.stopped = true;
+          this.onStop?.(rule.at);
+        }
+      }
+      return void this.waitFor(rule.when);
+    }
+    this.waitFor(null);
+    delete this.state.due;
+    if (this.state.stopped) {
+      delete this.state.stopped;
+      this.onGo?.();
+    }
     this.begins?.(); // (main.js: a tool in hand is put down)
     this.play(rule.branch);
+  }
+
+  // What the story waits to see built (the names in a rule's `when`, as
+  // `wanted`, for the Build menu), or nothing; said when it changes.
+  waitFor(expr) {
+    const names = expr ? [...new Set(namesIn(expr).map((v) => v.var))] : [];
+    if (names.join() === (this.wanted ?? []).join()) return;
+    this.wanted = names;
+    this.world.events.emit('story:waiting');
+  }
+
+  // The clock turned on to the next scene's hour, when what it needs is
+  // there (the clock beside the town's name, clicked): true if it was.
+  windOn() {
+    const n = this.next;
+    if (!n?.ready || n.at == null || this.telling || this.state.due === n.branch) return false;
+    this.onHour?.(n.at, false);
+    return true;
   }
 
   // Tell a branch (and those it leads on to), then close the window.

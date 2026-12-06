@@ -341,3 +341,36 @@ test('a home named after its house was built takes it', async () => {
   await teller.play('A');
   assert.deepEqual(teller.homes().map((h) => h.no), [a.no, null]);
 });
+
+// Rules told by the clock: `at` an hour, `when` what's built; the clock
+// stops at the hour while it isn't, and goes on as the scene starts.
+test('a rule at an hour waits for it, and stops the clock for what it needs', async () => {
+  const { passed } = await import('../src/story/storyteller.js');
+  assert.equal(passed(6.5, 7.1, 7), true);
+  assert.equal(passed(6.5, 6.9, 7), false);
+  assert.equal(passed(23.5, 0.5, 0.2), true); // (round midnight)
+  assert.equal(passed(10, 9, 9.5), false);    // (a jump back is no going on)
+  const s = parseStory('if true trigger A at 7:00 when house >= 1\n::A::\nX: hi\n::');
+  assert.deepEqual(s.errors, []);
+  assert.equal(s.rules[0].at, 7);
+  assert.equal(parseStory('if true trigger A at 25:00\n::A::\n::').errors.length, 1);
+
+  const w = flatWorld(30, 30);
+  const teller = new Storyteller({ world: w, dialogue: { say: async () => {}, choose: async () => 0, close() {} }, config: CONFIG });
+  teller.script = s;
+  let hour = 6.5, stopped = null;
+  teller.hours = () => hour;
+  teller.onStop = (h) => { stopped = h; };
+  teller.onGo = () => { stopped = null; };
+  const look = async () => { teller.update(CONFIG.story.check); await new Promise((r) => setTimeout(r, 0)); };
+  await look();
+  assert.equal(teller.seen('a'), false);
+  hour = 7.05;
+  await look();
+  assert.equal(stopped, 7);
+  assert.deepEqual(teller.wanted, ['house']);
+  w.placeStructure('house', w.grid.index(3, 6));
+  await look();
+  assert.equal(stopped, null);
+  assert.equal(teller.seen('a'), true);
+});

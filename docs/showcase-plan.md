@@ -14,11 +14,10 @@ The first version is done (the Build menu's dots and tallies, the end sheet,
    home is built, opening a chronicler's entry ("Č. p. 1, u rybníka –
    Jiřina."); the tile reads "Dům Milady": the story's `home`. Done (first
    version). Jiřina's first, Milada, the newcomer, last.
-4. **Tempo by the clock** – the day runs; each scene has its hour. The hour
-   comes with its building standing: the scene starts. Without it: the
-   clock stops, the slip and the empty line pulse till it's built. Between
-   scenes the player builds freely (gardens, fences, trees, wells, paths);
-   the clock can be wound on to the next scene once it's ready.
+4. **Tempo by the clock** – done (first version): rules `at 10:00 when …`,
+   an eight-minute day, the clock beside the name (stopped while waiting,
+   clicked to wind on), the wanted tiles beating. To try: the gaps between
+   scenes (the night between Večer and Rybník is long unless wound on).
 5. **A choice** – after Bohouš's threat, a fence round the meadow (for
    Jiřina) or a hunting stand by the woods (for Václav), only one of them;
    act 3 told differently after each, the same funeral, another chronicle line.

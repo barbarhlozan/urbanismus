@@ -40,6 +40,9 @@
 //
 // A town just begun starts at the file's `hour 7` and in its `weather
 // cloudy` (`hold`: kept so), as the story's own steps (storyteller.js).
+// `day 8 minutes`: how long its day is, in real minutes (the game's own:
+// config.js DAY, half an hour) – so a story told by the clock gets through
+// its day in the time it's played.
 //
 // And one more line, in the file or the story: `scheme Night` – the colour
 // scheme (by name, by number from 1, `custom`, or three colours: bg, main,
@@ -124,7 +127,8 @@ export function ruleName(text) {
 
 // A line of the file or a story command: { unlock, name, line }; the last
 // `scheme` line, { value, line }; and how a town starts: `hour 7`,
-// `weather cloudy hold` ({ hour, weather }, as story steps take them).
+// `weather cloudy hold` ({ hour, weather }, as story steps take them),
+// `day 8 minutes` ({ day: seconds }).
 export function parseUnlocks(text) {
   const rules = [], errors = [], start = {};
   let scheme = null;
@@ -133,6 +137,8 @@ export function parseUnlocks(text) {
     if (!t || t.startsWith('#') || t.startsWith('//')) return;
     const hour = parseHour(t), weather = parseWeather(t);
     if (hour) return void (start.hour = { ...hour, line: k + 1 });
+    const day = /^day\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min)\s*$/i.exec(t);
+    if (day) return void (start.day = Number(day[1].replace(',', '.')) * 60);
     if (weather) return void (start.weather = { ...weather, line: k + 1 });
     const sm = /^(?:scheme|colou?rs?)\s+(.+)$/i.exec(t);
     if (sm) {
@@ -143,7 +149,7 @@ export function parseUnlocks(text) {
     const am = /^allow\s+(.+?)\s+(\d+)$/i.exec(t);
     if (am) return rules.push({ unlock: true, name: ruleName(am[1]), given: am[1].trim(), cap: Number(am[2]), line: k + 1 });
     const m = /^(unlock|lock)\s+(.+)$/i.exec(t);
-    if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name", "allow name 2", "scheme name", "hour 7" or "weather cloudy hold"` });
+    if (!m) return errors.push({ line: k + 1, msg: `"${t}" – lines here are "lock name", "unlock name", "allow name 2", "scheme name", "hour 7" "weather cloudy hold" or "day 8 minutes"` });
     rules.push({ unlock: m[1].toLowerCase() === 'unlock', name: ruleName(m[2]), given: m[2].trim(), line: k + 1 });
   });
   return { rules, errors, scheme, start };

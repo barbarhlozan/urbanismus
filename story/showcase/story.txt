@@ -69,25 +69,31 @@
 # Nebo si dej pozor, kudy chodíš.“ / „Mrtvej je lehčí než živej.“ /
 # „Utonul.“ / „Letos přijdou srny až k plotu.“
 
-# who the first houses are for: written in the register under the town's
+# who the first houses are for: written in the register beside the town's
 # name as they're built (and the Build menu's tile reads Dům Jiřiny…)
 if house >= 0 trigger Domy
+#
+# Told by the clock: each scene's turn comes when the one before it is over,
+# and it starts at its hour (`at`) – if what it needs is built (`when`). If
+# not, the clock stops at that hour and the Build menu beats on what's
+# wanted, till it is. Meanwhile the village is the player's to see to; the
+# clock beside its name winds on to the next scene once it's ready.
 # Act 1: Nález
-if house >= 3 trigger Rano
-if seen(Rano) and grain_area >= 3 trigger Pole
+if seen(Domy) trigger Rano at 7:00 when house >= 3
+if seen(Rano) trigger Pole at 10:00 when grain_area >= 3
 # (meadow the player sowed: the map has a wild one already – counted from
 # when the meadow opens, `louka_bylo`)
-if seen(Pole) and meadow_area >= louka_bylo + 3 trigger Srna
+if seen(Pole) trigger Srna at 12:00 when meadow_area >= louka_bylo + 3
 # Act 2: Mlčení
-if seen(Srna) and statek >= 1 trigger Statek
-if seen(Statek) and hospoda >= 1 trigger Hospoda
-if seen(Hospoda) and church >= 1 trigger Kostel
-if seen(Kostel) and meadow_area >= louka_bylo + 6 trigger Zofka
+if seen(Srna) trigger Statek at 14:00 when statek >= 1
+if seen(Statek) trigger Hospoda at 15:30 when hospoda >= 1
+if seen(Hospoda) trigger Kostel at 17:00 when church >= 1
+if seen(Kostel) trigger Zofka at 18:30 when meadow_area >= louka_bylo + 6
 if seen(Zofka) trigger Vecer
-# Act 3: Rybník
-if seen(Vecer) and footpath_water >= 1 trigger Rybnik
+# Act 3: Rybník (the next morning)
+if seen(Vecer) trigger Rybnik at 6:00 when footpath_water >= 1
 if seen(Rybnik) trigger Umyvani
-if seen(Umyvani) and wayside_cross >= 1 trigger Pohreb
+if seen(Umyvani) trigger Pohreb at 15:00 when wayside_cross >= 1
 if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
@@ -103,7 +109,7 @@ home milada = house "Milada" "Dům Milady"
 # 1. Ráno u Jiřiny – starts: three cottages – opens: grain
 ::Rano::
 at jirina
-hour 7 hold
+hour 7
 dots
 Milada: [pozdraví Jiřinu, jde jí změřit tlak]
 Jiřina: [stěžuje si na Žofku, psa, co se jí plete pod nohy]
@@ -116,7 +122,7 @@ unlock grain
 # 2. U Václava – starts: a field sown – opens: meadow
 ::Pole::
 at vaclav
-hour 10 hold
+hour 10
 weather fair
 dots
 Milada: [zdraví Václava přes plot]
@@ -155,7 +161,7 @@ pick statek = newest statek
 # (his, so it stands derelict as soon as it's built: decay)
 decay statek 3
 at statek
-hour 14 hold
+hour 14
 dots
 Milada: [přišla s Václavem, rozhlíží se: rozbitej plot, hladovej pes na řetězu]
 bark statek
@@ -172,7 +178,7 @@ allow only hospoda 1
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
-hour 15:30 hold
+hour 15:30
 dots
 Hynek: [vítá Miladu, nabízí pivo]
 Milada: [ptá se na Bohouše a na drát]
@@ -187,7 +193,7 @@ allow church 1
 ::Kostel::
 pick kostel = newest church
 at kostel
-hour 17 hold
+hour 17
 weather cloudy hold
 dots
 Farář: [vítá Miladu, na mši ji nevídá]
@@ -202,7 +208,7 @@ Farář: [a sám tomu, co říká, nevěří]
 ::Zofka::
 spot louka2 = meadow near jirina
 at louka2
-hour 18:30 hold
+hour 18:30
 dots
 Jiřina: [křičí na Miladu: Žofka je v oku]
 Milada: [vyprostí ji, ošetří a sešije nohu]
@@ -213,7 +219,7 @@ Jiřina: Louku znám líp než on.
 # 8. Večer v hospodě – straight after Žofka – opens: footpaths
 ::Vecer::
 at hospoda
-hour 21 hold
+hour 21
 weather fair hold
 dots
 silence
@@ -234,7 +240,7 @@ unlock footpath
 ::Rybnik::
 spot breh = water near footpath
 at breh
-hour 6 hold
+hour 6
 weather mist hold
 silence
 dots
@@ -250,7 +256,7 @@ allow wayside-cross 1
 # 10. Umývání na statku – straight after the pond
 ::Umyvani::
 at statek
-hour 12 hold
+hour 12
 weather cloudy hold
 dots
 Jiřina: [přišla pomoct, podává vodu]
@@ -267,7 +273,7 @@ Milada: Utonul.
 ::Pohreb::
 spot krizek = by wayside-cross
 at krizek
-hour 15 hold
+hour 15
 dots
 bells
 Farář: [u křížku: nešťastná náhoda]
@@ -280,7 +286,7 @@ chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost
 # photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
 at jirina
-hour 7 hold
+hour 7
 weather fair hold
 sound
 dots

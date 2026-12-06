@@ -42,6 +42,25 @@ count as `_`, and an `_amount` or `_count` on the end is ignored. So
 Put spaces around a minus: `residents - 5`. Written as `residents-5`, it reads as
 one name.
 
+### Told by the clock
+
+```
+if seen(Rano) trigger Pole at 10:00 when grain_area >= 3
+```
+
+The `if` says when it's the scene's turn; `at` the hour it starts; `when`
+what has to be built by then. Its turn come, the day runs on, and at ten the
+scene starts – if a field is sown. If not, the clock stops at ten and the
+Build menu beats on what's wanted (the tiles of the names in `when`:
+`grain_area` the grain, `statek` the farm, `footpath_water` the footpath)
+till it's there; then the clock goes on and the scene starts. Before the
+hour, with what it needs built, the clock beside the town's name can be
+clicked to wind on to it. Either part may be left out. A scene's own `hour`
+lines then leave out `hold`, or the clock would never get on.
+
+How long the day is: `day 8 minutes` in `unlocks.txt` (the game's own day
+is half an hour).
+
 ### What you can count
 
 | Name | What |

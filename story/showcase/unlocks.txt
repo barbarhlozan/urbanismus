@@ -16,6 +16,8 @@ unlock restart
 # a village before cars
 lock vehicles
 
-# early morning, fair; the first talk turns it to seven
-hour 7:30 hold
+# early morning, fair; the day runs on (eight minutes long), and each scene
+# comes at its hour (story.txt)
+hour 6
+day 8 minutes
 weather fair hold

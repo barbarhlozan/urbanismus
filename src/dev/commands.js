@@ -298,9 +298,10 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     lock: (name) => unlocks.apply(false, name, null, 'cmd'),
     // what's unlocked as the story has it, the unlock()s and lock()s gone
     relock: () => unlocks.asStory(),
-    story: {
     // ?dev in the address and the tools with it, on or off (main.js setDev)
     devmode: () => (devmode() ? 'dev mode on' : 'dev mode off'),
+    storyteller: story, // (for poking at from the console: its next scene, the clock stopped…)
+    story: {
       play: (branch) => story.play(branch), // tell a branch now
       reset: () => story.reset(),           // forget what was told, start over
       run: (lines) => story.run(lines),      // lines as in a branch, told now: story.run('hour 19 hold')
