@@ -120,6 +120,8 @@ The wind blows over the meadow.
 | `home milada = house "Milada" "Dům Milady"` | the next house built is Milada's, remembered as `milada` (as `pick`); homes are taken in the order named. Written in the register beside the town's name ("č. p. 3 – Milada"; "? – Milada" while it waits, "? – ?" before the story names it), and while it waits the Build menu's tile reads the second name. Erased, it waits again |
 | `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well); `water near footpath`: the bank where a footpath comes down to a pond or a lake. `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
+| `go who to place` | one of the story's people (a `home` name) walks from where they are – out of their door – to a building or a spot; `… with light`: a lamp in hand, a round of light about them at night. The story waits till they're there |
+| `light out who` | their lamp goes out, and they're lost in the dark (gone from the map) |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |
 | `burn place` | the building burns down |
@@ -173,6 +175,14 @@ round it, facing the others. The lines are written on one sheet over them,
 its tail to whoever spoke last; `dots` hang over the spot. When the branch
 is over they walk off the way they came. The same speaker looks the same at
 every spot. How fast and how far: `story.walk` in src/config.js.
+
+The story's people with a home (`home`) come from there instead: out of
+their door, over to the spot – or, `at` a building, to stand in front of it
+side by side (along the paths where there are any, else across the grass),
+the one who lives there just stepping out; the view goes there first, and
+the `dots` come when they've all arrived. When it's over they walk home and
+go in. Those with no home (the priest) stay inside: their lines hang over
+the house as before.
 
 ```
 ::Srna::
@@ -282,7 +292,7 @@ Wherever a place goes you can write a name picked or a house number:
   What's broken at one level stays broken at the next, so a house let go
   step by step only gets worse. Undo doesn't take it back.
 
-A line that starts with `send`, `ignite`, `put out`, `burn`, `decay` or `pick` is read as one of these,
+A line that starts with `send`, `go`, `ignite`, `put out`, `burn`, `decay` or `pick` is read as one of these,
 so narration like "Send them to bed." is listed as a mistake (`them` was
 never picked). Say it another way.
 

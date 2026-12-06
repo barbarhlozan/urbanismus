@@ -96,8 +96,10 @@ if seen(Zofka) trigger Vecer
 if seen(Vecer) trigger Rada
 if seen(Rada) and fences >= 6 and not seen(Posed) trigger Plot
 if seen(Rada) and posed >= 1 and not seen(Plot) trigger Posed
-# Act 3: Rybník (the next morning)
-if seen(Rada) trigger Rybnik at 6:00 when (fences >= 6 or posed >= 1) and footpath_water >= 1
+# Act 3: Rybník – in the night Bohouš goes down to the pond with a torch
+# (Noc), and the next morning…
+if seen(Rada) trigger Noc at 2:00 when (fences >= 6 or posed >= 1) and footpath_water >= 1
+if seen(Noc) trigger Rybnik at 6:00
 if seen(Rybnik) trigger Umyvani
 if seen(Umyvani) trigger Pohreb at 15:00 when wayside_cross >= 1
 if seen(Pohreb) trigger Konec
@@ -266,6 +268,16 @@ set volba = 2
 ::
 
 # ---------- Act 3: Rybník ----------
+
+# 8d. Noc – nobody speaks: Bohouš comes out of the farm with a torch and
+# goes down to the pond, where the light goes out
+::Noc::
+spot breh = water near footpath
+silence
+go bohous to breh with light
+light out bohous
+sound
+::
 
 # 9. U rybníka (venku), ráno – starts: a footpath drawn down to the map's
 # pond, and the fence or the high seat built – opens: the cross

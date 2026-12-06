@@ -57,6 +57,10 @@
 //                       type, the newest of it – numbered or not); `at name` then
 //                       has the speakers stand there, bubbles over their heads
 //   send <places> -> <place>   their people go there, stay, come home
+//   go <who> to <where> [with light]   one of the homes' people (home
+//                       name) walks from where they are (out of their
+//                       house) to a building or a spot, a lamp in hand at night
+//   light out <who>     their lamp goes out, and they're lost in the dark
 //   ignite <place>      it catches fire, and burns until put out or burnt
 //   ignite <place> for <n> minutes   …or burns down when they're up
 //   put out <place>     the fire there is put out: it stays
@@ -261,6 +265,8 @@ const HOME = /^home\s+([A-Za-z_][\w.\-]*)\s*=\s*(\S+)\s+"([^"]+)"(?:\s+"([^"]+)"
 const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'by'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
+const GO = /^go\s+([^\s,]+)\s+to\s+([^\s,]+)(\s+with\s+(?:a\s+)?(?:light|lamp|torch))?\s*$/i;
+const LIGHT_OUT = /^light\s+out\s+([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
@@ -367,6 +373,12 @@ export function parseStory(text) {
     } else if ((m = SEND.exec(t))) {
       const from = m[1].split(/\s*,\s*|\s+and\s+|\s+/i).filter(Boolean);
       branch.steps.push({ kind: 'send', from: from.map(placeRef), fromText: from, to: placeRef(m[2]), toText: m[2], line });
+    } else if ((m = GO.exec(t))) {
+      branch.steps.push({ kind: 'go', who: normalName(m[1]), whoText: m[1], to: placeRef(m[2]), toText: m[2], light: !!m[3], line });
+    } else if ((m = LIGHT_OUT.exec(t))) {
+      branch.steps.push({ kind: 'lightOut', who: normalName(m[1]), whoText: m[1], line });
+    } else if (/^go\b/i.test(t)) {
+      fail(line, `a walk is written: go bohous to breh (with light), not "${t}"`);
     } else if ((m = DECAY.exec(t))) {
       if (!/^[0-3]$/.test(m[2])) fail(line, `decay ${m[1]} takes 0, 1, 2 or 3 (how far it's let go), not "${m[2]}"`);
       else branch.steps.push({ kind: 'decay', place: placeRef(m[1]), text: m[1], level: Number(m[2]), line });
@@ -439,6 +451,8 @@ export function parseStory(text) {
   // the names picked, so exists( ), send and burn only name those
   const picked = new Set();
   for (const b of all) for (const st of b.steps) if (st.kind === 'pick' || st.kind === 'home') picked.add(st.name);
+  const homeNames = new Set();
+  for (const b of all) for (const st of b.steps) if (st.kind === 'home') homeNames.add(st.name);
   // the spots out on the map: where lines are said (at, dots, @), not buildings
   const spots = new Set();
   for (const b of all) for (const st of b.steps) if (st.kind === 'spot') spots.add(st.name);
@@ -463,6 +477,8 @@ export function parseStory(text) {
     for (const s of b.steps) {
       if (s.kind === 'jump') check(s.to, s.target, s.line);
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
+      if (s.kind === 'go') { whereOk(s.to, s.toText, s.line); if (!homeNames.has(s.who)) fail(s.line, `"${s.whoText}" is nobody's home (home ${s.whoText} = …)`); }
+      if (s.kind === 'lightOut' && !homeNames.has(s.who)) fail(s.line, `"${s.whoText}" is nobody's home (home ${s.whoText} = …)`);
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
       if ((s.kind === 'radio' || s.kind === 'bark') && s.place) placeOk(s.place, s.text, s.line);
       if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);

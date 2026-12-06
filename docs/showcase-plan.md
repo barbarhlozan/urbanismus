@@ -25,4 +25,6 @@ The first version is done (the Build menu's dots and tallies, the end sheet,
 6. **People on the map** – the story's people are someone you can follow:
    each has a house and goes about the day; a scene calls them and they
    walk to its place before it starts (Milada to Václav's gate; Bohouš at
-   night to the pond with a lamp, which goes out there).
+   night to the pond with a lamp, which goes out there). Done (first version:
+   from their doors to the scene and home again, `go … with light`, `light out`;
+   Noc before Rybník). Not yet: following one of them with the view.

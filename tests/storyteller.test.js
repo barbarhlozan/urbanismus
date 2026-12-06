@@ -374,3 +374,39 @@ test('a rule at an hour waits for it, and stops the clock for what it needs', as
   assert.equal(stopped, null);
   assert.equal(teller.seen('a'), true);
 });
+
+// The story's people: one with a home comes out of their door and walks to
+// the scene (the dots wait for them), and when it's over walks back home.
+test('a scene at a house: the others walk there from their homes, and back', async () => {
+  const w = flatWorld(30, 30);
+  const a = w.placeStructure('house', w.grid.index(5, 5));
+  const b = w.placeStructure('house', w.grid.index(5, 9));
+  const actors = new Map();
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue: { say: async () => {}, choose: async () => 0, close() {} }, config: CONFIG });
+  teller.script = parseStory('::A::\nhome jirina = house "Jiřina"\nhome milada = house "Milada"\nat jirina\nMilada: hi\nJiřina: hi\n::');
+  assert.deepEqual(teller.script.errors, []);
+  let done = false;
+  const told = teller.play('A').then(() => (done = true));
+  const at = teller.frontOf(a).at;
+  let met = false;
+  for (let i = 0; i < 200 && !done; i++) {
+    await new Promise((r) => setTimeout(r, 0));
+    teller.walk(0.25);
+    const m = actors.get('actor:milada');
+    if (m && !m.to && Math.hypot(m.x - at[0], m.y - at[1]) < 0.4) met = true;
+  }
+  await told;
+  assert.ok(met, 'Milada stood at Jiřina\'s door');
+  const m = actors.get('actor:milada');
+  assert.ok(m?.leaving, 'and goes home after');
+  for (let i = 0; i < 100 && actors.size; i++) teller.walk(0.25);
+  assert.equal(actors.size, 0); // (both in again)
+  assert.ok(b.no);
+});
+
+test('a walk names someone with a home', () => {
+  const ok = parseStory('::A::\nhome bohous = statek "Bohouš"\nspot breh = water\ngo bohous to breh with light\nlight out bohous\n::');
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.branches.get('a').steps.filter((s) => s.kind === 'go').map((s) => [s.who, s.light]), [['bohous', true]]);
+  assert.equal(parseStory('::A::\nspot breh = water\ngo nobody to breh\n::').errors.length, 1);
+});

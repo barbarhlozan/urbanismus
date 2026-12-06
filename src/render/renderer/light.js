@@ -268,6 +268,16 @@ export class LightDrawing {
       const [wx, wy] = wobble(a.x, a.y);
       beam(a.x + wx + dx * 0.08, a.y + wy + dy * 0.08, dx, dy, false, typeof a.id === 'number' ? a.id : hashKey(a.id));
     }
+    // a lamp carried at night (the story's `go … with light`): a small
+    // round of light on the ground about whoever carries it
+    for (const a of this.agents.actors.values()) {
+      if (!a.light) continue;
+      const pts = Array.from({ length: 12 }, (_, i) => {
+        const t = (i / 12) * Math.PI * 2, r = 0.2 * (1 + 0.12 * Math.sin(t * 3 + a.x));
+        return this.projectDeck(a.x + Math.cos(t) * r, a.y + Math.sin(t) * r, 0.02);
+      });
+      if (pts.some(([sx, sy]) => this.pen.onScreen(sx, sy))) out.push(pts);
+    }
     const half = this.config.trains.length / 2;
     for (const t of this.trains.visible()) {
       const [x, y, dx, dy] = t.points[0] ?? [];

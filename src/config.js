@@ -625,8 +625,9 @@ export const CONFIG = {
     typing: 55,           // letters a second as a line is written out (0: all at once)
     // the story's people out on the map (`at` a spot) walk up together and
     // off again: grid units a real second, and at most this many seconds
-    // on the way (from further, they come into sight that close)
-    walk: { pace: 0.6, most: 2.5 },
+    // on the way (from further, they come into sight that close); those
+    // with a home walk from their door, at most `home` seconds of the way
+    walk: { pace: 0.6, most: 2.5, home: 12 },
   },
 
   // Kecy (src/story/kecy.js, written in story/kecy.md): now and then three

@@ -195,7 +195,9 @@ village is the player's to see to, and the clock, clicked, winds on to the next 
 it's ready (rules `at 10:00 when …`, story/README.md). After the night's council the
 village has wood for one thing only: a fence round the meadow (six stretches) or a posed, a
 high seat by the woods; whichever stands first, the other is locked, and the third act is told
-after it (`set volba`, `if volba == 2 -> …`). Nobody
+after it (`set volba`, `if volba == 2 -> …`). The story's people come out of their houses and
+walk to where each scene is (the dots come once they're there), and home again after; in the
+night before the last act Bohouš goes down to the pond with a torch, and there it goes out. Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
 off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
