@@ -133,7 +133,7 @@ export function sketchFigure(rnd, sx, sy, h, build, face) {
   const fill = `${smooth(sL, false)}${on(smooth([...iL].reverse(), false))}${on(smooth(iR, false))}${on(smooth([...sR].reverse(), false))}Z`;
   const lines = `${smooth(sL, false)}${smooth(sR, false)}${smooth(iL, false)}${smooth(iR, false)}`;
   // the feet: a short stroke each, pointing the way it goes
-  const feet = [ankleL, ankleR].map((a) => `M${r2(X(a, 0))} ${r2(sy - h * 0.012)}l${r2(face * h * 0.04)} 0`).join('');
+  const feet = [ankleL, ankleR].map((a) => `M${r2(X(a, 0))} ${r2(sy - h * 0.012)}L${r2(X(a, 0) + face * h * 0.04)} ${r2(sy - h * 0.012)}`).join('');
   return { fill, lines, feet, head: [X(face * 0.012, -0.92), sy - h * 0.92, h * SKETCH.head], shoulders: [sL[1], sR[1]], sw: sw * h };
 }
 

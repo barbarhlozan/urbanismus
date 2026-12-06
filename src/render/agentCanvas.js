@@ -83,10 +83,11 @@ export function boiled(shapes, hand, share = 0.03) {
   return (hands[hand] = shapes.map((s) => ({ style: s.style, d: eachPoint(s.d, sway) })));
 }
 
-// A path with each of its points through `fn` (an arc's radii left alone).
+// A path with each of its points through `fn` (an arc's radii left alone;
+// a relative command, lower case, as it is: its offsets aren't points).
 function eachPoint(d, fn) {
   const r = (n) => Math.round(n * 100) / 100;
-  return d.replace(/([MLCQA])([^MLCQAZz]*)/g, (all, cmd, args) => {
+  return d.replace(/([MLCQA])([^A-Za-z]*)/g, (all, cmd, args) => {
     const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
     const step = cmd === 'A' ? 7 : 2;
     for (let i = 0; i + step <= n.length; i += step) {
