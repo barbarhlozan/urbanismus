@@ -30,6 +30,7 @@ import { UNLOCKS, loadUnlocks, resolveScheme, applyScheme } from './unlocks.js';
 import { STRUCTURE_TYPES, REVIEWED, isNumbered } from '../../structures/index.js';
 import { fieldsOf } from '../sim/fields.js';
 import { pathsToWater } from './variables.js';
+import { language } from '../core/text.js';
 
 // The people of a scene out on the map stand this far (grid units) from
 // its middle, round it, facing in – a ring the wider the more of them.
@@ -540,7 +541,8 @@ export class Storyteller {
       const lookup = (k) => v.get(k);
       const seen = (k) => this.seen(k);
       const exists = (ref) => !!this.standing(ref);
-      const fill = (t) => fillIn(t, lookup, this.world.name);
+      // (a line's words: in the player's language, if written in it)
+      const fill = (said) => fillIn(said.in?.[language()] ?? said.text, lookup, this.world.name);
       switch (step.kind) {
         case 'say': {
           // the narrator, and narration, in the caption; the others over
@@ -554,7 +556,7 @@ export class Storyteller {
           const view = at && spot ? this.spotMark(place) : at;
           if (view && view.id !== this.looked?.id) await this.look?.(view);
           this.looked = view ?? this.looked;
-          await this.dialogue.say(step.speaker, fill(step.text), { at, crowd: this.crowd && !!at });
+          await this.dialogue.say(step.speaker, fill(step), { at, crowd: this.crowd && !!at });
           quiet = 0;
           break;
         }
@@ -587,7 +589,7 @@ export class Storyteller {
           this.crowd = step.on;
           break;
         case 'choice': {
-          const pick = await this.dialogue.choose(step.options.map((o) => fill(o.text)));
+          const pick = await this.dialogue.choose(step.options.map((o) => fill(o)));
           quiet = 0;
           enter(step.options[pick].to);
           break;
@@ -633,6 +635,9 @@ export class Storyteller {
         case 'bark':
           this.onBark?.(step.off, step.place ? this.standing(step.place) : null); // (main.js: audio/dog.js)
           break;
+        case 'wait':
+          await new Promise((r) => setTimeout(r, step.seconds * 1000));
+          break;
         case 'announce':
           this.onRadio?.('announce');
           break;
@@ -660,15 +665,15 @@ export class Storyteller {
         case 'end':
           // with a photo: not yet – the next photo's Konec ends it (main.js)
           if (step.photo) {
-            this.state.endPhoto = fill(step.text);
+            this.state.endPhoto = fill(step);
             this.world.events.emit('story:changed');
             break;
           }
-          this.state.ended = fill(step.text); // (kept: the sheet again after a reload)
+          this.state.ended = fill(step); // (kept: the sheet again after a reload)
           this.onEnd?.(this.state.ended); // (main.js: the closing sheet)
           break;
         case 'chronicle':
-          this.chronicle?.write(fill(step.text), 'story');
+          this.chronicle?.write(fill(step), 'story');
           break;
       }
     }

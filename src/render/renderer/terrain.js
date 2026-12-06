@@ -221,11 +221,11 @@ export class TerrainDrawing {
   }
 
   // The pens and colours of the terrain's lines as styles.css has them now
-  // (the scheme, the level of detail, --stroke, the night's ink), asked of
+  // (the scheme, the level of detail, --stroke), asked of
   // the probe's shapes only when one of those changes.
   terrainStyles() {
     const { palette } = THEME;
-    const key = `${document.documentElement.className}|${this.ground.getAttribute('class')}|${this.strokeK}|${this.inkSet ?? 0}|${palette.detail}|${palette.bg}|${palette.main}`;
+    const key = `${document.documentElement.className}|${this.ground.getAttribute('class')}|${this.strokeK}|${palette.detail}|${palette.bg}|${palette.main}`;
     if (this.terrainLook?.key === key) return this.terrainLook;
     const styles = {};
     [...this.terrainProbe.children].forEach((el, i) => {

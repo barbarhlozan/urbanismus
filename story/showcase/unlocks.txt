@@ -17,5 +17,5 @@ unlock restart
 lock vehicles
 
 # early morning, fair; the first talk turns it to seven
-hour 7:30 hold
+hour 6:30 hold
 weather fair hold

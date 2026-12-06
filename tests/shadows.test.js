@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SUN, DAY, groundDir, sunFor, sunAt, stepAt, hourAt, screenLight, castStrips, castShapes, hatchRuns, shadowPaths, wallStrokes, strokeShare, tierOf } from '../src/render/shadows.js';
+import { SUN, DAY, groundDir, sunFor, sunAt, stepAt, lightOf, hourAt, screenLight, castStrips, castShapes, hatchRuns, shadowPaths, wallStrokes, strokeShare, tierOf } from '../src/render/shadows.js';
 
 // the sun casting along +x
 const sun = (over = {}) => ({ ...SUN, ...over, cast: [SUN.length, 0] });
@@ -46,14 +46,16 @@ test('the day goes round 24 hours: sun by day, night between', () => {
   for (let i = 1; i < dusk.length; i++) assert.ok(dusk[i] > dusk[i - 1]);
   for (let i = 1; i < dawn.length; i++) assert.ok(dawn[i] < dawn[i - 1]);
   assert.ok(Math.min(...dusk) > Math.max(...DAY.positions.map(([, l]) => l)));
-  // the night deepens in the small hours – more lines, the main ink all
-  // the way over to the secondary – and lifts again; no grey over it
-  const deep = (hour) => step(hour).depth ?? 0, ink = (hour) => step(hour).ink ?? 0;
-  assert.equal(deep(1.5), 3);
-  assert.equal(ink(1.5), 1);
-  assert.ok(deep(22) < deep(1.5) && deep(3.5) < deep(1.5) && ink(22) < ink(0) && ink(3.5) < ink(1.5));
-  assert.ok(!ink(12) && !deep(12));
-  for (const s of DAY.steps) if (s.night) assert.ok(!s.gloom, `no grey at ${s.at}`);
+  // the night is darkest in the small hours and none by day; it comes and
+  // goes with no jump, and the shadows are gone before the sun is
+  assert.equal(lightOf(1).night, 1);
+  assert.equal(lightOf(12).night, 0);
+  assert.equal(lightOf(12).shade, 1);
+  assert.ok(lightOf(22).night < 1 && lightOf(22).night > lightOf(20).night);
+  assert.ok(lightOf(21.5).shade === 0 && lightOf(DAY.dawn).shade === 0);
+  for (const name of Object.keys(DAY.light)) {
+    for (let h = 0; h < 24; h += 0.05) assert.ok(Math.abs(lightOf(h + 0.05)[name] - lightOf(h)[name]) < 0.07, `${name} at ${h}`);
+  }
   assert.equal(step(DAY.dawn).sun, 0);
   assert.ok(step(DAY.dawn - 0.1).night);
   // the hours from world time: a whole day round, starting at DAY.start

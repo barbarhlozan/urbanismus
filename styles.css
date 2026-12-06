@@ -297,13 +297,7 @@ html, body {
    by main.js, on a photo by photo.js); under a grey sky they fade almost
    away */
 @property --sun { syntax: '<number>'; inherits: true; initial-value: 1; }
-/* at night the map's main ink goes over to the secondary (--ink-night, set
-   by Renderer.renderNightCanvases from DAY.steps `ink`, in a few steps – not
-   a transition: each change restyles the whole map): in the dead of night
-   the whole drawing is in the one ink, the night's lines' */
-@property --ink-night { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
-.view { --main-day: var(--main); }
-#ground, #world, #objects { --main: color-mix(in srgb, var(--detail) var(--ink-night), var(--main-day)); --fg: var(--main); transition: --sun 4s; }
+#ground, #world, #objects { --fg: var(--main); transition: --sun 4s; }
 .shadow { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; stroke-opacity: var(--sun); }
 :is(.layer-objects, .overlay .ghost) .wall-shade { stroke: var(--detail); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); stroke-opacity: var(--sun); }
 :is(.shadow, .layer-objects .wall-shade, .overlay .ghost .wall-shade).p1 { stroke-width: calc(var(--pen-1) * var(--stroke, 1)); }
@@ -316,8 +310,6 @@ html, body {
 .shade-mask .shade { fill: #fff; stroke: #fff; stroke-width: 2.5px; stroke-dasharray: 3 2 1.5 3.5 2.5 1 4 2.5 1 3; stroke-linejoin: round; }
 .shade-mask .shade-line { fill: none; stroke: #fff; stroke-width: 2.2px; stroke-linecap: round; }
 /* the night itself is drawn on the map's canvas (render/gl/night.js) */
-/* the lamps' light cut out of the shadows' masks (render/lights.js), its edge broken as the shadows' */
-mask .light { fill: #000; stroke: #000; stroke-width: 2.5px; stroke-dasharray: 3 2 1.5 3.5 2.5 1 4 2.5 1 3; stroke-linejoin: round; }
 /* screen-facing line drawings (trees, see features/trees.js) */
 .glyph { fill: none; stroke: var(--detail); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
 .glyph.trunk { stroke-width: calc(var(--pen-4) * var(--stroke, 1)); }
@@ -2031,11 +2023,6 @@ body.print-open #ui .hud-photo { pointer-events: none; opacity: 0.4; }
 .photo-buttons .menu-art { width: 22px; height: 22px; }
 /* Konec (the story's last photo): a word, not a drawing */
 #ui .photo-buttons button.photo-end { width: auto; padding: 0 10px; font-size: 20px; font-family: inherit; }
-/* the postcard's back (ui/postcard.js): the writing and its rules in the pen */
-.photo-frame .postcard { display: block; width: 100%; height: auto; overflow: visible; background: var(--bg); }
-.postcard path { fill: none; stroke: var(--main); stroke-linecap: round; stroke-linejoin: round; }
-.postcard .pc-pen { stroke-width: calc(var(--pen-4) * var(--stroke, 1)); }
-.postcard .pc-rule { stroke-width: calc(var(--pen-2) * var(--stroke, 1)); opacity: 0.7; }
 .photo-buttons .menu-art .from-file * { fill: none !important; stroke: currentColor; stroke-width: calc(1.3px * var(--stroke, 1)) !important; stroke-linecap: round; stroke-linejoin: round; }
 .photo-buttons .menu-art :not(.from-file) > :is(path, circle) { fill: none !important; stroke: currentColor; stroke-width: 1.1 !important; }
 

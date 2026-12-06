@@ -140,7 +140,6 @@ export class ViewMotion {
     this.turning = true;
     this.landing.clear(); // (still behind: the turn draws them, turnFrame)
     this.landingOrder = null;
-    this.sweep?.end(); // (the shadows as they are now)
     this.renderLights(); // (the lamps' alone, turning as a sheet; the windows' once the view rests)
     this.layers.overlay.style.visibility = 'hidden';
     this.reapGhosts(true);
@@ -176,8 +175,7 @@ export class ViewMotion {
     const k = Math.round(a / Camera.STEP) % STEPS;
     const turn = this.sheet(this.drawn.angle, a);
     for (const l of SHEET) this.layers[l].setAttribute('transform', turn);
-    for (const el of this.lightCuts) el.setAttribute('transform', turn); // (as the lights)
-    this.nightSheet = new DOMMatrix(this.sheet(this.drawn.angle, a, true)); // (and the ground's, gl/night.js)
+    this.nightSheet = new DOMMatrix(this.sheet(this.drawn.angle, a, true)); // (the lights on the ground, gl/night.js)
     // the terrain, the largest of them, turned whole on the GPU: its <svg>
     // about the middle of the map as drawn (the scene's origin)
     const { ground } = this, d = this.drawn;
@@ -478,7 +476,6 @@ export class ViewMotion {
       this.layers[l].removeAttribute('transform');
       this.dirty.add(l);
     }
-    for (const el of this.lightCuts) el.removeAttribute('transform');
     this.nightSheet = null;
     if (this.linesAngle !== a) {
       for (const l of LINES) {

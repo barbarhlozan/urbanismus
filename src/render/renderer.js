@@ -52,7 +52,7 @@
 // Detail levels: the <svg> gets class lod-0/1/2 from the zoom, and CSS hides
 // elements tagged d1 / d2 (see Painter).
 
-import { THEME, mixColour } from '../theme.js';
+import { THEME } from '../theme.js';
 import { STYLE } from './style.js';
 import { LOOK, wobble } from './painter.js';
 import { GLLines } from './gl/lines.js';
@@ -165,28 +165,25 @@ export class Renderer {
     this.svgs = [svg, ground, this.top];
     this.scenes = [ground, svg, this.top].map((s) => s.querySelector('.scene'));
     this.layers = Object.fromEntries(LAYERS.map((l) => [l, svgOf(l).querySelector(`.layer-${l}`)]));
-    // the shadows: the hills' shapes (hillShadows.js) and the lamps' pools
-    // left out of them, kept in a mask the browser never paints, and a
+    // the shadows: the hills' shapes (hillShadows.js), kept in a mask the browser never paints, and a
     // group for each object holding what it casts (gl/shadows.js
     // castInto) – the paper's strokes are drawn through them all with
     // WebGL (gl/shadows.js), the same strokes for all, so where a tree
     // stands in a hill's shadow the two are one; the layers 'shadows' and
     // 'hillshade' are the mask's groups
     const veil = this.layers.shadows;
-    veil.innerHTML = '<mask id="shade-mask" class="shade-mask" maskUnits="userSpaceOnUse"><g class="hill-shapes"></g><g class="shade-shapes"></g><g class="lights-cut"></g></mask>';
-    this.shadeVeil = veil;
+    veil.innerHTML = '<mask id="shade-mask" class="shade-mask" maskUnits="userSpaceOnUse"><g class="hill-shapes"></g><g class="shade-shapes"></g></mask>';
     this.glShadows = GLShadows.make(this.surfaces.shade, veil);
     this.layers.shadows = veil.querySelector('.shade-shapes');
     this.layers.hillshade.remove();
     this.layers.hillshade = veil.querySelector('.hill-shapes');
     // the night (gl/night.js), on two canvases drawn every frame
-    // (renderNightCanvases): a grey and a sheet of the paper's strokes on
+    // (renderNightCanvases): the paper rubbed over on
     // the ground, under the cars and trains, and over the objects, only
     // where they stand (their outlines, Painter.covers) – each leaving out
     // the lights (renderLights): the ground's the lamps' pools and the
     // windows' light (glGround), the objects' their outlines and lights in
-    // order (glCover); the lamps' pools are cut out of the shadows' masks
-    // too (lightCuts). While the view turns the objects go without.
+    // order (glCover). While the view turns the objects go without.
     // the map's drawings hold for any sun (sunFree.js): a stylesheet shows
     // what the light has now (updateSunStyle)
     SUN_FREE.on = true;
@@ -198,8 +195,6 @@ export class Renderer {
     if (this.glNight.some((n) => !n)) this.glNight = null;
     this.glGround = [];
     this.glCover = NO_COVER;
-    this.nightGrey = 0; // the grey as shown, easing to this.gloom
-    this.lightCuts = [...veil.querySelectorAll('.lights-cut')];
     // hover rings and tags on their way out, over the overlay (see letGo)
     this.leaving = this.layers.overlay.parentNode.appendChild(document.createElementNS(SVGNS, 'g'));
     this.leaving.setAttribute('class', 'overlay leaving');
@@ -230,6 +225,15 @@ export class Renderer {
     this.dirty = new Set();
     this.viewOnly = new Set(); // objects to redraw only for a new view of the same town (land)
     this.invalidate();
+    // the coloured schemes (html.tint, html.tone) are drawn another way, not
+    // only in other colours: all of it anew when one comes or goes
+    const root = document.documentElement;
+    let kind = root.className;
+    new MutationObserver(() => {
+      if (root.className === kind) return;
+      kind = root.className;
+      this.invalidate();
+    }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
     const on = (type, ...layers) => world.events.on(type, () => layers.forEach((l) => this.dirty.add(l)));
     const near = (s) => {
@@ -476,11 +480,6 @@ export class Renderer {
     if (this.showAgents) {
       this.pen.begin(this.camera, this.strokeK);
       this.penTop.begin(this.camera, this.strokeK);
-      // at night what moves is drawn in the main ink gone over to the
-      // secondary, as the map (setSun)
-      const pal = (this.inkShown ?? 0) > 0.005 ? { ...THEME.palette, main: mixColour(THEME.palette.main, THEME.palette.detail, this.inkShown) } : null;
-      if (pal) this.pen.pal = this.penTop.pal = pal;
-      this.smoke.pal = pal; // (the chimneys' smoke too, smokeFrame)
       this.renderBoats();  // on the water, under everything else that moves
       this.renderAnimals();
       this.renderTrains(); // under the people and cars (or over everything)

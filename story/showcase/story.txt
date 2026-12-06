@@ -6,22 +6,21 @@
 # here tells the player what to do.
 #
 # Oka. Autumn 1966. Wire snares turn up on the meadow. Everyone knows who
-# sets them – Bohouš Dvořák, who drinks and was given the farm in '52 and
+# sets them – Bohouš Dvořák, who drinks and was given the Bauers' farm and
 # lets it rot – and everyone has a reason to say nothing, and an excuse
-# ready: last year's army manoeuvres left telephone wire all over. Milada,
-# the nurse, goes from house to house and wants the truth; what she learns
-# is that the village doesn't, and in the end neither does she.
+# ready: the wire is left from the Germans. Milada, the nurse, wants
+# something done; what she learns is that the village doesn't, and in the
+# end neither does she.
 #
-# Three acts, about ten minutes: Nález (the dead doe), Mlčení (each one's
-# reason, the dog in the snare, Bohouš's threat), Rybník (Bohouš dead in
-# the reeds, Milada washing the body, the funeral, back at Jiřina's).
-# Left open on purpose: hoof-shaped bruises on his chest, a shiny new
-# snare on his ankle, deer tracks all round the pond, and Jiřina, who
-# "knows the meadow better than he does".
+# Three acts: Nález (the dead doe), Mlčení (the farm, the pub, the church;
+# the evening Bohouš threatens them and nobody sees him home), Rybník (the
+# night nobody saw, Bohouš dead, Milada washing the body, the funeral, back
+# at Jiřina's, where Milada doesn't ask and stays for coffee).
+# Left open on purpose: hoof-shaped bruises on his chest, the wire in his
+# ankle, deer tracks all round the pond, and Jiřina, whose dog barked all
+# that night.
 #
-# For now every line is only what happens in it, in [brackets]: who says
-# what to whom, waiting for the words. The commands are all there, so the
-# whole story can be played through to see each part start when it should.
+# Under each line is its English (`en:`): change one, change the other.
 # Each scene's heading says what starts it and what it opens.
 # The meadow and the pond are spots (`spot`): there the speakers walk up
 # and stand out on the map, bubbles over their heads.
@@ -43,7 +42,7 @@
 #   „von“ jen občas. Žádné spisovné vysvětlování, žádná slova pro diváka.
 # - Konkrétní věci místo pocitů: drát, oko, tlak, sklenice, kamna, srní
 #   stopy. Co kdo cítí, ukáže to, co dělá s rukama.
-# - Opakující se motivy nesou příběh: drát „po vojácích“ (výmluva), oka,
+# - Opakující se motivy nesou příběh: drát „po Němcích“ (výmluva), oka,
 #   srny, louka, mlčení. Ať se vracejí, pokaždé trochu jinak.
 # - Scéna končí replikou, která visí ve vzduchu, ne shrnutím.
 # - Kronika mluví úředně a suše – tak, jak to ves chce mít zapsané. Je
@@ -64,14 +63,14 @@
 # - Bohouš (Dvořák): skoro nemluví. Když, tak krátce, opile a výhrůžně.
 #   Žádné vysvětlování, proč je zlý.
 #
-# Hotové repliky, které drží tón: „To je po vojácích.“ / „To bude
-# Bohouš. Ale já nic neřek.“ / „Louku znám líp než on.“ / „Vrať mi ho.
-# Nebo si dej pozor, kudy chodíš.“ / „Mrtvej je lehčí než živej.“ /
-# „Utonul.“ / „Letos přijdou srny až k plotu.“
+# Hotové repliky, které drží tón: „Takže tu pytlačili Němci, jo?“ – „No
+# asi jo.“ / „Koukej, kudy chodíš.“ / „Vždyť to tu zná.“ / „Letos
+# přijdou srny až k plotu.“
 
 # Act 1: Nález
 if house >= 3 trigger Rano
-if seen(Rano) and grain_area >= 3 trigger Pole
+# (both: Václav's house and the field by it)
+if seen(Rano) and house_wide >= 1 and grain_area >= 3 trigger Pole
 # (meadow the player sowed: the map has a wild one already – counted from
 # when the meadow opens, `louka_bylo`)
 if seen(Pole) and meadow_area >= louka_bylo + 3 trigger Srna
@@ -79,43 +78,89 @@ if seen(Pole) and meadow_area >= louka_bylo + 3 trigger Srna
 if seen(Srna) and statek >= 1 trigger Statek
 if seen(Statek) and hospoda >= 1 trigger Hospoda
 if seen(Hospoda) and church >= 1 trigger Kostel
-if seen(Kostel) and meadow_area >= louka_bylo + 6 trigger Zofka
-if seen(Zofka) trigger Vecer
+if seen(Kostel) trigger Vecer
 # Act 3: Rybník
-if seen(Vecer) and footpath_water >= 1 trigger Rybnik
+# (any footpath, wherever it leads, counted as the meadow is: `cest_bylo`)
+if seen(Vecer) and footpaths >= cest_bylo + 4 trigger Noc
+if seen(Noc) trigger Rybnik
 if seen(Rybnik) trigger Umyvani
 if seen(Umyvani) and wayside_cross >= 1 trigger Pohreb
 if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
 
-# 1. Ráno u Jiřiny – starts: three cottages – opens: grain
+# 1. Ráno u Jiřiny – starts: three cottages – opens: Václav's house
+# (the large one) and grain
 ::Rano::
 pick jirina = oldest house
-pick vaclav = nearest house to jirina
+pick milada = newest house
 at jirina
 hour 7 hold
 dots
-Milada: [pozdraví Jiřinu, jde jí změřit tlak]
-Jiřina: [stěžuje si na Žofku, psa, co se jí plete pod nohy]
-Milada: [měří tlak, je to v pořádku]
-Jiřina: [mimochodem: v noci zas někdo chodil po louce s baterkou]
-Milada: [nevšímá si toho, loučí se]
+Milada: No tak to bychom měli, bereš ty prášky?
+  en: Right, that should do it. Are you taking your pills?
+Jiřina: Beru
+  en: I am
+Milada: Tak... máš ten tlak trochu nižší, tak si občas dej třeba skleničku
+  en: Hm... your pressure's a bit low, have a little drink now and then
+Jiřina: To se divim, pořád mi tu Žofina někde lítá a mě z toho už klepne
+  en: That's a wonder, with Žofina tearing around, she'll be the death of me
+Jiřina: Dneska začala uprostřed noci štěkat a já si myslela, že tu někdo je
+  en: She started barking in the middle of the night, I thought someone was here
+Milada: Ale nebyl?
+  en: But there wasn't?
+Jiřina: No nebyl, ale co kdyby
+  en: Well no, but what if there was
+Milada: Já jdu, přijdu zas pozejtří, ju?
+  en: I'm off, I'll come again in two days, all right?
+Jiřina: A nechceš ještě kafe?
+  en: Won't you stay for coffee?
+Milada: Nene, ještě se stavim za Václavem, má něco s ovcema
+  en: No, no, I still have to stop by Václav's, something's up with his sheep
+Milada: A chci to vzít kolem pole, dokud je hezky
+  en: And I want to walk round the field while it's nice out
+Jiřina: Určitě?
+  en: Are you sure?
+Milada: Ahoj Jiřinko, přijdu pozejtří, ju?
+  en: Bye, Jiřinka, I'll be back in two days, all right?
+allow only house-wide 1
 unlock grain
 ::
 
-# 2. U Václava – starts: a field sown – opens: meadow
+# 2. U Václava – starts: Václav's house built and a field sown –
+# opens: meadow
 ::Pole::
+pick vaclav = newest house-wide
 at vaclav
 hour 10 hold
 weather fair
 dots
-Milada: [zdraví Václava přes plot]
-Václav: [nadává: Bohouš zas nepřišel do práce, chlastal]
-Milada: [ptá se, kdo je Bohouš]
-Václav: [mávne rukou: ten ze statku]
-Václav: [po manévrech leží drát všude, krávy se do něj motaj]
-Milada: [slíbí, že se zastaví podívat na krávu, co se pořezala]
+Václav: Já se na něj můžu vysrat
+  en: To hell with him, I'm done
+Václav: Debil vožralej
+  en: Drunken idiot
+Milada: ...ahoj Vašku, těžkej den?
+  en: ...hi, Vašek, rough day?
+Václav: No... Jo, Bohouš zase nepřišel
+  en: Well... yeah, Bohouš didn't turn up again
+Václav: Potřebujem tu uklidit tenhle kovovej bordel
+  en: We need to clear this metal crap away
+Milada: Jako tyhle kabely?
+  en: You mean these cables?
+Václav: Jo, je to jeho, všichni to vědí a on na to úplně sere
+  en: Yeah, they're his, everyone knows it and he doesn't give a shit
+Milada: Kdo je Bohouš?
+  en: Who's Bohouš?
+Václav: Dvořák, ten ze statku
+  en: Dvořák, the one from the farmstead
+Milada: Jo aha
+  en: Oh, right
+Václav: Už dvě ovce se mi tu pořezaly
+  en: Two of my sheep have cut themselves on it already
+Milada: Můžu se na ně pak podívat, jen jsem se chtěla jít teď trochu projít
+  en: I can look at them later, I just wanted to go for a walk now
+Milada: Můžeš jít se mnou a pak kouknem na ty ovce
+  en: You can come with me and then we'll look at the sheep
 set louka_bylo = meadow_area
 unlock meadow
 ::
@@ -126,14 +171,49 @@ spot louka = meadow near vaclav
 at louka
 dots
 silence
-Milada: [volá Václava: v trávě leží srna, mrtvá, v oku]
-Václav: [přijde, podívá se: to je po vojácích]
-Milada: [ukáže mu drát: ten vojenskej je zrezlej, tohle je lesklý, čerstvě utažený]
-Václav: [ztichne: to bude Bohouš]
-Václav: [hned dodá: ale já nic neřek]
-Milada: [oko si sundá a schová do kapsy]
+Milada: Ježiš, co to je...
+  en: God, what is that...
+Milada: No to snad NE
+  en: Oh please, NO
+Milada: VAŠKU!!!
+  en: VAŠEK!!!
+Milada: VÁCLAVE, POJĎ SEM
+  en: VÁCLAV, COME HERE
+Václav: Co je?
+  en: What is it?
+Milada: Pojď mi pomoct, je tu zamotaná srna
+  en: Come and help me, there's a deer tangled up in here
+Václav: Lado, to už asi...
+  en: Lada, I think it's...
+Václav: ...nemá cenu
+  en: ...there's no point
+Václav: ...
+Milada: ...
+Milada: Jak dlouho tu asi leží?
+  en: How long do you think she's been lying here?
+Václav: Těžko říct, může tu bejt celou noc
+  en: Hard to say, could be all night
+Milada: Je tohle kovovej šrot, co jste měli uklízet?
+  en: Is this the scrap metal you were meant to clear?
+Václav: To nevim, tohle je čerstvě utažený
+  en: I don't know, this was only just pulled tight
+Václav: ...
+Milada: Co tak koukáš?
+  en: Why are you looking like that?
+Václav: No, je to Bohouše, má tyhle pasti na zahradě
+  en: Well, it's Bohouš's, he's got these traps in his garden
+Milada: CO?
+  en: WHAT?
+Václav: Viděl jsem je tam, když jsem ho ráno hledal
+  en: I saw them there when I was looking for him this morning
+Václav: Kam jdeš?
+  en: Where are you going?
+Milada: ZA NIM
+  en: TO SEE HIM
+Milada: Tady se žádný srny pytlačit nebudou
+  en: Nobody's going to poach deer around here
+
 sound
-chronicle: [Kronika: na louce nalezeny zbytky drátu po vojenském cvičení.]
 allow only statek 1
 ::
 
@@ -142,18 +222,39 @@ allow only statek 1
 # 4. Na statku – starts: the farm built – opens: the pub
 ::Statek::
 pick statek = newest statek
-# (his, so it stands derelict as soon as it's built: decay)
 decay statek 3
 at statek
-hour 14 hold
+hour 12 hold
 dots
-Milada: [přišla s Václavem, rozhlíží se: rozbitej plot, hladovej pes na řetězu]
 bark statek
-Václav: [šeptá: pojď pryč, než se vzbudí]
-Milada: [našla v kůlně kotouče drátu, čistě smotané]
-Václav: [vysvětlí: statek dostal v 52., když odvezli Kubíčkovy]
-Václav: [má známý na národním výboru, jedno jeho slovo a člověk nemá práci]
-Milada: [odchází]
+weather rain
+
+Václav: Milado, počkej!
+  en: Milada, wait!
+Václav: Má tam psa
+  en: He's got a dog there
+Milada: Toho vidim, je tam v kleci u dveří a nemá tam ani boudu
+  en: I can see him, he's in a cage by the door, he hasn't even got a kennel
+Milada: Co je to za člověka, že toho psa nechá takhle na dešti?
+  en: What kind of man leaves a dog out in the rain like this?
+Václav: Pojď pryč, co myslíš, že tu uděláme?
+  en: Come away, what do you think you'll do here?
+Milada: TÁMHLE MÁ TY DRÁTY! Kde to všechno vzal? Vypadá to na půl tuny
+  en: HIS WIRE'S OVER THERE! Where did he get it all? There must be half a ton
+Václav: Ten statek dostal po Bauerech
+  en: He got this farm after the Bauers
+Václav: starej Bauer to tam měl na opravy střech nebo co
+  en: Old Bauer had it there for fixing roofs or something
+Milada: Takže to takhle zruinovaný už dostal?
+  en: So it was already this run-down when he got it?
+Václav: No... ne, to se stalo až za Bohouše
+  en: Well... no, that only happened under Bohouš
+Václav: Prej mu to dohodil nějakej jeho známej z výboru
+  en: They say some friend of his on the committee fixed it for him
+Milada: ...
+Václav: Pojď, stejně tu neni
+  en: Come on, he's not here anyway
+
 allow only hospoda 1
 ::
 
@@ -163,92 +264,256 @@ pick hospoda = newest hospoda
 at hospoda
 hour 15:30 hold
 dots
-Hynek: [vítá Miladu, nabízí pivo]
-Milada: [ptá se na Bohouše a na drát]
-Hynek: [výmluva: po vojácích tu toho zůstalo, do toho se chytne všechno]
-Milada: [nevěří mu]
-Hynek: [přizná: Bohouš mu dluží za půl roku, a on mu nalejvá dál]
-Hynek: [aby mu nechodil za barák]
+
+Hynek: Ahoj, chceš pivo?
+  en: Hi, want a beer?
+Milada: Nechci, chci vědět, kde je Bohouš
+  en: No, I want to know where Bohouš is
+Hynek: Copak už tě nebaví žít v chalupě sama?
+  en: What, tired of living alone in that cottage?
+Milada: Nech si ty kecy
+  en: Cut it out
+Milada: Bohouš tady pytlačí a Václavovi už zranil dvě ovce
+  en: Bohouš is poaching here, and he's already hurt two of Václav's sheep
+Hynek: A proč myslíš, že je to od Bohouše?
+  en: And what makes you think it's Bohouš's doing?
+Hynek: To tady na polích zbylo ještě po Němcích
+  en: That stuff's been in the fields since the Germans
+Milada: Takže tu pytlačili Němci, jo?
+  en: So it was the Germans poaching here, was it?
+Hynek: No asi jo
+  en: Well, I guess so
+Hynek: Neřeš to a dej si pivo radši
+  en: Let it go and have a beer instead
+Milada: NECHCI PIVO
+  en: I DON'T WANT A BEER
+Hynek: ...
+Hynek: Tak se jdi podívat do kostela, jestli tam neni
+  en: Then go and look in the church, maybe he's there
+Hynek: Viděl jsem ho tam občas s farářem
+  en: I've seen him there with the priest sometimes
+Milada: Díky
+  en: Thanks
+
 allow church 1
 ::
 
-# 6. V kostele – starts: the church built – (more meadow brings the next scene)
+# 6. V kostele – starts: the church built – goes straight on
 ::Kostel::
 pick kostel = newest church
 at kostel
-hour 17 hold
+hour 16 hold
 weather cloudy hold
 dots
-Farář: [vítá Miladu, na mši ji nevídá]
-Milada: [ptá se, jestli u něj byl Bohouš]
-Farář: [mluví o odpuštění]
-Milada: [naléhá]
-Farář: [víc říct nesmí, zpovědní tajemství]
-Farář: [a sám tomu, co říká, nevěří]
+Farář: Milado, zdravím
+  en: Milada, good day
+Milada: Zdravím, otče, neviděl jste Bohouše?
+  en: Good day, Father, have you seen Bohouš?
+Farář: Viděl, sbíral něco na poli a ráno jel do města
+  en: I have, he was picking something up in the field, and this morning he went to town
+Milada: Sbíral tam napytlačenou zvěř
+  en: He was picking up the animals he'd poached
+Farář: No... to je jeho věc
+  en: Well... that's his business
+Milada: To snad nemyslíte vážně, otče
+  en: You can't be serious, Father
+Farář: Víte, Milado, co mi zbývá?
+  en: You know, Milada, what choice do I have?
+Farář: Potom, co Bauer odjel, tu není nikdo, kdo by vesnici udržoval
+  en: Since Bauer left, there's been no one to look after the village
+Farář: A pak nám sem dali Dvořáka a ten nám to tu jen drancuje
+  en: And then they sent us Dvořák, and he's just wrecking the place
+Farář: Kostel se mi tu rozpadá pod rukama
+  en: My church is falling apart in my hands
+Milada: A to s tím nechcete nic dělat?
+  en: And you don't want to do anything about it?
+Farář: A co s tím jde dělat? Stěžovat si není komu
+  en: What is there to do? There's no one to complain to
+Farář: Můžeme se jen modlit, že bude líp
+  en: We can only pray for better days
 ::
 
-# 7. Žofka na louce (venku) – starts: more meadow sown – goes straight on
-::Zofka::
-spot louka2 = meadow near jirina
-at louka2
-hour 18:30 hold
-dots
-Jiřina: [křičí na Miladu: Žofka je v oku]
-Milada: [vyprostí ji, ošetří a sešije nohu]
-Jiřina: [děkuje, hladí psa]
-Jiřina: Louku znám líp než on.
-::
-
-# 8. Večer v hospodě – straight after Žofka – opens: footpaths
+# 7. Večer v hospodě – straight after the church – opens: footpaths
 ::Vecer::
 at hospoda
 hour 21 hold
 weather fair hold
 dots
 silence
-Bohouš: [opilý, vrávorá k Miladě]
-Bohouš: [ví, že má jeho drát: vrať mi ho]
-Milada: [neodpoví]
-Bohouš: [nebo si dej pozor, kudy chodíš]
-Hynek: [leští sklenice, nic neřekne]
+wait 2
+Hynek: Pivo?
+  en: Beer?
+Václav: Jen pro mě
+  en: Just for me
+Václav: Děkuju za ty ovce, Lado, snad se jim ty nohy zahojej
+  en: Thanks for the sheep, Lada, I hope their legs heal
+Milada: Neděkuj, spíš mi pomoz něco dělat s Bohoušem
+  en: Don't thank me, help me do something about Bohouš
+Václav: Co s nim chceš dělat?
+  en: What do you want to do with him?
+Milada: Nevim, promluvit s nim, říct mu, že nemá pytlačit
+  en: I don't know, talk to him, tell him to stop poaching
+Václav: ...
+Milada: Jdi za nim
+  en: Go over to him
+Václav: Je úplně na šrot, nemá cenu se s nim teď bavit
+  en: He's dead drunk, there's no point talking to him now
+Milada: ...
+Bohouš: COE, CO ČUMÍTE?
+  en: WHA, WHAT'RE YOU STARIN AT?
+Bohouš: PREJ STE MI LEZLI NA STATEK
+  en: HEARD YOU WERE SNOOPIN ROUND MY FARM
+Milada: Ještě jsme se nepředst...
+  en: We haven't been introd...
+Bohouš: JÁ VIM KDO SEŠ
+  en: I KNOW WHO YOU ARE
+Bohouš: SEŠ TA ZDRAVOTNICE
+  en: YOU'RE THAT NURSE
+Bohouš: TAY NIKDO ZACHRAŇOVAT NECHCE PRIN CEZ NO
+  en: NOBODY WANSH SAVIN HERE, PRINCESH
+Václav: Bohouši, klid...
+  en: Bohouš, easy...
+Bohouš: DRŽŽ HUBU, VÁCLAVE
+  en: SHHUT UP, VÁCLAV
+Bohouš: NEZASTÁVEJ SE JÍ
+  en: DON'T YOU STICK UP FOR HER
+Bohouš: SI MYSLÍ, ŽE SEM PŘIJEDE A VŠECHNO TU ZMĚNÍ JO
+  en: SHE THINKS SHE CAN COME HERE AND CHANGE EVERYTHING, HUH
+Bohouš: TADY JE TO MOE
+  en: THIS HERE'S MIIINE
+Milada: Chtěla jsem si promluvit
+  en: I wanted to talk
+Bohouš: ALE MNĚ JE TO U PRDELE
+  en: WELL, I DON'T GIVE A SHIT
+Milada: Na louce ležela srna. V tvym drátu
+  en: There was a deer lying on the meadow. In your wire
+Bohouš: A CO JAKO?
+  en: SO WHAT?
+Milada: Ležela tam celou noc
+  en: She lay there all night
+Bohouš: A CO JE TI DO TOHO?
+  en: WHAT'S IT TO YOU?
+Bohouš: KOUKEJ, KUDY CHODÍŠ, AŤ TAKY...
+  en: WATCH WHERE YOU'RE WALKIN, OR YOU'LL...
+Bohouš: NEZŮSTANEŠ NA POLI
+  en: END UP LYIN IN THAT FIELD TOO
+Milada: ...
+Hynek: Bohouši, nechceš jít trochu na vzduch?
+  en: Bohouš, why don't you get some air?
+Bohouš: JDU DO PRDELE
+  en: GO TO HELL, I'M LEAVIN
+Hynek: Měl by s nim někdo jít
+  en: Somebody should go with him
+Václav: ...
+Milada: ...
+Hynek: Je tma
+  en: It's dark
+Václav: Vždyť to tu zná
+  en: He knows the way
+Hynek: Tak ještě jedno?
+  en: One more, then?
+
 sound
+set cest_bylo = footpaths
 unlock footpath
 ::
 
 # ---------- Act 3: Rybník ----------
 
-# 9. U rybníka (venku), ráno – starts: a footpath drawn down to the map's
-# pond – opens: the cross
-# (from here all is quiet, till the end: only the bells at the funeral)
-::Rybnik::
-spot breh = water near footpath
-at breh
-hour 6 hold
-weather mist hold
+# 8. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
+# goes straight on (nobody's there: only the herd, and Jiřina's dog far off)
+::Noc::
+hour 23 hold
+weather fair hold
 silence
+spot breh = water near hospoda
+at breh
 dots
-Václav: [ukazuje do rákosí: leží tam Bohouš, zamotanej v drátu]
-Hynek: [hned výmluva: opilej, zamotal se do drátu po vojácích]
-Václav: [přikyvuje]
-Milada: [všimne si: kolem jsou všude srní stopy, jako by tu stálo celý stádo]
-Václav: [ptá se Milady, jestli tu něco viděla]
-Milada: [jen srny]
+hooves
+wait 4
+bark jirina
+wait 4
+::
+
+# 9. U rybníka, ráno – straight after the night; from Václav's down to the
+# pond – opens: the cross
+# (the rain is heard, then all is quiet till the end: only the bells at the
+# funeral)
+::Rybnik::
+at milada
+hour 7 hold
+weather rain hold
+sound
+dots
+wait 2
+Václav: Lado, pojď se mnou, rychle
+  en: Lada, come with me, quick
+Milada: Zase ovce?
+  en: The sheep again?
+Václav: K rybníku
+  en: To the pond
+at breh
+Václav: Tak tady je...
+  en: Here he is...
+Václav: Myslíš, že bys mohla...
+  en: Do you think you could...
+Václav: ...nějak mu pomoct?
+  en: ...help him somehow?
+Milada: Je celej modrej už
+  en: He's already blue
+Milada: To už asi nemá cenu, Vašku...
+  en: I don't think there's any point, Vašek...
+Václav: ...
+Václav: Asi se zamotal a spadnul do rybníka
+  en: He must've got tangled up and fallen into the pond
+Milada: Je celej rozdupanej, tys tu vedl ovce?
+  en: He's trampled all over, did you bring the sheep through here?
+Václav: To jsou srnčí stopy
+  en: Those are deer tracks
+silence
+Milada: Je jich tu strašně moc
+  en: There's an awful lot of them
+Milada: Celý stádo
+  en: A whole herd
+Milada: Jen srny
+  en: Only deer
+Václav: ...
+
 allow wayside-cross 1
 ::
 
 # 10. Umývání na statku – straight after the pond
 ::Umyvani::
 at statek
-hour 12 hold
+hour 9 hold
 weather cloudy hold
 dots
-Jiřina: [přišla pomoct, podává vodu]
-Milada: [myje tělo, věcně, jako sestra]
-Milada: [na hrudi modřiny jako od kopyt]
-Jiřina: Mrtvej je lehčí než živej.
-Milada: [na kotníku lesklý, čerstvě utažený oko]
-Milada: [doktor se ptá, co viděla; ona oko sundá a schová]
-Milada: Utonul.
+Jiřina: Tady máš lavor, dala jsem tam i hadr, co jsem tu našla
+  en: Here's the basin, I put in a rag I found here too
+Milada: Díky, už to snad bude, měly bychom jen dát dolů to bahno
+  en: Thanks, that should be nearly it, we just need to get the mud off
+Milada: Podivej se, jaký má modřiny na hrudníku
+  en: Look at the bruises on his chest
+Milada: Musej bejt od těch kopyt
+  en: They must be from the hooves
+Milada: Do kotníku má zaříznutej drát
+  en: There's wire cut into his ankle
+Jiřina: Vidíš, jak tu ten chlap žil
+  en: You see how the man lived
+Jiřina: Všude špína, samý krámy
+  en: Dirt everywhere, nothing but junk
+Jiřina: Tenhle člověk nemohl mít nikoho rád
+  en: A man like this can't have loved anyone
+Jiřina: Ve světnici jsem našla nějaký shnilý maso
+  en: I found some rotten meat in the front room
+Milada: A co ten pes venku?
+  en: And what about the dog outside?
+Jiřina: Vem si ho, ten za nic nemůže
+  en: Take him, it's not his fault
+Jiřina: Miladko, nedělá se mi z toho moc dobře
+  en: Miladka, this is making me feel ill
+Jiřina: Asi bych ti radši zavolala Václava
+  en: I think I'd better call Václav for you
 ::
 
 # 11. Pohřeb u křížku (venku) – starts: the cross put up (where the player
@@ -256,27 +521,52 @@ Milada: Utonul.
 ::Pohreb::
 spot krizek = by wayside-cross
 at krizek
-hour 15 hold
+hour 12 hold
+weather fair hold
 dots
 bells
-Farář: [u křížku: nešťastná náhoda]
-Hynek: [přikyvuje, sundá čepici]
-Farář: [zpovědní tajemství nese dál, tentokrát mu nevadí]
-chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost.]
+Farář: Tak nás opustil Bohuslav Dvořák,
+  en: So Bohuslav Dvořák has left us,
+Farář: když utonul v místním rybníce
+  en: having drowned in our village pond
+Hynek: ...
+Václav: ...
+Milada: ...
+Jiřina: ...
+Farář: Budiž mu země lehká
+  en: May the earth lie light upon him
 ::
 
 # 12. Zase u Jiřiny – straight after the funeral – opens: the camera; the
 # photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
 at jirina
-hour 7 hold
+hour 14 hold
 weather fair hold
 sound
 dots
-Milada: [zase měří Jiřině tlak, jako na začátku]
-Jiřina: [kouká z okna]
-Jiřina: Letos přijdou srny až k plotu.
-Milada: [hodí obě oka do kamen]
+Milada: Tak Jiřinko, tlak máš zas trochu nižší. Bereš ty prášky?
+  en: Well, Jiřinka, your pressure's a bit low again. Are you taking your pills?
+Jiřina: Beru
+  en: I am
+Milada: A Žofina? Už tě nebudí?
+  en: And Žofina? Does she still wake you up?
+Jiřina: Od tý noci ne
+  en: Not since that night
+Milada: A tu noc?
+  en: And that night?
+Jiřina: Tu noc štěkala až do rána
+  en: That night she barked till morning
+Milada: Nebyla ses podívat?
+  en: You didn't go and look?
+Jiřina: ...
+Jiřina: Nechceš ještě kafe?
+  en: Won't you stay for coffee?
+Milada: Dneska jo
+  en: Today I will
+Jiřina: Letos přijdou srny až k plotu
+  en: This year the deer will come right up to the fence
 unlock photo
-end with photo: [Závěrečná věta: Na statku se od toho podzimu nesvítí. Louka zarostla.]
+end with photo: Bohuslav Dvořák
+  en: Bohuslav Dvořák
 ::

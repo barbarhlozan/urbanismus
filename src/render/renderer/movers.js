@@ -144,7 +144,7 @@ export class MoverDrawing {
   renderBirds() {
     if (!this.birds) return;
     const half = Math.max(BIRD.span * this.camera.tile, BIRD.least / this.camera.zoom) / 2;
-    const shade = BIRD.shadow * (1 - (this.inkShown ?? 0));
+    const shade = BIRD.shadow * (1 - (this.light?.night ?? 0));
     const width = this.strokeK * BIRD.pen;
     const marks = [], shadows = [];
     for (const b of this.birds.visible()) {

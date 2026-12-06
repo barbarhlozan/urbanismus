@@ -213,7 +213,7 @@ export class ObjectDrawing {
     this.free = freeTest(world, this.config);
     this.lampRoom = null; // (buildStreet: worked out again when needed)
     if (this.lampsOn && [...keys].some((k) => k[0] === 'k')) this.dirty.add('lights'); // (lamps come and go)
-    if ((this.dark || this.gloom) && keys.size) this.dirty.add('lights'); // (windows come and go, or are hidden anew)
+    if ((this.light?.night ?? 0) > 0 && keys.size) this.dirty.add('lights'); // (windows come and go, or are hidden anew)
     if (this.objsAll) this.reapGhosts(true); // drawn for the old view
 
     const now = performance.now();

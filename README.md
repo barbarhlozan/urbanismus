@@ -132,6 +132,9 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - More live in the trees – the forests', the town's and those in gardens and yards: a few together in a crown, unseen, then
   off together in a short hop to a tree near by – the more trees, the more birds (`birds.trees`;
   `cmd.spawn('treeBirds')` sends them all off now).
+- As night comes the map is rubbed over with the side of a pencil, darkest in the small hours; lamps, lit
+  windows and headlights are left out of it. How much at which hour is `DAY.light` in
+  `src/render/shadows.js`, the lights `NIGHT` in `src/render/lights.js`.
 - The countryside sounds different through the day: in the morning a waking village, from noon
   the June forest, at night crickets and the open fields, each passing slowly into the next
   (`src/audio/birds.js`, `src/audio/night.js`).
@@ -141,11 +144,12 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   the screen – or, rarely, from the village loudspeakers, everywhere with their echo
   (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the
   story's `radio` and `announce`).
+- A herd can trample by unseen (the story's `hooves`; `src/audio/hooves.js`, `cmd.hooves()`).
+- A dog barks where the story has it (`bark statek`; `src/audio/dog.js`, `cmd.bark(4)`, the dev
+  Rádio menu).
 - A building can be let go (0 kept … 3 falling down): its windows broken and boarded up, holes
   in the roof, the plaster fallen off its walls in patches and cracks over the windows, the
   chimney broken off, the fence falling apart and the garden grown over with
-- A dog barks where the story has it (`bark statek`; `src/audio/dog.js`, `cmd.bark(4)`, the dev
-  Rádio menu).
   weeds and saplings – drawn only, whoever lives there stays (`src/render/decay.js`; the story's
   `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so).
 - Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own
@@ -190,10 +194,10 @@ it's picked, a tally stroke stands for each building still allowed, and with non
 is struck through. `cmd.story.counts()` (with `?dev`) shows what the rules see.
 While the story talks, the Build menu is put away; it comes back when the talk is over. The
 village's own kecy don't come up in the showcase. The camera opens only at the very end
-(`end with photo`): the photo drawn then has a **Konec** button, which turns the sheet over to a
-postcard's back, written on line by line (`src/ui/postcard.js`), and Konec there ends it.
+(`end with photo`): the photo drawn then has a **Konec** button, which
+ends it; put away with × instead, the player goes on taking photos.
 The story's `end` brings up a closing sheet (`src/ui/endSheet.js`): the town's name, the story's
-last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, starts the showcase
+last line and a thank you. Its **Hrát znovu**, or 45 s left on it, starts the showcase
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
 `src/story/showcase.js`).
 

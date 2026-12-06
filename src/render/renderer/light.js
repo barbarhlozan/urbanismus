@@ -2,22 +2,22 @@
 // the shadows it casts, swept across the view as it moves, the night's
 // grey, and the lights – windows, lamps and headlights.
 
-import { THEME } from '../../theme.js';
 import { wobble } from '../painter.js';
 import { VEHICLES } from '../vehicles.js';
 import { drawIn, drawEnabled, DRAW } from '../draw.js';
-import { SUN, DAY, sunFor, sunOfHour, hourAt } from '../shadows.js';
-import { LIGHTS, lampPool, headBeam } from '../lights.js';
+import { SUN, DAY, sunFor, sunOfHour, lightOf, hourAt } from '../shadows.js';
+import { NIGHT, softLamp, softFan, softPane, softSpill, headBeam } from '../lights.js';
 import { sunStyle } from '../sunFree.js';
 import { treeLightSector } from '../../../features/trees.js';
+import { MIST } from '../mist.js';
 import { hashKey, NO_COVER, COS30, r2 } from './shared.js';
 import { elKeyOf } from './movers.js';
 
 // An object's light shapes as path data, for the night's mask
 // (renderLights), worked out once per drawing: its outline (Painter.covers)
-// and each window's glow (a little larger than the pane) and the light it
-// throws on the ground, all rings turned anticlockwise, so rings of one
-// colour add up where they overlap.
+// its rings turned anticlockwise, so that where they overlap they add up,
+// and each window's pane with its glow and the light it throws on the
+// ground (lights.js).
 function lightShapes(night, px) {
   if (night.d?.px === px) return night.d;
   const xy = ([x, y]) => `${r2(x)} ${r2(y)}`;
@@ -26,14 +26,10 @@ function lightShapes(night, px) {
     for (let i = 0; i < pts.length; i++) a += pts[i][0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * pts[i][1];
     return `M${(a > 0 ? pts : [...pts].reverse()).map(xy).join('L')}Z`;
   };
-  const grow = (pts, by) => {
-    const cx = pts.reduce((t, p) => t + p[0], 0) / pts.length, cy = pts.reduce((t, p) => t + p[1], 0) / pts.length;
-    return pts.map(([x, y]) => { const l = Math.hypot(x - cx, y - cy) || 1; return [x + ((x - cx) / l) * by, y + ((y - cy) / l) * by]; });
-  };
   night.d = {
     px,
     cover: night.covers.map(ring).join(''),
-    wins: night.wins.map((w) => ({ n: w.n, glow: ring(grow(w.pts, 0.04 * px)), spill: w.spill ? ring(w.spill) : '' })).sort((p, q) => p.n - q.n),
+    wins: night.wins.map((w) => ({ n: w.n, pane: softPane(w.pts, NIGHT.glow * px), spill: w.spill && softSpill(w.spill) })).sort((p, q) => p.n - q.n),
   };
   return night.d;
 }
@@ -41,17 +37,23 @@ function lightShapes(night, px) {
 // night keep at each level of detail: every line close up (3), every other
 // further out, every 4th far out.
 const SHADE_TIERS = [3, 2, 1];
-// Seconds the night's strokes take to be hatched in, a set at a time
-// (renderNightCanvases); a share of the windows going out (or coming on)
-// each second; ms the shadows take to be drawn anew as the sun moves
-// (sweepShadows).
-const NIGHT_IN = 2.4;
-const INK_STEP = 0.1;
-const INK_EVERY = 500;
+// Seconds the night and the lights take to come to the hour's, when it
+// jumps (they follow a day going by at once, however fast); how fast the
+// windows go out (or come on), a share of them a second, at least.
+const EASE = 0.35;
 const WINDOWS_BY = 0.06;
-const SHADE_SWEEP = 1600;
 // ms between the sun's moves between the day's steps (followSun)
 const SUN_EVERY = 100;
+// The day turned on faster than this (hours a second): the shadows follow
+// every frame, the walls' hatching every STYLE_EVERY ms, and the hills'
+// shadows, dear to work out, are away until it slows.
+const RUSH = 0.5;
+const STYLE_EVERY = 400;
+// The hills' shadows follow the sun this far at a time (degrees, share of
+// their length), at most every HILLS_EVERY ms, the new fading in over the old
+// (gl/shadows.js).
+const HILLS_BY = [2, 0.06];
+const HILLS_EVERY = 1500;
 // While the view turns the map is drawn in draft (goDraft): it leaves out
 // the meadow's tufts and the buildings' and gardens' fine
 // detail (styles.css, svg.draft), and the objects' shadows (cast for the
@@ -62,7 +64,13 @@ const SUN_EVERY = 100;
 // turn redraws is drawn (frame), then are hatched in in `steps`, `step`
 // ms apart.
 const DRAFT = { steps: 3, step: 80 };
-const SWEEP_STEPS = 6; // ms the terrain as turned takes to fade, once the view rests (land)
+
+// Seconds since this was last asked (at most 0.1).
+function dtOf(r, name) {
+  const now = performance.now(), dt = Math.min(0.1, (now - (r[name] ?? now)) / 1000);
+  r[name] = now;
+  return dt;
+}
 
 export class LightDrawing {
   // An object's shadow (shadows.js): the feet of its walls and the other
@@ -77,53 +85,22 @@ export class LightDrawing {
     return painter.feet.length || painter.casts.length ? { feet: painter.feet, casts: painter.casts, project: painter.groundProjector() } : null;
   }
 
-  // The day steps to step i (DAY.steps): the night or not (drawn over
-  // everything, renderNight), how grey, the lamps and windows, and the
-  // hills' shadows, drawn again for the sun as it is then (between the
-  // steps the sun goes on by itself, followSun). Not mid-turn: false if
-  // put off, to try again.
+  // The day at step i (DAY.steps): the sun up or not. What goes on evenly
+  // is followLight's and followSun's. Not mid-turn: false if put off, to
+  // try again.
   setSun(i) {
     if (i == null || i === this.dayStep) return true;
     if (this.turning || this.bare) return false;
-    const step = DAY.steps[i];
+    const step = DAY.steps[i], drawn = this.dayStep != null;
     this.dayStep = i;
-    if (!!(step.gloom ?? 0) !== !!this.gloom) this.dirty.add('lights'); // (the objects' outlines, for the grey)
-    this.gloom = step.gloom ?? 0;
-    this.nightDepth = step.depth ?? 1;
-    // the main ink going over to the secondary (styles.css --ink-night on
-    // the map; the canvases', renderNightCanvases)
-    this.inkNight = step.ink ?? 0;
-    if ((step.windows ?? 0) !== this.litShare || !!step.night !== this.windowsDark) {
-      this.litShare = step.windows ?? 0;
-      this.windowsDark = !!step.night;
-      this.dirty.add('lights');
-    }
-    if (!!step.lamps !== !!this.lampsOn) {
-      this.lampsOn = !!step.lamps;
-      this.dirty.add('lights');
-    }
-    const dark = step.night ? 1 : 0;
-    if (dark !== this.dark) {
-      this.dark = dark;
-      this.dirty.add('lights');
-    }
-    const pos = step.night ? null : step.sun;
-    const sun = pos == null ? 'none' : `${pos}|${step.length ?? ''}|${step.hills ?? ''}`;
-    if (sun === this.sunAt) return true;
-    this.sunAt = sun;
-    this.sunPos = pos;
-    SUN.on = pos != null;
-    if (pos != null) [SUN.azimuth, SUN.length] = sunOfHour(this.hour()) ?? DAY.positions[pos];
-    // (the first sun of all just is; the next ones are drawn in)
-    const drawn = this.sunDrawn;
-    this.sunDrawn = true;
-    if (drawn && drawEnabled() && !this.shadesOff) this.sweepShadows(); // (out of sight while the view moves: they come back as they are)
-    // nothing of the objects is drawn anew for it: their shadows are cast
-    // on the GPU (gl/shadows.js), the stylesheet shows the walls' hatching
-    // and the trees' shaded sides the light has now (sunFree.js), the pen
-    // drawing in what comes into sight
+    this.dark = step.night ? 1 : 0;
+    const on = step.sun != null;
+    if (drawn && on === SUN.on) return true;
+    SUN.on = on;
+    if (on) [SUN.azimuth, SUN.length] = sunOfHour(this.hour()) ?? DAY.positions[step.sun];
     this.updateSunStyle(drawn && drawEnabled());
-    this.dirty.add('hillshade');
+    this.hillsFor = null; // (with the day turned on fast, the hills' wait till it slows: followSun)
+    if (!on || !this.rushing) this.dirty.add('hillshade');
     return true;
   }
 
@@ -132,20 +109,65 @@ export class LightDrawing {
     return DAY.on || DAY.held == null ? hourAt(this.world.time) : DAY.held;
   }
 
-  // The sun going on between the day's steps (sunOfHour), a little at a
-  // time: the objects' shadows follow it at once (cast on the GPU,
-  // gl/shadows.js), the walls' hatching and the trees' shaded sides as
-  // the light comes round to them (updateSunStyle); the hills' wait for
-  // the next step (setSun). Not mid-turn.
+  // The sun going on (sunOfHour), a little at a time: the objects'
+  // shadows follow it at once (cast on the GPU, gl/shadows.js), the walls'
+  // hatching and the trees' shaded sides as the light comes round to them
+  // (updateSunStyle), the hills' every so often. Not mid-turn.
   followSun() {
-    if (this.turning || !SUN.on || this.dayStep == null) return;
+    if (this.turning || this.dayStep == null) return;
+    const now = performance.now(), hour = this.hour();
+    // (how fast the day goes, so far: hours a second, the shorter way round)
+    const gone = Math.abs(((hour - (this.hourWas ?? hour) + 36) % 24) - 12), dt = now - (this.hourWasAt ?? now);
+    this.hourWas = hour;
+    this.hourWasAt = now;
+    if (dt > 0 && gone < 3 && gone / (dt / 1000) > RUSH) this.rushedAt = now;
+    this.rushing = now - (this.rushedAt ?? -1e9) < 200;
+    if (!SUN.on) return;
+    if (this.rushing || now - (this.sunFollowed ?? 0) >= SUN_EVERY) {
+      this.sunFollowed = now;
+      const at = sunOfHour(hour);
+      if (at && (at[0] !== SUN.azimuth || at[1] !== SUN.length)) {
+        [SUN.azimuth, SUN.length] = at;
+        this.styleLate = true;
+      }
+    }
+    if (this.styleLate && (!this.rushing || now - (this.styledAt ?? 0) > STYLE_EVERY)) {
+      this.styledAt = now;
+      this.styleLate = false;
+      this.updateSunStyle(drawEnabled() && !this.rushing);
+    }
+    const was = this.hillsFor;
+    if (this.rushing || (was && now - was.at < HILLS_EVERY)) return;
+    if (was && Math.abs(was.azimuth - SUN.azimuth) < HILLS_BY[0] && Math.abs(was.length / SUN.length - 1) < HILLS_BY[1]) return;
+    // (a first one, or one after the hills were away, just comes: renderShadeCanvas fades them)
+    if (was && (this.hillsShown ?? 1) > 0.01) this.glShadows?.fadeHills();
+    this.hillsFor = { azimuth: SUN.azimuth, length: SUN.length, at: now };
+    this.dirty.add('hillshade');
+  }
+
+  // The lights of the hour (lightOf), every frame: how dark the night is,
+  // how strong the shadows, how far up the lamps – eased, for an hour
+  // jumped to – and the windows going on and out one by one.
+  followLight(dt) {
+    const at = lightOf(this.hour());
+    const s = (this.light ??= { ...at }), k = this.rushing ? 1 : 1 - Math.exp(-dt / EASE);
+    for (const name of ['night', 'shade', 'lamps']) {
+      s[name] += (at[name] - s[name]) * k;
+      if (Math.abs(s[name] - at[name]) < 0.002) s[name] = at[name];
+    }
+    const left = at.windows - s.windows, by = dt * Math.max(WINDOWS_BY, Math.abs(left) * 2);
+    s.windows += Math.max(-by, Math.min(by, left));
+    const on = s.lamps > 0;
+    if (on !== this.lampsOn) {
+      this.lampsOn = on;
+      this.dirty.add('lights');
+    }
     const now = performance.now();
-    if (now - (this.sunFollowed ?? 0) < SUN_EVERY) return;
-    this.sunFollowed = now;
-    const at = sunOfHour(this.hour());
-    if (!at || (at[0] === SUN.azimuth && at[1] === SUN.length)) return;
-    [SUN.azimuth, SUN.length] = at;
-    this.updateSunStyle(drawEnabled());
+    if (this.mistComing && s.night > 0 && now - this.mistLaid > 60) this.dirty.add('lights');
+    if (Math.round(s.windows * 100) !== this.litDrawn && now - (this.litAt ?? 0) > 100) {
+      this.litAt = now;
+      this.dirty.add('lights');
+    }
   }
 
   // The stylesheet for the sun and the view as they are (sunFree.js); with
@@ -172,38 +194,26 @@ export class LightDrawing {
   }
 
   // The lights (lights.js), left out of the night (see the constructor).
-  // On the ground: with the lamps on (DAY.steps `lamps`), a pool under
-  // every street lamp, and at night the light a lit window low on its
-  // wall throws on the ground before it – the objects, drawn over the
-  // ground, hide what of it lies behind them. Over the objects, the night
-  // is their outlines (Painter.covers), painted from the furthest to the
-  // nearest (this.order), each with its own lights left out after it: the
-  // windows lit (`windows`: so many tenths of them, by each window's
-  // number, Painter._window), a hole a little larger than the pane, so its
-  // own paper shows with a glow about it, and the lamps' heads – so a house
-  // hides the windows behind it along its outline. The lamps' pools are cut
-  // out of the shadows' masks too (lightCuts). Drawn again when the lamps
-  // come on or go off, the share of windows changes, objects are drawn
-  // anew, and once a turn of the view rests; while it turns, the objects'
-  // night lies over everything (it can't follow them), and the ground's
-  // pools turn as a sheet.
+  // On the ground: with the lamps on, a pool under every street lamp, and
+  // the light a lit window low on its wall throws on the ground before it –
+  // the objects, drawn over the ground, hide what of it lies behind them.
+  // Over the objects, the night is their outlines (Painter.covers), painted
+  // from the furthest to the nearest (this.order), each with its own lights
+  // left out after it: the windows lit (so many hundredths of them, by each
+  // window's number, Painter._window) and the lamps' heads – so a house
+  // hides the windows behind it along its outline. Drawn again when the
+  // lamps come on or go off, the windows change, objects are drawn anew,
+  // and once a turn of the view rests; while it turns, the objects' night
+  // lies over everything (it can't follow them), and the ground's pools
+  // turn as a sheet.
   renderLights() {
     const px = this.camera.tile;
     const project = (x, y, z) => this.project(x, y, z);
     const turning = this.turning || !this.order;
-    const lit = this.dark && !turning ? Math.round((this.litShown ?? this.litShare ?? 0) * 100) : 0;
-    this.litDrawn = Math.round((this.litShown ?? this.litShare ?? 0) * 100);
-    const parts = []; // [light?, path data], in order
-    const each = []; // (the same, one shape each: the GPU's, gl/night.js)
-    const add = (light, d) => {
-      if (!d) return;
-      each.push([light, d]);
-      const last = parts[parts.length - 1];
-      if (last && last[0] === light) last[1] += d;
-      else parts.push([light, d]);
-    };
-    let pools = '';
-    const ground = []; // (the pools and the windows' light on the ground, one by one)
+    this.litDrawn = Math.round((this.light?.windows ?? 0) * 100);
+    const lit = turning ? 0 : this.litDrawn;
+    const cover = this.mistCover(), ground = [];
+    this.glMist = [...cover];
     const view = `${this.camera.angle}|${px}`;
     for (const e of turning ? this.objs.values() : this.order) {
       const lamp = this.lampsOn && e.key?.[0] === 'k' && (e.lampHead ?? e.at?.points?.[0]); // (the light where its head hangs)
@@ -211,38 +221,48 @@ export class LightDrawing {
       if (lamp) {
         // (worked out once per view and lamp)
         if (e.lampD?.view !== view || e.lampD.at !== lamp) {
-          const [pool, h] = lampPool(lamp[0], lamp[1], project, px, lamp[2] != null ? { ...LIGHTS, high: lamp[2] } : LIGHTS);
-          e.lampD = { view, at: lamp, pool, head: h };
+          e.lampD = { view, at: lamp, soft: softLamp(lamp[0], lamp[1], project, px, lamp[2]) };
         }
-        pools += e.lampD.pool;
-        if (e.lampD.pool) ground.push(e.lampD.pool);
-        head = e.lampD.head;
+        ground.push(...e.lampD.soft);
+        head = e.lampD.soft[1];
       }
       if (turning) continue;
-      const n = e.night && lightShapes(e.night, px);
-      if (n?.cover) add(false, n.cover); // (by day too, for the night as it comes in or lifts)
-      if (head) add(true, head);
+      const under = e.g?.classList.contains('mist-under');
+      const n = !under && e.night && lightShapes(e.night, px);
+      if (n?.cover) cover.push(n.cover); // (by day too, for the night as it comes in or lifts)
+      if (head) cover.push(head);
       if (lit && n) {
         for (const w of n.wins) {
           if (w.n >= lit) continue;
-          add(true, w.glow);
+          cover.push(w.pane);
           if (w.spill) ground.push(w.spill);
         }
       }
+      // (the mist it stands in, over its windows)
+      if (this.mistLevel != null && e.g) for (const p of e.g.querySelectorAll(':scope > .mist-cover:not(.leaving) > .mist')) cover.push(p.getAttribute('d'));
     }
-    this.glCover = each;
+    this.glCover = cover;
     this.glGround = ground;
-    // (the shadows' masks, only when the pools change: a change repaints them)
-    if (pools !== this.poolsCut) {
-      this.poolsCut = pools;
-      const cut = pools ? `<path class="light" d="${pools}"/>` : '';
-      for (const el of this.lightCuts) el.innerHTML = cut;
-    }
+  }
+
+  // The mist (renderMist), in the night as what stands is: its paper lies
+  // over the ground's. While a step of it comes or goes, the strip it gains
+  // or loses as far as it has got ([data, how far]), under the rest.
+  mistCover() {
+    const now = performance.now(), k = Math.min(1, (now - (this.mistAt ?? -1e9)) / MIST.fade);
+    const of = (g) => [...g.querySelectorAll('.mist')].map((p) => p.getAttribute('d'));
+    const groups = [...this.layers.mist.children];
+    const old = groups.filter((g) => g.classList.contains('leaving')).pop(), cur = groups.find((g) => !g.classList.contains('leaving'));
+    this.mistComing = k < 1;
+    this.mistLaid = now;
+    if (k >= 1) return cur ? of(cur) : [];
+    const [part, whole, far] = this.mistRising ? [cur, old, k] : [old, cur, 1 - k];
+    return [...(part ? of(part).map((d) => [d, far]) : []), ...(whole ? of(whole) : [])];
   }
 
   // The lights of what moves, at night (with the lamps on): a beam on the
   // ground ahead of every car, bus, lorry and train (lights.js headBeam),
-  // as polygons in scene px, for the night's canvas to rub out
+  // as polygons in scene px, for the night to leave out
   // (renderNightGround) – over the map's drawing, under what moves and
   // under the buildings in front.
   headlights() {
@@ -304,7 +324,10 @@ export class LightDrawing {
       cast: SUN.on && SUN.hatch ? sunFor(cam).cast : [0, 0],
       iso: [(ux - uy) * COS30 * T, (ux + uy) * 0.5 * T, (vx - vy) * COS30 * T, (vx + vy) * 0.5 * T],
     };
-    this.glShadows.draw({ ...look, hold: (this.shadesOff && !this.shadesComing) || this.turning, shown: this.shadesShown ?? 1, sun: casting });
+    // (the hills' away while the day is turned on fast, back once it slows)
+    const gone = this.rushing || (this.hillsFor == null && SUN.on), step = dtOf(this, 'hillsAt') / 0.5;
+    this.hillsShown = Math.max(0, Math.min(1, (this.hillsShown ?? 1) + (gone ? -step : step)));
+    this.glShadows.draw({ ...look, strength: this.light?.shade ?? 1, hills: this.hillsShown, hold: (this.shadesOff && !this.shadesComing) || this.turning, shown: this.shadesShown ?? 1, sun: casting });
   }
 
   hideShadows() {
@@ -312,7 +335,6 @@ export class LightDrawing {
     if (this.shadesOff) return;
     this.shadesOff = true;
     cancelAnimationFrame(this.shadesIn);
-    this.sweep?.end();
     this.shadesShown = 0;
   }
 
@@ -332,124 +354,19 @@ export class LightDrawing {
     next();
   }
 
-  // The sun has moved a step: the hills' shadows as they were stay, under
-  // a ragged front that goes across the view the way a hand hatches
-  // (across the lines), and the new ones come in behind it, over
-  // SHADE_SWEEP ms – the old a copy of their sheet and masks, clipped to
-  // what the front has not reached, the new clipped to what it has. (The
-  // objects' follow the sun as it goes, followSun.) A sweep still going
-  // ends at once.
-  sweepShadows() {
-    this.sweep?.end();
-    const veil = this.shadeVeil, h = SUN.hatch;
-    if (!veil || !h) return;
-    const old = veil.cloneNode(true);
-    for (const el of old.querySelectorAll('[id]')) el.id = `${el.id}-was`;
-    for (const el of old.querySelectorAll('[fill^="url(#"], [mask^="url(#"]')) {
-      for (const a of ['fill', 'mask']) {
-        const v = el.getAttribute(a);
-        if (v?.startsWith('url(#')) el.setAttribute(a, v.replace(/\)$/, '-was)'));
-      }
-    }
-    veil.parentNode.insertBefore(old, veil);
-    const defs = this.svg.querySelector('defs');
-    defs.insertAdjacentHTML('beforeend', '<clipPath id="sweep-new" clipPathUnits="userSpaceOnUse"><path/></clipPath><clipPath id="sweep-old" clipPathUnits="userSpaceOnUse"><path/></clipPath>');
-    const [pNew, pOld] = ['#sweep-new path', '#sweep-old path'].map((q) => defs.querySelector(q));
-    veil.setAttribute('clip-path', 'url(#sweep-new)');
-    old.setAttribute('clip-path', 'url(#sweep-old)');
-    // the map in the front's axes: u along the hatching, v across it
-    const a = ((h.angle + 90) * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
-    // (across what is in view, so it is seen going all the way)
-    const cam = this.camera, px = cam.tile, m = 80;
-    const corners = [[-m, -m], [innerWidth + m, -m], [-m, innerHeight + m], [innerWidth + m, innerHeight + m]].map(([x, y]) => [(x - cam.panX) / cam.zoom, (y - cam.panY) / cam.zoom]);
-    const us = corners.map(([x, y]) => -x * sn + y * c), vs = corners.map(([x, y]) => x * c + y * sn);
-    const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
-    const jag = px * 0.9, n = Math.max(8, Math.ceil((u1 - u0) / (px * 0.7)));
-    const off = Array.from({ length: n + 1 }, (_, i) => (hashKey(`sweep${i}`) % 1000) / 1000 * jag);
-    const at = (u, v) => `${r2(v * c - u * sn)} ${r2(v * sn + u * c)}`;
-    // in SWEEP_STEPS steps, as stop-motion: each moves the front over a
-    // block of the view (and repaints the shadows whole)
-    const start = performance.now();
-    let shown = -1;
-    const step = () => {
-      const i = Math.min(SWEEP_STEPS, Math.floor(((performance.now() - start) / SHADE_SWEEP) * SWEEP_STEPS) + 1);
-      if (i === shown) {
-        this.sweep.raf = requestAnimationFrame(step);
-        return;
-      }
-      shown = i;
-      const t = i / SWEEP_STEPS, e = t * t * (3 - 2 * t);
-      const f = v0 - jag + (v1 - v0 + 2 * jag) * e;
-      const front = off.map((o, i) => [u0 + ((u1 - u0) * i) / n, f + o - jag / 2]);
-      pNew.setAttribute('d', `M${at(u0, v0 - jag * 2)}L${at(u1, v0 - jag * 2)}${front.slice().reverse().map(([u, v]) => `L${at(u, v)}`).join('')}Z`);
-      pOld.setAttribute('d', `M${at(u0, v1 + jag * 2)}L${at(u1, v1 + jag * 2)}${front.slice().reverse().map(([u, v]) => `L${at(u, v)}`).join('')}Z`);
-      if (this.glShadows) this.glShadows.dirty.hills = this.glShadows.dirty.objects = true; // (the clips are outside the sheets they watch)
-      if (t < 1) this.sweep.raf = requestAnimationFrame(step);
-      else this.sweep.end();
-    };
-    this.sweep = {
-      end: () => {
-        cancelAnimationFrame(this.sweep?.raf);
-        old.remove();
-        veil.removeAttribute('clip-path');
-        defs.querySelector('#sweep-new')?.remove();
-        defs.querySelector('#sweep-old')?.remove();
-        this.sweep = null;
-      },
-    };
-    step();
-  }
-
-  // The night, every frame (gl/night.js): its grey easing to the
-  // hour's (this.gloom, a little each frame), the paper's strokes at night
-  // – every line close up, fewer further out, as the shadows' – and the
-  // lights rubbed out: on the ground, the lamps' pools, the windows' light
+  // The night, every frame (gl/night.js): as dark as the hour has it, the
+  // lights left out – on the ground, the lamps' pools, the windows' light
   // and the beams of what moves; over the objects, their lit windows.
   renderNightCanvases(dt) {
-    const { camera } = this, now = performance.now();
-    this.inkShown = (this.inkShown ?? 0) + ((this.inkNight ?? 0) - (this.inkShown ?? 0)) * Math.min(1, dt / 1.6);
-    if (Math.abs(this.inkShown - (this.inkNight ?? 0)) < 0.01) this.inkShown = this.inkNight ?? 0;
-    // the map's main ink (styles.css --ink-night) in steps of INK_STEP, at
-    // most every INK_EVERY ms – each change restyles the whole map
-    const ink = Math.round(this.inkShown / INK_STEP) * INK_STEP;
-    if (ink !== this.inkSet && (now - (this.inkAt ?? 0) > INK_EVERY || this.inkSet == null || this.inkShown === this.inkNight)) {
-      this.inkSet = ink;
-      this.inkAt = now;
-      for (const el of this.svgs) el.style.setProperty('--ink-night', `${Math.round(ink * 100)}%`);
-    }
-    this.nightGrey += ((this.gloom ?? 0) - this.nightGrey) * Math.min(1, dt / 1.6);
-    if (Math.abs(this.nightGrey - (this.gloom ?? 0)) < 0.004) this.nightGrey = this.gloom ?? 0;
-    const pal = THEME.palette;
-    // each set of the night's strokes hatched in (or rubbed out) over
-    // NIGHT_IN seconds as the night deepens (or lifts)
-    const want = [this.dark ? 1 : 0, this.dark && (this.nightDepth ?? 1) >= 2 ? 1 : 0, this.dark && (this.nightDepth ?? 1) >= 3 ? 1 : 0];
-    this.reveal ??= [...want];
-    this.reveal = this.reveal.map((r, i) => (r < want[i] ? Math.min(want[i], r + dt / NIGHT_IN) : Math.max(want[i], r - dt / NIGHT_IN)));
-    // the windows going out (or coming on) one by one, not a tenth at once
-    const target = this.litShare ?? 0;
-    this.litShown = (this.litShown ?? target) + Math.max(-dt * WINDOWS_BY, Math.min(dt * WINDOWS_BY, target - (this.litShown ?? target)));
-    if (Math.round(this.litShown * 100) !== this.litDrawn && now - (this.litAt ?? 0) > 150) {
-      this.litAt = now;
-      this.dirty.add('lights');
-    }
-    const look = {
-      grey: this.nightGrey,
-      colour: pal.detail,
-      // (in steps, ten a second, as stop-motion: each step repaints both
-      // canvases whole)
-      reveal: this.reveal.map((r) => Math.round(r * NIGHT_IN * 10) / (NIGHT_IN * 10)),
-      tier: SUN.hatch && this.reveal.some((r) => r > 0) ? SHADE_TIERS[this.lodLevel ?? 0] ?? 1 : -1,
-      hatch: SUN.hatch,
-      px: camera.tile,
-      stroke: this.strokeK ?? 1,
-    };
-    const d = this.drawn;
-    if (!this.glNight || !d) return;
+    this.followLight(dt);
+    if (!this.glNight || !this.drawn) return;
     const view = this.glView();
+    const look = { dark: this.light.night * NIGHT.wash, lit: this.light.lamps, hatch: SUN.hatch };
     this.glNight[0].draw(view, { ...look, lights: this.glGround, sheet: this.nightSheet, beams: this.headlights() });
     // (while the view turns the objects' night can't follow them: they go
-    // without, bare paper, as they are drawn bare – the lights on the ground stay)
-    this.glNight[1].draw(view, { ...look, cover: this.turning ? NO_COVER : this.glCover });
+    // without, bare paper, as they are drawn bare – the lights on the ground
+    // and the mist stay)
+    this.glNight[1].draw(view, { ...look, cover: this.turning ? this.glMist ?? NO_COVER : this.glCover, sheet: this.nightSheet });
   }
 
   // Every object's shadow drawn again from its feet, with SUN as it is

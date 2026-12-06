@@ -568,10 +568,9 @@ export class NetworkDrawing {
   renderGlLines() {
     const gl = this.glLines, d = this.drawn;
     if (!gl || !d) return;
-    const night = this.inkSet ?? 0;
     gl.draw(this.glLineView(), {
       stroke: this.strokeK, near: !!this.railsNear, far: this.lodLevel === 2, palette: THEME.palette,
-      fg: night > 0.005 ? mixColour(THEME.palette.main, THEME.palette.detail, night) : THEME.palette.main,
+      fg: THEME.palette.main,
       wash: this.lineWash(),
     });
   }

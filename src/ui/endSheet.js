@@ -1,5 +1,5 @@
 // The closing sheet: what the story's `end` brings up (story/README.md) –
-// the town's name, the story's last line, and where the game can be found,
+// the town's name, the story's last line, and a thank you,
 // on a panel in the middle of the screen, the town blurred behind it. In
 // the showcase (story/showcase.js) its one button starts the game again
 // for the next visitor, and so does the sheet left a while (`after`);

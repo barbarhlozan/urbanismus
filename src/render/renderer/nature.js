@@ -146,8 +146,13 @@ export class NatureDrawing {
       g.innerHTML = svg;
       if (animate) mistIn(g, { seed });
     }
+    if (animate) {
+      this.mistAt = performance.now(); // (the night over it, mistCover)
+      this.mistRising = (level ?? -Infinity) > (this.mistLevel ?? -Infinity);
+    }
     this.mistLevel = level;
     for (const e of this.objs.values()) this.coverMist(e, animate);
+    this.renderLights();
   }
 
   // What of an object is under the mist: covered over with paper and the

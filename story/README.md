@@ -79,6 +79,7 @@ The wind blows over the meadow.
 |---|---|
 | `::Name::` | starts a branch (a line of just `::` ends it; the next `::Name::` does too) |
 | `Speaker: text` | a line of dialogue, in a bubble over the scene's building (see below) |
+| `en: text` (on the line under) | the line above in English, for who plays in English (without it they read it as it is); under narration, a choice, `chronicle:` and `end:` too. Names stay as they are |
 | `Speaker @place: text` | …over that building instead, for this line |
 | `at place` | where the lines after it are said: a name picked or a house number (`at nowhere`: none) |
 | `dots` / `dots place` | three dots over that building (or where the lines are said); the story waits till the player clicks them or the building |
@@ -89,7 +90,7 @@ The wind blows over the meadow.
 | `if condition -> Branch` | …only if the condition holds |
 | `set name = value` | remember a number (`set asked = asked + 1`) for later conditions |
 | `chronicle: text` | write a line in the town's chronicle (the book by the town's name) |
-| `end with photo: text` | not the end yet: the next photo drawn has a **Konec** button – the sheet turns over to a postcard's back, written on, and Konec there ends the game as `end: text` does |
+| `end with photo: text` | not the end yet: the next photo drawn has a **Konec** button, which ends the game as `end: text` does |
 | `end` / `end: text` | the game ends: a closing sheet with the town's name and that line (the showcase then starts again, for the next visitor) |
 | `unlock name` / `lock name` | what may be built, and which buttons show (see below) |
 | `allow name 2` | open it, and at most two of it standing (ruins don't count; the next `unlock` or `lock` of it ends the limit) |
@@ -108,6 +109,8 @@ The wind blows over the meadow.
 | `bark place` / `bark` / `bark off` | a dog barks at that building, about 17 seconds, heard from its side of the screen and in a silence too (`bark`: nowhere in particular; `off`: hushed) |
 | `silence` / `sound` | everything out there goes quiet – the birds, the rain, the wind, the radio, and nothing rings or plays by itself – over a moment / it all comes back; the voices are still heard. A silence lasts till `sound`, from one branch into the next |
 | `bells` | the church bells now, a whole peal (heard in a silence too) |
+| `hooves` | a herd tramples by, unseen, about 9 seconds (heard in a silence too) |
+| `wait 6` | nothing is said for 6 seconds |
 | `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |
 | `announce` | the song from the village loudspeakers, heard everywhere |
 | `# …` | a comment |

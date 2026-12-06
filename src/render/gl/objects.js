@@ -320,6 +320,17 @@ export class GLObjects {
       this.stylesDirty = this.changed = true;
     };
     new MutationObserver(restyle).observe(svg, { attributes: true, attributeFilter: ['class', 'style'] });
+    // (the colour scheme's are on the page itself: theme.js – other things
+    // are written there too, so asked again only when a colour differs)
+    const root = document.documentElement;
+    const schemeNow = () => `${root.className}|${['bg', 'main', 'detail', 'shade', 'green'].map((n) => root.style.getPropertyValue(`--${n}`)).join()}`;
+    let scheme = schemeNow();
+    new MutationObserver(() => {
+      const now = schemeNow();
+      if (now === scheme) return;
+      scheme = now;
+      restyle();
+    }).observe(root, { attributes: true, attributeFilter: ['class', 'style'] });
     // (the groups' opacities depend on classes only)
     new MutationObserver(() => this.opacities?.clear()).observe(svg, { attributes: true, attributeFilter: ['class'] });
     if (sunCss) new MutationObserver(restyle).observe(sunCss, { childList: true, characterData: true, subtree: true });

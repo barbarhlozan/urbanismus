@@ -396,7 +396,6 @@ export class ParticleCanvas {
   lay(camera, stroke) {
     const pen = this.gl;
     pen.begin(camera, stroke);
-    if (this.pal) pen.pal = this.pal;
     if (this.marks) pen.marks(this.marks);
     pen.end();
     this.view = { zoom: camera.zoom, panX: camera.panX, panY: camera.panY };
