@@ -192,7 +192,10 @@ The showcase is told by the clock: its day is eight minutes long, a little clock
 town's name shows the hour, and each scene comes at its hour if what it needs is built; if
 not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
-it's ready (rules `at 10:00 when …`, story/README.md). Nobody
+it's ready (rules `at 10:00 when …`, story/README.md). After the night's council the
+village has wood for one thing only: a fence round the meadow (six stretches) or a posed, a
+high seat by the woods; whichever stands first, the other is locked, and the third act is told
+after it (`set volba`, `if volba == 2 -> …`). Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
 off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats

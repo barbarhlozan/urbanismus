@@ -70,7 +70,7 @@ is half an hour).
 | `residents`, `jobs` | people living and working in town |
 | `buildings` | everything built (ruins too) |
 | `ruins` | buildings burnt down and not cleared away (a burnt house counts as no `house`) |
-| `roads`, `lanes`, `streets`, `footpaths`, `railways` | how long, in dots |
+| `roads`, `lanes`, `streets`, `footpaths`, `railways`, `fences` | how long, in dots |
 | `bridges` | crossings over water |
 | `footpath_water` | footpath dots that come down to a pond or a lake (not the river): a path drawn to the water |
 | `trees` | trees and other nature on the map |

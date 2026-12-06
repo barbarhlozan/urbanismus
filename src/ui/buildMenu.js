@@ -60,7 +60,7 @@ import { waitingHome } from '../story/storyteller.js';
 import { normalName } from '../story/script.js';
 
 // a story's name for something built that isn't its tool's (want)
-const WANT_ALIAS = { footpath_water: 'path', footpath: 'path', footpaths: 'path' };
+const WANT_ALIAS = { footpath_water: 'path', footpath: 'path', footpaths: 'path', fences: 'fence' };
 import { sketchLine, seedOf } from '../render/sketch.js';
 
 // The menu's tabs. Few buildings are offered for now, so the groups

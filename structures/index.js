@@ -63,6 +63,7 @@ import * as heritage from './heritage.js';
 import * as station from './station.js';
 import { busStop } from './busStop.js';
 import { wayside } from './wayside.js';
+import { highSeat } from './posed.js';
 import * as landmarks from './landmarks.js';
 import * as grounds from './grounds.js';
 import * as mine from './mine.js';
@@ -113,7 +114,7 @@ export const STRUCTURES = [
   industry.cukrovar,
   // Prostranství
   park.green, park.meadow, park.playgroundSmall, park.playgroundLarge, park.pitchSmall, park.sportsGround,
-  park.gardenPark, park.forestPark, park.pondPark, park.pond, park.pondLarge, park.field, park.fieldLarge, park.play, park.playLarge, park.well, park.lavicka, park.plantedTree, park.summerCinema,
+  park.gardenPark, park.forestPark, park.pondPark, park.pond, park.pondLarge, park.field, park.fieldLarge, park.play, park.playLarge, park.well, park.lavicka, park.plantedTree, highSeat, park.summerCinema,
   square.plaza, square.marketSquare, square.precinctLarge,
   // Památky
   heritage.chapel, wayside, square.monument, heritage.church, heritage.townHall, heritage.townHallSmall, heritage.townHallLarge, heritage.memorial,
@@ -127,7 +128,7 @@ export const STRUCTURES = [
 // squares and the summer cinema are no longer offered: a park or a náves is made of small things now (trees, benches,
 // a pond, a pitch, a monument) and the footpaths the player draws.
 export const REVIEWED = new Set(['bus-stop', 'house', 'house-wide', 'family-house', 'family-house-wide', 'vymenek', 'chapel', 'wayside-cross', 'monument', 'church',
-  'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'bench', 'planted-tree',
+  'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'bench', 'planted-tree', 'posed',
   'hospoda', 'hospoda-wide', 'penzion', 'statek', 'statek-large', 'stodola', 'jzd']);
 
 export const STRUCTURE_TYPES = Object.fromEntries(STRUCTURES.map((s) => [s.id, s]));

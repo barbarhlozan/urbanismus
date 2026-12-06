@@ -20,7 +20,8 @@ The first version is done (the Build menu's dots and tallies, the end sheet,
    scenes (the night between Večer and Rybník is long unless wound on).
 5. **A choice** – after Bohouš's threat, a fence round the meadow (for
    Jiřina) or a hunting stand by the woods (for Václav), only one of them;
-   act 3 told differently after each, the same funeral, another chronicle line.
+   act 3 told differently after each, the same funeral, another chronicle line. Done
+   (first version): Rada, then Plot or Posed (`structures/posed.js`).
 6. **People on the map** – the story's people are someone you can follow:
    each has a house and goes about the day; a scene calls them and they
    walk to its place before it starts (Milada to Václav's gate; Bohouš at

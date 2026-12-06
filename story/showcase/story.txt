@@ -90,8 +90,14 @@ if seen(Statek) trigger Hospoda at 15:30 when hospoda >= 1
 if seen(Hospoda) trigger Kostel at 17:00 when church >= 1
 if seen(Kostel) trigger Zofka at 18:30 when meadow_area >= louka_bylo + 6
 if seen(Zofka) trigger Vecer
+# The choice: wood enough for one of them (Rada) – a fence round the meadow
+# for Jiřina, or a high seat by the woods for Václav. Whichever is built
+# first is the one (the other locked), and act 3 is told after it.
+if seen(Vecer) trigger Rada
+if seen(Rada) and fences >= 6 and not seen(Posed) trigger Plot
+if seen(Rada) and posed >= 1 and not seen(Plot) trigger Posed
 # Act 3: Rybník (the next morning)
-if seen(Vecer) trigger Rybnik at 6:00 when footpath_water >= 1
+if seen(Rada) trigger Rybnik at 6:00 when (fences >= 6 or posed >= 1) and footpath_water >= 1
 if seen(Rybnik) trigger Umyvani
 if seen(Umyvani) trigger Pohreb at 15:00 when wayside_cross >= 1
 if seen(Pohreb) trigger Konec
@@ -232,12 +238,41 @@ sound
 unlock footpath
 ::
 
+# 8a. Rada (the choice), the same night – straight after the pub – opens:
+# the fence and the high seat, one of them
+::Rada::
+at vaclav
+hour 22
+dots
+Václav: [na zápraží, ještě rozčilenej z hospody: postaví u lesa posed]
+Václav: [bude tam sedět po nocích a uvidí, kdo na louku chodí]
+at jirina
+Jiřina: [z okna: hlídat? louku zahradit, ať tam srny maj klid]
+Jiřina: [dřeva je jen na jedno. Buď plot, nebo posed.]
+unlock fence
+allow posed 1
+::
+
+# 8b. The fence round the meadow: the high seat won't be built
+::Plot::
+lock posed
+set volba = 1
+::
+
+# 8c. The high seat by the woods: no fence
+::Posed::
+lock fence
+set volba = 2
+::
+
 # ---------- Act 3: Rybník ----------
 
 # 9. U rybníka (venku), ráno – starts: a footpath drawn down to the map's
-# pond – opens: the cross
+# pond, and the fence or the high seat built – opens: the cross
 # (from here all is quiet, till the end: only the bells at the funeral)
+# Told after the fence (Jiřina's way); after the high seat, RybnikPosed
 ::Rybnik::
+if volba == 2 -> RybnikPosed
 spot breh = water near footpath
 at breh
 hour 6
@@ -248,8 +283,29 @@ Václav: [ukazuje do rákosí: leží tam Bohouš, zamotanej v drátu]
 Hynek: [hned výmluva: opilej, zamotal se do drátu po vojácích]
 Václav: [přikyvuje]
 Milada: [všimne si: kolem jsou všude srní stopy, jako by tu stálo celý stádo]
+Milada: [a Jiřinin plot kolem louky je v jednom místě vyvrácenej, zevnitř]
 Václav: [ptá se Milady, jestli tu něco viděla]
 Milada: [jen srny]
+allow wayside-cross 1
+::
+
+# 9b. The same morning after the high seat: Václav sat the night out on it
+# and saw a torch go down to the pond, and go out there
+::RybnikPosed::
+spot breh = water near footpath
+at breh
+hour 6
+weather mist hold
+silence
+dots
+Václav: [celou noc seděl na posedu, je prokřehlej]
+Václav: [v noci viděl světlo baterky, jak jde od statku k rybníku]
+Václav: [u rybníka zhaslo]
+Václav: [ukazuje do rákosí: leží tam Bohouš, zamotanej v drátu]
+Hynek: [hned výmluva: opilej, zamotal se do drátu po vojácích]
+Milada: [ptá se Václava, co ještě viděl]
+Václav: [jen srny. Hodně srn.]
+Václav: [ale já nic neřek]
 allow wayside-cross 1
 ::
 
@@ -279,7 +335,12 @@ bells
 Farář: [u křížku: nešťastná náhoda]
 Hynek: [přikyvuje, sundá čepici]
 Farář: [zpovědní tajemství nese dál, tentokrát mu nevadí]
-chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost.]
+if volba == 2 -> KronikaPosed
+chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost. Louka u lesa zůstala oplocena.]
+::
+
+::KronikaPosed::
+chronicle: [Kronika: Bohumil Dvořák utonul v rybníce. Příčina: neopatrnost. Posed u lesa byl na podzim stržen.]
 ::
 
 # 12. Zase u Jiřiny – straight after the funeral – opens: the camera; the
@@ -295,5 +356,10 @@ Jiřina: [kouká z okna]
 Jiřina: Letos přijdou srny až k plotu.
 Milada: [hodí obě oka do kamen]
 unlock photo
+if volba == 2 -> KonecPosed
 end with photo: [Závěrečná věta: Na statku se od toho podzimu nesvítí. Louka zarostla.]
+::
+
+::KonecPosed::
+end with photo: [Závěrečná věta: Na statku se od toho podzimu nesvítí. Na posed už nikdo nevylez.]
 ::

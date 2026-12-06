@@ -8,7 +8,7 @@
 //   residents, jobs            people living and working in town (as in the panel)
 //   buildings                  everything built (ruins too)
 //   ruins                      buildings burnt down and not cleared away
-//   roads, lanes, streets, footpaths, railways   how many dots long
+//   roads, lanes, streets, footpaths, railways, fences   how many dots long
 //   bridges                    crossings over water (any network)
 //   footpath_water             footpath dots that come down to a pond or a lake
 //   trees                      trees and other nature on the map
@@ -58,6 +58,7 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   v.set('lanes', length(roads, (a, b) => world.isLane(a, b)));
   v.set('streets', length(roads, (a, b) => world.hasSidewalk(a, b)));
   v.set('footpaths', length(world.networks.path));
+  v.set('fences', length(world.networks.fence));
   v.set('railways', length(world.networks.rail));
   v.set('bridges', countBridges(world));
   v.set('footpath_water', pathsToWater(world).length);

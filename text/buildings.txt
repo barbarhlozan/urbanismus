@@ -675,6 +675,14 @@ well.blurb
   cs: Voda pro chalupy kolem
   en: Water for the cottages round it
 
+high_seat
+  cs: Posed
+  en: High seat
+
+posed.blurb
+  cs: Na kraji lesa, odkud je vidět
+  en: At the edge of the woods, to watch from
+
 bench
   cs: Lavička
   en: Bench
