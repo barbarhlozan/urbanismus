@@ -1,7 +1,7 @@
 // The showcase's map (story/showcase/map.json), made rather than rolled, so
-// the village has something to grow round: a pond a little off the middle
-// for a landmark, a narrow road past it out to the world, woods on one
-// side and a wild meadow on the other, and open ground between them for the
+// the village has something to grow round: a pond off to one side for a
+// landmark, a narrow road winding in to it from the map's edge, woods to
+// the north and wild meadows, and open ground between them for the
 // cottages. The story's spots find all of these (`water`, `meadow`).
 //
 //   node tools/showcase-map.mjs     writes story/showcase/map.json
@@ -18,21 +18,22 @@ import { mulberry32, valueNoise2D } from '../src/core/random.js';
 import { SHOWCASE } from '../src/story/showcase.js';
 
 const LAYOUT = {
-  hilliness: 0.45,  // gentle ground: the cottages go anywhere
+  hilliness: 0.3,   // gentle ground: the cottages go anywhere
   rockiness: 0,
-  // the pond: the lowest ground within `reach` of `near`, filled up to `size` dots
-  pond: { near: [13.5, 15.5], reach: 2, size: 16 },
-  // the narrow road, through these points (the ends out past the edge)
-  road: [[28.6, 12], [22, 12.5], [17, 12.6], [11.5, 13], [8.8, 16.5], [4.2, 24]],
+  // the pond: the dots within an oval [x, y, rx, ry] round its middle
+  pond: [8.5, 17, 2.4, 2.1],
+  // the narrow road in from the map's edge, winding, through these points
+  // to its end by the pond (the first out past the edge)
+  road: [[27, 23], [23.5, 21.2], [21, 21.8], [18.2, 20.2], [15.8, 20.6], [13.4, 19.1], [11.6, 19.4]],
   // the woods: thick inside these circles [x, y, r], thinning out at the rim
   woods: [[7, 7, 6.5], [14, 2.5, 5], [3, 14, 4], [22, 5, 4.5]],
   // a few trees on their own, by the pond and along the road
-  trees: [[10, 10], [15.5, 11], [9.5, 14], [21, 15.4], [25, 20], [16, 20]],
+  trees: [[11.5, 15], [5.5, 19.5], [7, 14], [20, 18.5], [24.5, 19], [16, 23]],
   // the wild meadow: brush strokes [points, radius]
   meadow: [
-    [[[20, 22], [23.5, 23.5], [25.5, 21]], 1.7],
-    [[[15, 24.5], [18.5, 25.5], [21.5, 25]], 1.5],
-    [[[24, 17.5], [25.5, 19]], 1.1],
+    [[[19, 11], [22.5, 12.5], [25, 11.5]], 1.7],
+    [[[21, 15], [24.5, 15.5]], 1.3],
+    [[[13, 25], [16, 26]], 1.2],
   ],
 };
 
@@ -41,38 +42,20 @@ const world = new World({ ...CONFIG.grid, seed: SHOWCASE.seed, name: SHOWCASE.na
 // and its relief
 generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, riverChance: 0, lakes: [0, 0], treeDensity: 0, meadows: [0, 0] } });
 const { grid, terrain } = world;
-const elev = world.elevation;
 
-// the pond, filled from its lowest dot outwards as water would rise
+// the pond
 {
-  const { near: [cx, cy], reach, size } = LAYOUT.pond;
-  let start = -1;
+  const [cx, cy, rx, ry] = LAYOUT.pond;
   for (let i = 0; i < grid.size; i++) {
     const [x, y] = grid.xy(i);
-    if (Math.hypot(x - cx, y - cy) <= reach && (start < 0 || elev(x, y) < elev(...grid.xy(start)))) start = i;
+    if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) terrain.water[i] = 1;
   }
-  const water = new Set([start]);
-  while (water.size < size) {
-    let best = -1;
-    for (const n of water) for (const m of grid.neighbors(n, false)) {
-      if (water.has(m)) continue;
-      const [x, y] = grid.xy(m);
-      // lowest first, and a little rounder than the ground alone would have it
-      const score = elev(x, y) + 4 * Math.hypot(x - cx, y - cy);
-      if (best < 0 || score < best.score) best = { m, score };
-    }
-    water.add(best.m);
-  }
-  for (const n of water) terrain.water[n] = 1;
 }
 
-// the road, its ends drawn in to just inside the land's edge
+// the road, its first end drawn in to just inside the land's edge
 {
   const pts = LAYOUT.road.map((p) => [...p]);
-  for (const [end, next] of [[0, 1], [pts.length - 1, pts.length - 2]]) {
-    const p = pts[end], q = pts[next];
-    while (world.land.depth(...p) < 0.3) for (const k of [0, 1]) p[k] += (q[k] - p[k]) * 0.02;
-  }
+  while (world.land.depth(...pts[0]) < 0.3) for (const k of [0, 1]) pts[0][k] += (pts[1][k] - pts[0][k]) * 0.02;
   const line = easeBends(pts, 0.7);
   const r = world.layWay('road', line, { lane: true });
   if (!r.ok) throw new Error(`The road won't go: ${r.reason}`);

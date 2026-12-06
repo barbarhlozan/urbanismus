@@ -7,8 +7,8 @@ The first version is done (the Build menu's dots and tallies, the end sheet,
 
 1. **First visit** – only the language is asked; the rest waits in Settings.
    Done.
-2. **The map** – a pond near the middle as the landmark, a narrow road
-   past it, woods and a wild meadow (`tools/showcase-map.mjs`). Done (first
+2. **The map** – a round pond off to one side as the landmark, a narrow
+   road winding in to it, woods and a wild meadow (`tools/showcase-map.mjs`). Done (first
    version, to be tried out).
 3. **Who lives where** – a short handwritten list under the town's name
    (č. 1 Jiřina, č. 2 Václav, č. 3 ‥‥ for Milada), written in as each house
