@@ -651,8 +651,7 @@ photo.save
   cs: Uložit PNG
   en: Save PNG
 
-# the showcase's last photo (the story's `end with photo`): turned over to
-# a postcard's back, and the game ends
+# the showcase's last photo (the story's `end with photo`): the game ends
 photo.end
   cs: Konec
   en: The end
@@ -714,10 +713,10 @@ dev.radio.any
 dev.radio.announce
   cs: Obecní rozhlas
   en: Village loudspeakers
+
 dev.radio.bark
   cs: Štěkot psa
   en: Dog barking
-
 
 dev.off
   cs: Vypnout dev režim
@@ -1248,12 +1247,12 @@ mainmenu.sandbox
   cs: Sandbox
   en: Sandbox
 
-# the closing sheet, when the story ends (src/ui/endSheet.js): where the
-# game can be found; its button starts the showcase again, or goes back
+# the closing sheet, when the story ends (src/ui/endSheet.js): a
+# thank you; its button starts the showcase again, or goes back
 # into the town
 end.find
-  cs: Dědina se teprve kreslí. Brzy i u vás.
-  en: Dědina is still being drawn. Coming to you soon.
+  cs: Dohráli jste povídku, díky za zahrání. Je to jedna z epizod, které chci do hry postupně přidávat. Jestli vás stavění bavilo, můžete pokračovat v Sandboxu v hlavním menu.
+  en: You've reached the end of the story, thanks for playing. It's one of the episodes I want to add to the game over time. If you enjoyed building, you can carry on in the Sandbox, in the main menu.
 
 end.again
   cs: Hrát znovu

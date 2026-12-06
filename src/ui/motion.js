@@ -135,21 +135,10 @@ function holdScroll(rows, moving) {
   });
 }
 
-// A pen line drawn on along its length, once (its path has pathLength 1);
-// `delay` ms before the pen sets down, the line not there till then.
-export function drawOn(path, duration = MOTION.in * 0.8, delay = 0) {
+// A pen line drawn on along its length, once (its path has pathLength 1).
+export function drawOn(path, duration = MOTION.in * 0.8) {
   if (still() || !path) return;
-  path.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration, delay, easing: MOTION.easeIn, fill: 'backwards' });
-}
-
-// A card turned over, as by hand: it narrows to its edge, `swap()` puts
-// the other side in, and it widens again. Resolves once it lies flat.
-export async function turnOver(el, swap) {
-  if (still()) return void swap();
-  const half = MOTION.in * 0.8;
-  await el.animate([{ transform: 'none' }, { transform: 'perspective(900px) rotateY(90deg) rotate(-1deg)' }], { duration: half, easing: MOTION.easeOut }).finished;
-  swap();
-  await el.animate([{ transform: 'perspective(900px) rotateY(-90deg) rotate(1deg)' }, { transform: 'none' }], { duration: half, easing: MOTION.land }).finished;
+  path.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration, easing: MOTION.easeIn });
 }
 
 // A value that was just picked (New map): the pen underlines it, and the

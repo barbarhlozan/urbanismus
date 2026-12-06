@@ -120,29 +120,20 @@ export function screenLight(camera, sun = SUN) {
 // The day, all 24 hours of it: its steps, each from an hour on (`at`):
 //   sun     where the sun stands, an index into `positions` ([azimuth,
 //           length] as SUN's, from morning to evening)
-//   length  the shadows' length, if longer than the position's own: at
-//           dusk the sun sinks and the shadows spread – longer, the hills'
-//           as dense as the buildings' (`hills`: every so many of the
-//           paper's lines, HILL_SHADOWS.every by day) – until they meet as
-//           the night; at dawn they shrink back the same way
-//   night   the night: the paper's strokes over everything, every one of
-//           them (Renderer.renderNight), and no sun
-//   lamps   the street lamps lit, their light left out of the night and
-//           the shadows (lights.js)
-//   windows the share of the windows lit at night (0 … 1): most in the
-//           evening, a few in the small hours, some again before dawn
-//   depth   how deep the night is, in the paper's strokes (Renderer,
-//           gl/night.js): 1 its lines, 2 as many again between them,
-//           3 and a set across them
-//   ink     how far the main ink has gone over to the secondary (0 … 1):
-//           in the dead of night the whole drawing is in the one ink, the
-//           night's lines' – so the dark is the lines alone, and where a
-//           light shines there are none
+//   length  the shadows' length, if longer than the position's own: they
+//           spread a little at dusk as they fade, and shrink back at dawn
+//   night   the night: no sun
+// What comes and goes evenly (`light`, lightOf), each a list of [hour, how
+// much], straight from one to the next – so a day turned on fast is as
+// smooth as a slow one:
+//   night   how far the night has come (NIGHT.wash, lights.js)
+//   shade   how strong the shadows are: faded into the dusk before the sun goes
+//   lamps   how far up the street lamps and headlights are
+//   windows the share of the windows lit: most in the evening, a few in
+//           the small hours, some again before dawn
 //   day     simulated seconds to 24 hours
 //   start   the hour at world time 0 (a new town starts in the morning)
 //   dawn    the hour the sun rises (the Debug panel's day starts there)
-// Each step that moves the sun or stretches the shadows draws the map
-// anew.
 export const DAY = {
   on: true,
   day: 1800,
@@ -150,23 +141,19 @@ export const DAY = {
   dawn: 4.25,
   positions: [[170, 1.55], [150, 1.2], [130, 0.88], [110, 0.63], [90, 0.5], [70, 0.63], [50, 0.88], [30, 1.2], [10, 1.55]],
   steps: [
-    { at: 0, night: true, lamps: true, windows: 0.2, depth: 2, ink: 0.97 },
-    { at: 1, night: true, lamps: true, windows: 0.1, depth: 3, ink: 1 },
-    { at: 2.5, night: true, lamps: true, windows: 0.1, depth: 2, ink: 0.97 },
-    { at: 3.25, night: true, lamps: true, windows: 0.2, depth: 1, ink: 0.85 },
-    { at: 4.25, sun: 0, length: 12, hills: 1, lamps: true, windows: 0.3, ink: 0.55 },
-    { at: 4.75, sun: 0, length: 6, hills: 1, ink: 0.25 },
-    { at: 5.5, sun: 0, length: 3.5, hills: 1 },
-    { at: 6.25, sun: 0 },
+    { at: 0, night: true },
+    { at: 4.25, sun: 0, length: 2.2 }, { at: 4.75, sun: 0, length: 2.1 }, { at: 5.5, sun: 0, length: 1.9 }, { at: 6.25, sun: 0 },
     { at: 7.5, sun: 1 }, { at: 9, sun: 2 }, { at: 10.5, sun: 3 }, { at: 12, sun: 4 },
     { at: 13.5, sun: 5 }, { at: 15, sun: 6 }, { at: 16.5, sun: 7 }, { at: 18, sun: 8 },
-    { at: 19.25, sun: 8, length: 3.5, hills: 1 },
-    { at: 20, sun: 8, length: 6, hills: 1, ink: 0.15 },
-    { at: 20.75, sun: 8, length: 12, hills: 1, lamps: true, windows: 0.6, ink: 0.4 },
-    { at: 21.5, night: true, lamps: true, windows: 0.7, depth: 1, ink: 0.6 },
-    { at: 22.5, night: true, lamps: true, windows: 0.5, depth: 1, ink: 0.8 },
-    { at: 23.25, night: true, lamps: true, windows: 0.3, depth: 2, ink: 0.92 },
+    { at: 19.25, sun: 8, length: 1.9 }, { at: 20, sun: 8, length: 2.1 }, { at: 20.75, sun: 8, length: 2.2 },
+    { at: 21.5, night: true },
   ],
+  light: {
+    night: [[0, 1], [2.5, 1], [3.5, 0.85], [4.75, 0.4], [6.25, 0], [19, 0], [20.5, 0.4], [22, 0.85], [24, 1]],
+    shade: [[4.4, 0], [6.25, 1], [18.5, 1], [20.75, 0]],
+    lamps: [[4, 1], [5, 0], [19.9, 0], [20.7, 1]],
+    windows: [[0, 0.2], [1.5, 0.1], [2.75, 0.1], [4, 0.3], [5.5, 0], [19.5, 0], [20.75, 0.6], [21.75, 0.7], [22.75, 0.5], [24, 0.2]],
+  },
 };
 
 // The hour of the day (0 … 24) at world time t (`shift`: hours the day
@@ -205,6 +192,26 @@ export function stepAt(hour, day = DAY) {
   return i;
 }
 
+// How much of each of the day's lights there is at an hour (DAY.light):
+// { night, shade, lamps, windows }.
+export function lightOf(hour, day = DAY) {
+  const h = ((hour % 24) + 24) % 24;
+  return Object.fromEntries(Object.entries(day.light).map(([name, list]) => [name, along(list, h)]));
+}
+
+// A list of [hour, value], straight from one to the next.
+function along(list, h) {
+  if (h <= list[0][0]) return list[0][1];
+  for (let i = 1; i < list.length; i++) {
+    const [h1, v1] = list[i];
+    if (h <= h1) {
+      const [h0, v0] = list[i - 1];
+      return v0 + ((v1 - v0) * (h - h0)) / (h1 - h0);
+    }
+  }
+  return list[list.length - 1][1];
+}
+
 // The step of the day at world time t; null with the day held (cmd.day,
 // the Debug panel).
 export function sunAt(t, day = DAY) {
@@ -222,18 +229,7 @@ export function sunOfHour(hour, day = DAY) {
   const step = day.steps[stepAt(h, day)];
   if (step.sun == null) return null;
   const keys = (day.sunKeys ??= sunKeys(day));
-  const at = (list) => {
-    if (h <= list[0][0]) return list[0][1];
-    for (let i = 1; i < list.length; i++) {
-      const [h1, v1] = list[i];
-      if (h <= h1) {
-        const [h0, v0] = list[i - 1];
-        return v0 + ((v1 - v0) * (h - h0)) / (h1 - h0);
-      }
-    }
-    return list[list.length - 1][1];
-  };
-  return [at(keys.azimuth), Math.max(at(keys.length), at(keys.stretch))];
+  return [along(keys.azimuth, h), Math.max(along(keys.length, h), along(keys.stretch, h))];
 }
 
 function sunKeys(day) {

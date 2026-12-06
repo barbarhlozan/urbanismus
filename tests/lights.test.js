@@ -1,37 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LIGHTS, lampPool } from '../src/render/lights.js';
-import { DAY } from '../src/render/shadows.js';
+import { LIGHTS, NIGHT, softLamp, softPane, softSpill } from '../src/render/lights.js';
+import { lightOf } from '../src/render/shadows.js';
 
 const px = 32;
 const project = (x, y, z = 0) => [x * px, y * px - z * px]; // (flat will do)
-const points = (d) => [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
 
-test('a lamp lights a ragged pool round its foot, and its head', () => {
-  const [pool, head] = lampPool(3, 4, project, px);
-  const xs = points(pool).filter((_, i) => i % 2 === 0).map((x) => x / px);
-  const ys = points(pool).filter((_, i) => i % 2 === 1).map((y) => y / px);
-  const r = xs.map((x, i) => Math.hypot(x - 3, ys[i] - 4));
-  assert.ok(Math.min(...r) >= LIGHTS.pool * (1 - LIGHTS.ragged) - 1e-6 && Math.max(...r) <= LIGHTS.pool * (1 + LIGHTS.ragged) + 1e-6);
-  assert.ok(Math.max(...r) - Math.min(...r) > LIGHTS.pool * 0.05, 'not a perfect circle');
-  // the same lamp, the same pool
-  assert.equal(lampPool(3, 4, project, px)[0], pool);
-  // its head, up the post: a round about it
-  const hp = points(head), hx = hp.filter((_, i) => i % 2 === 0), hy = hp.filter((_, i) => i % 2 === 1);
-  const mx = hx.reduce((a, b) => a + b) / hx.length / px, my = hy.reduce((a, b) => a + b) / hy.length / px;
-  assert.ok(Math.abs(mx - 3) < 0.01 && Math.abs(my - (4 - LIGHTS.high)) < 0.01);
+test('a lamp lights the ground round its foot and glows at its head, brightest in the middle', () => {
+  const [pool, head] = softLamp(3, 4, project, px);
+  for (const [tris, x, y, r] of [[pool, 3 * px, 4 * px, NIGHT.pool * px], [head, 3 * px, (4 - LIGHTS.high) * px, NIGHT.head * px]]) {
+    assert.equal(tris.length % 3, 0);
+    for (const [a, b, s] of tris) assert.ok(Math.abs(Math.hypot(a - x, b - y) - (s ? 0 : r)) < 1e-6);
+  }
 });
 
-test("the pools of a street's lamps, a step apart, leave night between", () => {
-  // (lamps stand one a grid step, sides alternating: the same side two apart)
-  assert.ok(LIGHTS.pool * (1 + LIGHTS.ragged) < 1);
+test('a pane is bright all over, its glow going out past it; its light lies before the wall', () => {
+  const tris = softPane([[0, 0], [10, 0], [10, 6], [0, 6]], 4);
+  assert.equal(tris.length % 3, 0);
+  for (const [x, y, s] of tris) {
+    const inside = x > -1e-6 && x < 10 + 1e-6 && y > -1e-6 && y < 6 + 1e-6;
+    assert.equal(s, inside ? 1 : 0);
+    assert.ok(x > -4.1 && x < 14.1 && y > -4.1 && y < 10.1);
+  }
+  const spill = softSpill([[0, 0], [10, 0], [15, 8], [5, 12], [-5, 8]]);
+  assert.ok(spill.some(([, y, s]) => y > 12 && s === 0) && spill.some(([x, y, s]) => x === 5 && y === 0 && s === 1));
 });
 
-test('the lamps are lit all night and from the deepest dusk to the deepest dawn', () => {
-  for (const s of DAY.steps) if (s.night) assert.ok(s.lamps, `at ${s.at}`);
-  assert.ok(DAY.steps.some((s) => s.lamps && !s.night && s.at > 12), 'at dusk');
-  assert.ok(DAY.steps.some((s) => s.lamps && !s.night && s.at < 12), 'at dawn');
-  assert.ok(!DAY.steps.some((s) => s.lamps && !s.night && !s.length), 'not by day');
+test('the lamps are lit all night, at dusk and dawn, and not by day', () => {
+  for (const h of [21, 23, 0, 2, 4]) assert.equal(lightOf(h).lamps, 1);
+  for (const h of [6, 9, 12, 18, 19.5]) assert.equal(lightOf(h).lamps, 0);
+  assert.ok(lightOf(20.3).lamps > 0 && lightOf(4.5).lamps > 0);
 });
 
 test('headlights throw a beam ahead, widening, a train\'s further', async () => {

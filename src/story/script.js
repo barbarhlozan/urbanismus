@@ -28,6 +28,8 @@
 //                       waits there till the player clicks them
 //   ~crowd / ~calm      lines come by themselves, over each other / wait again
 //   text                a line with nobody speaking (narration)
+//     en: text          under any of these (or an end, a choice, a line for
+//                       the chronicle): the same in another language
 //   > text -> Branch    a choice; choices one after another are offered together
 //   -> Branch           go on in another branch
 //   if <condition> -> Branch   …only if it holds
@@ -35,7 +37,6 @@
 //   chronicle: text     write a line in the town's chronicle
 //   end / end: text     the game ends: its closing sheet, with that line
 //   end with photo: text   …once a photo is drawn and its Konec clicked
-//                       (turned over to a postcard's back, Konec again)
 //   unlock name / lock name    what may be built (see unlocks.js)
 //   allow name N        …and at most N of it standing
 //   scheme name         the colour scheme (as in unlocks.txt)
@@ -69,12 +70,14 @@
 //                       mended (render/decay.js; only how it looks)
 //   radio <place>       a song from a radio in it (`radio`: in a home at
 //                       random; `radio off`: quiet again)
+//   announce            the song from the village loudspeakers
 //   bark <place>        a dog barks there (`bark`: nowhere in particular;
 //                       `bark off`: hushed)
-//   announce            the song from the village loudspeakers
 //   silence / sound     everything out there goes quiet (the birds, the
 //                       rain, the wind, the radio; nothing by itself) / back
 //   bells               the church bells now (heard in a silence too)
+//   hooves              a herd tramples by, unseen (heard in a silence too)
+//   wait 6              nothing is said for 6 seconds
 //   songs off / songs on   whether a radio plays now and then by itself
 // A <place> is a house number or a name picked; exists(place) in a
 // condition is whether it stands (and isn't burnt).
@@ -271,10 +274,13 @@ const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
 const DECAY = /^decay\s+([^\s,]+)\s+(\S+)\s*$/i;
-const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const RADIO = /^radio(?:\s+([^\s,]+))?\s*$/i;
+// (small letters only: a speaker's name begins with a capital)
+const IN_LANGUAGE = /^(en|cs):\s*(.+)$/;
+const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
-const SOUND = /^(silence|sound|bells)\s*$/i;
+const SOUND = /^(silence|sound|bells|hooves)\s*$/i;
+const WAIT = /^wait\s+(\d+(?:[.,]\d+)?)\s*$/i;
 const SONGS = /^songs\s+(on|off)\s*$/i;
 
 // A building named in the story: { no } (a house number) or { name } (one
@@ -350,7 +356,12 @@ export function parseStory(text) {
     }
 
     let m;
-    if ((m = SPOT.exec(t))) {
+    if ((m = IN_LANGUAGE.exec(t))) {
+      // the line above in another language (steps that are read: text, not names)
+      const last = branch.steps.at(-1), said = last?.kind === 'choice' ? last.options.at(-1) : last;
+      if (!['say', 'choice', 'chronicle', 'end'].includes(last?.kind)) fail(line, `"${t}" goes under the line it translates`);
+      else (said.in ??= {})[m[1]] = m[2];
+    } else if ((m = SPOT.exec(t))) {
       // `meadow`, `meadow near farm`, `by farm`
       const src = m[2].trim(), by = /^by\s+(\S+)$/i.exec(src);
       const w = by ? [src, 'by', by[1]] : /^(\S+)(?:\s+(?:near|to)\s+(\S+))?$/i.exec(src);
@@ -395,6 +406,8 @@ export function parseStory(text) {
     } else if ((m = BARK.exec(t))) {
       const off = m[1]?.toLowerCase() === 'off';
       branch.steps.push({ kind: 'bark', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
+    } else if ((m = WAIT.exec(t))) {
+      branch.steps.push({ kind: 'wait', seconds: Number(m[1].replace(',', '.')), line });
     } else if (ANNOUNCE.test(t)) {
       branch.steps.push({ kind: 'announce', line });
     } else if ((m = SOUND.exec(t))) {

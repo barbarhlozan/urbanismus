@@ -1,58 +1,95 @@
-// Lights in the night: where a lamp shines, the night is left out – a
-// pool of bare paper on the ground under it, its edge broken as the
-// shadows' are, so the night's strokes stop unevenly there – and the lamp's
-// head is left out too. The pools are holes in the night's mask (and in
-// the shadows', at the dusk they come on in, DAY.steps `lamps`), drawn by
-// Renderer.renderLights.
+// Lights in the night: the night is rubbed in with the side of a pencil
+// (gl/night.js), and where a lamp, a window or a headlight shines it is
+// left out, the light ending in strokes and grain. Each light is triangles,
+// each point [x, y, how bright].
 //
-//   lampPool(x, y, project, px)  -> [the pool, the lamp's head] as path data,
-//                                   each turned anticlockwise (ring)
+//   softLamp(x, y, project, px)  -> [the pool on the ground, the glow at the head]
+//   softSpill(pts), softPane(pts, by)  a window's light on the ground, its pane
 //   headBeam(x, y, dx, dy, train, seed) -> a vehicle's beam, world points
 
 import { hash } from './hatch.js';
 
-//   pool    the pool's radius on the ground (grid units)
-//   ragged  how far its edge strays in and out, as a share of the radius
-//   points  points round its edge
 //   high    the lamp's head above the ground (structures/kit.js lamp)
-//   head    the radius of the light round the head (grid units)
 //   beam    a vehicle's headlights: how far ahead they reach, how wide
 //           they are at the lamps and at the far end (grid units); a
 //           train's reach `train` times as far
 export const LIGHTS = {
   beam: { reach: 1.0, near: 0.04, far: 0.3, train: 1.5 },
-  pool: 0.3,
-  ragged: 0.18,
-  points: 20,
   high: 0.31,
-  head: 0.05,
 };
 
-const r2 = (n) => Math.round(n * 100) / 100;
+// The night and its lights:
+//   wash    how dark the dead of night is, 0 … 1 (cmd.night)
+//   pool    the radius of a lamp's light on the ground (grid units)
+//   spill   a window's light on the ground, times as far as it is drawn (Painter SPILL)
+//   beam    the headlights, times as far
+//   glow    how far a lit window glows round its pane (grid units)
+//   head    the glow round a lamp's head (grid units)
+//   bright  how much of the night a light on the ground takes away
+export const NIGHT = { wash: 0.6, pool: 0.6, spill: 1.7, beam: 1.35, glow: 0.12, head: 0.16, bright: 0.9 };
 
-// A closed ring as path data, turned anticlockwise on screen, so that rings
-// of one colour in a mask add up where they overlap rather than cancel.
-function ring(pts) {
-  let a = 0;
-  for (let i = 0; i < pts.length; i++) a += pts[i][0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * pts[i][1];
-  return `M${(a > 0 ? pts : [...pts].reverse()).map(([x, y]) => `${r2(x)} ${r2(y)}`).join('L')}Z`;
+// A soft light as triangles, each point [x, y, how bright]: from bright at
+// `mid` to nothing at the ring of points, the ring `grow` times as far out.
+export function softFan(mid, pts, grow = 1) {
+  const out = pts.map(([x, y]) => [mid[0] + (x - mid[0]) * grow, mid[1] + (y - mid[1]) * grow, 0]);
+  return out.flatMap((p, i) => [[...mid, 1], p, out[(i + 1) % out.length]]);
 }
 
-// The light of a street lamp standing at world (x, y): the pool, a ring of
-// ground points projected (`project(x, y, z)` -> scene px, with the
-// relief), each a little further out or in, seeded by where the lamp
-// stands; and a small round of light at its head, `px` scene px to a grid
-// unit.
-export function lampPool(x, y, project, px, opts = LIGHTS) {
-  const n = opts.points, pts = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * 2 * Math.PI;
-    const r = opts.pool * (1 + opts.ragged * (hash(x * 7.1 + i, y * 3.3) * 2 - 1));
-    pts.push(project(x + Math.cos(a) * r, y + Math.sin(a) * r, 0));
+// A window's light on the ground (Painter's `spill`: the window's foot, then
+// the far edge), soft: a round of it about the foot – the house hides the
+// half behind its wall – as far out and as wide as the spill.
+export function softSpill(pts) {
+  const [a, b] = pts, far = pts.slice(2), end = far[far.length - 1], tip = far[far.length >> 1];
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], k = NIGHT.spill;
+  const out = [(tip[0] - mid[0]) * k, (tip[1] - mid[1]) * k], side = [((end[0] - far[0][0]) / 2) * k * 1.2, ((end[1] - far[0][1]) / 2) * k * 1.2];
+  return softFan(mid, Array.from({ length: 24 }, (_, i) => {
+    const t = (i / 24) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t);
+    return [mid[0] + out[0] * c + side[0] * s, mid[1] + out[1] * c + side[1] * s];
+  }));
+}
+
+// A pane bright all over, its glow going out `by` past it.
+export function softPane(pts, by) {
+  const n = pts.length;
+  const mid = [0, 1].map((k) => pts.reduce((t, p) => t + p[k], 0) / n);
+  const tris = [];
+  for (let i = 0; i < n; i++) tris.push([...mid, 1], [...pts[i], 1], [...pts[(i + 1) % n], 1]);
+  // (the glow round it: a ring of steps out from the pane's edge, rounded)
+  const N = 16, inner = [], outer = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * 2 * Math.PI, d = [Math.cos(a), Math.sin(a)];
+    const p = edgeAt(mid, pts, d);
+    inner.push([...p, 1]);
+    outer.push([p[0] + d[0] * by, p[1] + d[1] * by, 0]);
   }
-  const [hx, hy] = project(x, y, opts.high), hr = opts.head * px;
-  const head = Array.from({ length: 10 }, (_, i) => [hx + Math.cos((i / 10) * 2 * Math.PI) * hr, hy + Math.sin((i / 10) * 2 * Math.PI) * hr]);
-  return [ring(pts), ring(head)];
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N;
+    tris.push(inner[i], outer[i], outer[j], inner[i], outer[j], inner[j]);
+  }
+  return tris;
+}
+
+// Where a ray from `mid` going `d` leaves the polygon.
+function edgeAt([mx, my], pts, [dx, dy]) {
+  let best = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    const ex = bx - ax, ey = by - ay, det = dx * ey - dy * ex;
+    if (Math.abs(det) < 1e-9) continue;
+    const t = ((ax - mx) * ey - (ay - my) * ex) / det, s = ((ax - mx) * dy - (ay - my) * dx) / det;
+    if (t > best && s >= -1e-6 && s <= 1 + 1e-6) best = t;
+  }
+  return [mx + dx * best, my + dy * best];
+}
+
+// A street lamp's light, soft: [its pool on the ground, the glow at its head].
+export function softLamp(x, y, project, px, high = LIGHTS.high) {
+  const round = (c, f) => softFan(c, Array.from({ length: 32 }, (_, i) => f((i / 32) * 2 * Math.PI)));
+  const r = NIGHT.pool, h = project(x, y, high), hr = NIGHT.head * px;
+  return [
+    round(project(x, y, 0), (a) => project(x + Math.cos(a) * r, y + Math.sin(a) * r, 0)),
+    round(h, (a) => [h[0] + Math.cos(a) * hr, h[1] + Math.sin(a) * hr]),
+  ];
 }
 
 // A vehicle's headlights at world (x, y), going (dx, dy) (unit): a beam on

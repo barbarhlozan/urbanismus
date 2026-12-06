@@ -8,6 +8,7 @@ import { STRUCTURE_TYPES } from '../../structures/index.js';
 import { planRoute } from '../roads/routing.js';
 import { easeBends } from '../roads/curves.js';
 import { eraseTarget } from '../tools/erase.js';
+import { NIGHT } from '../render/lights.js';
 import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/shadows.js';
 
 const STEP = 0.5; // simulated seconds per step while jumping
@@ -116,7 +117,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     return world.placeStructureAt(type, p.x, p.y, p.angle, { seed, data: turn ? { turn } : {} });
   }
 
-  const NETWORKS = { street: ['road', false, true], road: ['road', false], lane: ['road', true], path: ['path', false], rail: ['rail', false], fence: ['fence', false], wall: ['wall', false], grain: ['field', false, false, 'grain'], potatoes: ['field', false, false, 'potatoes'] };
+  const NETWORKS = { street: ['road', false, true], road: ['road', false], lane: ['road', true], path: ['path', false], rail: ['rail', false], fence: ['fence', false], wall: ['wall', false], grain: ['field', false, false, 'grain'], potatoes: ['field', false, false, 'potatoes'], meadow: ['field', false, false, 'meadow'] };
 
   // A straight (or diagonal, then straight) run from one dot to another.
   function road(kind, [x0, y0], [x1, y1]) {
@@ -331,6 +332,12 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       if (Object.keys(over).length) renderer?.invalidate();
       return structuredClone(SUN);
     },
+    // how dark the dead of night is, 0 … 1 (NIGHT in render/lights.js)
+    night(wash = null) {
+      if (wash != null && !(wash >= 0 && wash <= 1)) throw new Error('cmd.night: how dark, 0 … 1');
+      if (wash != null) NIGHT.wash = wash;
+      return { ...NIGHT };
+    },
     // the day (DAY in render/shadows.js): an hour (0 … 24, e.g. 20.5)
     // holds the time there – the sun, the dusk, the night – nothing lets
     // the day go on from there; { day } sets how long a day lasts
@@ -371,6 +378,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       const song = ambience?.quiet(), dog = ambience?.hushDog();
       return song || dog || fail('Quiet already', 'nothing is playing');
     },
+    hooves: () => ambience?.trample() || fail('No hooves', 'the sound is off or not started by a click yet'), // a herd tramples by (audio/hooves.js)
     // a dog barks at č. p. `no` (none: nowhere in particular; audio/dog.js)
     bark(no = null) {
       const s = no == null ? null : world.structureByNo(no);
@@ -397,6 +405,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       "cmd.place('house', x, y)  build off the dots, as the pointer would (by a road: facing it)",
       "cmd.clear('deer' | 'birds' | 'boats' | 'cows' | 'sheep')",
       "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt ('all': everything)",
+      'cmd.devmode()             the tools for making the game (?dev) on or off',
       'cmd.relock()              back to what the story has unlocked (the unlock()s and lock()s taken back)',
       "cmd.story.play('Branch') / .reset() / .reload()",
       "cmd.story.run('hour 19 hold\\nweather mist')   lines as in a branch, told now (hour, weather, a line…)",
@@ -411,7 +420,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
       'cmd.bells()               the church bells ring now (the sound on, after a click)',
       'cmd.radio(4)              the song from a radio in č. p. 4 (cmd.radio(): a home at random); cmd.quiet() stops it',
-      'cmd.devmode()             the tools for making the game (?dev) on or off',
+      'cmd.hooves()              a herd tramples by, unseen',
+      'cmd.bark(4)               a dog barks at č. p. 4 (cmd.bark(): nowhere in particular); cmd.quiet() stops it',
       'cmd.announce()            the song from the village loudspeakers (obecní rozhlas)',
       'cmd.fire()                what burns, and who is there doing what',
       'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
@@ -419,12 +429,12 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
       'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',
       'cmd.burn(4)               č. p. 4 burns down now (a ruin until demolished)',
-      'cmd.bark(4)               a dog barks at č. p. 4 (cmd.bark(): nowhere in particular); cmd.quiet() stops it',
       'cmd.decay(4, 2)           č. p. 4 let go: 0 kept, 1 neglected, 2 derelict, 3 falling down',
       'cmd.erase(x, y)           what the eraser would take there',
       'cmd.undo() / cmd.redo()   the last change to the town, as ⌘Z / ⇧⌘Z',
       'cmd.sun({ length, hatch: { gap, pen }, strokes: { gap, pen } })   shadows; pens 1…5',
       'cmd.day(20.5) / cmd.day()   hold the time at 20:30 / let the day go on; cmd.day({ day: 120 }) a shorter day',
+      'cmd.night(0.6)           how dark the dead of night is, 0 … 1',
       'cmd.seed()                the map seed',
       'cmd.save()                download the town as a file',
       'cmd.menu()                the main menu, as Esc (also in the showcase)',

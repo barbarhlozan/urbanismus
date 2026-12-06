@@ -167,6 +167,8 @@ test('the showcase starts with three cottages', async () => {
   rules(read('unlocks.txt'));
   const story = parseStory(read('story.txt'));
   assert.deepEqual(story.errors, []);
+  // everything said is in English too (but the silences)
+  for (const b of story.branches.values()) for (const s of b.steps) if (['say', 'end'].includes(s.kind) && /\p{L}/u.test(s.text)) assert.ok(s.in?.en, s.text);
   for (const b of story.branches.values()) for (const s of b.steps) if (s.kind === 'unlock') assert.ok(UNLOCKS.known(s.name), s.name);
   // and what it opens can be built (a story waiting for a building the Build menu doesn't offer never goes on)
   const { REVIEWED } = await import('../structures/index.js');

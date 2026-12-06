@@ -99,6 +99,19 @@ at nowhere
   assert.match(parseStory('::A::\nat farm\n::').errors[0].msg, /nothing picked/);
 });
 
+test('a line in another language, under it', () => {
+  const s = parseStory('::A::\nMilada: Ahoj\n  en: Hi\nend with photo: Konec\n  en: The end\n::');
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(s.branches.get('a').steps.map((x) => [x.text, x.in]), [['Ahoj', { en: 'Hi' }], ['Konec', { en: 'The end' }]]);
+  assert.equal(parseStory('::A::\ndots\nen: Hi\n::').errors.length, 1);
+});
+
+test('a herd tramples by, and a wait', () => {
+  const s = parseStory('::A::\nhooves\nwait 2.5\n::');
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(s.branches.get('a').steps.map((x) => [x.kind, x.what ?? x.seconds]), [['sound', 'hooves'], ['wait', 2.5]]);
+});
+
 test('a dog barks: at a place, nowhere in particular, hushed', () => {
   const s = parseStory(`::A::\npick farm = oldest house\nbark farm\nbark\nbark off\n::`);
   assert.deepEqual(s.errors, []);

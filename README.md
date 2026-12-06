@@ -132,6 +132,9 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - More live in the trees – the forests', the town's and those in gardens and yards: a few together in a crown, unseen, then
   off together in a short hop to a tree near by – the more trees, the more birds (`birds.trees`;
   `cmd.spawn('treeBirds')` sends them all off now).
+- As night comes the map is rubbed over with the side of a pencil, darkest in the small hours; lamps, lit
+  windows and headlights are left out of it. How much at which hour is `DAY.light` in
+  `src/render/shadows.js`, the lights `NIGHT` in `src/render/lights.js`.
 - The countryside sounds different through the day: in the morning a waking village, from noon
   the June forest, at night crickets and the open fields, each passing slowly into the next
   (`src/audio/birds.js`, `src/audio/night.js`).
@@ -141,11 +144,12 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   the screen – or, rarely, from the village loudspeakers, everywhere with their echo
   (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the
   story's `radio` and `announce`).
+- A herd can trample by unseen (the story's `hooves`; `src/audio/hooves.js`, `cmd.hooves()`).
+- A dog barks where the story has it (`bark statek`; `src/audio/dog.js`, `cmd.bark(4)`, the dev
+  Rádio menu).
 - A building can be let go (0 kept … 3 falling down): its windows broken and boarded up, holes
   in the roof, the plaster fallen off its walls in patches and cracks over the windows, the
   chimney broken off, the fence falling apart and the garden grown over with
-- A dog barks where the story has it (`bark statek`; `src/audio/dog.js`, `cmd.bark(4)`, the dev
-  Rádio menu).
   weeds and saplings – drawn only, whoever lives there stays (`src/render/decay.js`; the story's
   `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so).
 - Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own
@@ -182,8 +186,8 @@ closing sheet's button goes to the main menu. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
 narrow road winding in to it from the map's edge, woods to the north and wild meadows, laid out in
-`tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages: Jiřina's, Václav's and Milada's,
-in that order. A ledger beside the town's name opens Lidé (the register), who lives where, a house and
+`tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages: the first built is Jiřina's, the next
+Milada's; Václav's is the large one (house-wide) opened after. A ledger beside the town's name opens Lidé (the register), who lives where, a house and
 its people a line: "č. p. 1 – Jiřina", "? – Milada" (her house not built yet), "č. p. 4 – ?"
 (nobody named for it yet), "? – ?" (a home the story names later); a house number clicked
 takes the view there. A dot beats on it when a line is written in, till it's read.
@@ -192,16 +196,15 @@ The showcase is told by the clock: its day is eight minutes long, a little clock
 town's name shows the hour, and each scene comes at its hour if what it needs is built; if
 not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
-it's ready (rules `at 10:00 when …`, story/README.md). After the night's council the
-village has wood for one thing only: a fence round the meadow (six stretches) or a posed, a
-high seat by the woods; whichever stands first, the other is locked, and the third act is told
-after it (`set volba`, `if volba == 2 -> …`). The story's people come out of their houses and
+it's ready (rules `at 10:00 when …`, story/README.md). Scenes that need nothing built come
+straight after the one before; while a scene is talked the clock stands (its `hour … hold`),
+and it goes on when the talk is over. The story's people come out of their houses and
 walk to where each scene is (the dots come once they're there), and home again after; for a
 scene told by the clock they set off early enough to be there at its hour, so the player sees
 where it'll be (not while the clock waits for a building); by day they now and then stand about
 in front of their houses. They keep to the paths where those lead there, and off them don't
 walk quite straight. In the
-night before the last act Bohouš goes down to the pond with a torch, and there it goes out. Nobody
+night (Noc) Bohouš goes down to the pond with a torch, and there it goes out. Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
 off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
@@ -210,10 +213,10 @@ it's picked, a tally stroke stands for each building still allowed, and with non
 is struck through. `cmd.story.counts()` (with `?dev`) shows what the rules see.
 While the story talks, the Build menu is put away; it comes back when the talk is over. The
 village's own kecy don't come up in the showcase. The camera opens only at the very end
-(`end with photo`): the photo drawn then has a **Konec** button, which turns the sheet over to a
-postcard's back, written on line by line (`src/ui/postcard.js`), and Konec there ends it.
+(`end with photo`): the photo drawn then has a **Konec** button, which
+ends it; put away with × instead, the player goes on taking photos.
 The story's `end` brings up a closing sheet (`src/ui/endSheet.js`): the town's name, the story's
-last line and where to find the game. Its **Hrát znovu**, or 45 s left on it, starts the showcase
+last line and a thank you. Its **Hrát znovu**, or 45 s left on it, starts the showcase
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
 `src/story/showcase.js`).
 

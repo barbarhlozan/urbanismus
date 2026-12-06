@@ -1,10 +1,9 @@
 // The shadows drawn with WebGL2 (gl/hatching.js) from their shapes: the
-// shadows' mask in the map's SVG – the hills' shadows, the objects', the
-// lamps' pools left out, and mid-sweep (Renderer.sweepShadows) the sheet as the sun was
-// beside it, each clipped to its side of the front. One canvas in the
-// map's wrapper, drawn for the camera as it is (Renderer.glView, as
-// gl/lines.js), at once: no worker, nothing copied to the GPU but the
-// shapes when they change.
+// shadows' mask in the map's SVG – the hills' shadows and the objects'. One
+// canvas in the map's wrapper, drawn for the camera as it is
+// (Renderer.glView, as gl/lines.js), at once: no worker, nothing copied to
+// the GPU but the shapes when they change. The hills' shadows for a new sun
+// fade in over the old (fadeHills).
 //
 // The objects' shadows can be held (not read again while the view turns),
 // faded (`shown`, as they are hatched in again once the view rests) or
@@ -21,9 +20,10 @@ import { Hatching, Pieces, meshOf, STRIDE, EDGE } from './hatching.js';
 import { SUN } from '../shadows.js';
 import { canvasDpr } from '../dpr.js';
 
-// Where each part's shapes are in the mask (and the lamps' pools, cut out
-// of both, read with the hills').
-const PARTS = { hills: ['hill-shapes', 'lights-cut'], objects: ['shade-shapes'] };
+// ms the hills' new shadows take to fade in over the old.
+const HILLS_IN = 1200;
+// Where each part's shapes are in the mask.
+const PARTS = { hills: ['hill-shapes'], objects: ['shade-shapes'] };
 const ID = [1, 0, 0, 1, 0, 0];
 
 export class GLShadows {
@@ -37,8 +37,10 @@ export class GLShadows {
     this.canvas = h.canvas;
     this.veil = veil;
     this.dirty = { hills: true, objects: true };
-    this.sheets = []; // [{ clip, cuts, hills, objects }] buffers
-    this.free = [];   // buffers no longer used
+    this.hills = h.buffer();
+    this.hillsWas = h.buffer(); // (as they were, while the new fade in)
+    this.objects = h.buffer();
+    this.fadedAt = null;
     this.drawnKey = null;
     this.kept = new WeakMap(); // an object's shadow group -> its pieces, kept until it changes
     this.changed = new Set();
@@ -56,62 +58,49 @@ export class GLShadows {
         if (part === 'objects') for (const r of records) this.changedGroup(r.target);
       }).observe(veil, { subtree: true, childList: true, attributes: true });
     }
-    // (a sweep's copy put beside the sheet or taken away)
-    new MutationObserver(() => (this.dirty.hills = this.dirty.objects = true)).observe(veil.parentNode, { childList: true });
   }
 
   get current() {
     return !this.dirty.hills && !this.dirty.objects && this.drawnKey != null;
   }
 
-  // The masks' groups: the sheet, and mid-sweep its copy as the sun was
-  // (first: under the new).
-  groups() {
-    const out = [];
-    for (const g of this.veil.parentNode.children) {
-      if (g !== this.veil && !g.classList.contains('layer-shadows')) continue;
-      const mask = g.querySelector('mask');
-      if (mask) out.push({ g, mask });
-    }
-    return out;
+  // The hills' shadows are about to be another sun's: these stay under them
+  // until they are in.
+  fadeHills() {
+    [this.hills, this.hillsWas] = [this.hillsWas, this.hills];
+    this.hills.ds = null; // (read anew)
+    this.fadedAt = performance.now();
+    this.dirty.hills = true;
   }
 
-  buffer() {
-    return this.free.pop() ?? this.h.buffer();
-  }
-
-  // The shapes of `classes` in a mask, into the buffers `b` (cuts: `cutB`).
+  // The shapes of `classes` in a mask, into the buffer `buf`.
   // Shapes all moved alike (a turn's sheet) are laid in their own px and
   // the matrix given with them – the same shapes again only move it.
-  read(mask, classes, group, b, cutB) {
-    const shapes = [];
-    for (const cls of classes) for (const el of mask.getElementsByClassName(cls)) collect(el, new DOMMatrix(), 1, cls === 'lights-cut', shapes);
-    for (const [buf, cut] of [[b, false], [cutB, true]]) {
-      if (!buf) continue;
-      const mine = shapes.filter((s) => s[4] === cut);
-      const m0 = mine[0]?.[2];
-      const alike = m0 && mine.every((s) => s[2].every((v, i) => v === m0[i]));
-      const sig = mine.map((s) => `${s[0]}|${s[3]}|${s[5]}`);
-      if (alike && buf.sig && buf.sig.length === mine.length && mine.every((s, i) => s[1] === buf.ds[i] && sig[i] === buf.sig[i])) {
-        buf.pre = m0;
-        continue;
-      }
-      const p = new Pieces();
-      let ground = false;
-      for (const [kind, d, m, alpha, , evenodd] of mine) {
-        // (the hills' shade on the ground, as its rings with their heights:
-        // laid flat and raised on the GPU – only alike, a turn's sheet)
-        if (kind === 'ground' && alike) {
-          p.ground(d.rings, alpha, group);
-          ground = true;
-        } else p.shape(meshOf(kind === 'ground' ? 'shape' : kind, kind === 'ground' ? d.d : d, evenodd), alike ? ID : m, alpha, group);
-      }
-      this.h.load(buf, p);
-      buf.pre = alike ? m0 : null;
-      buf.rise = ground ? [0, -1] : null;
-      buf.sig = alike ? sig : null;
-      buf.ds = alike ? mine.map((s) => s[1]) : null;
+  read(mask, classes, group, buf) {
+    const mine = [];
+    for (const cls of classes) for (const el of mask.getElementsByClassName(cls)) collect(el, new DOMMatrix(), 1, mine);
+    const m0 = mine[0]?.[2];
+    const alike = m0 && mine.every((s) => s[2].every((v, i) => v === m0[i]));
+    const sig = mine.map((s) => `${s[0]}|${s[3]}|${s[4]}`);
+    if (alike && buf.sig && buf.ds && buf.sig.length === mine.length && mine.every((s, i) => s[1] === buf.ds[i] && sig[i] === buf.sig[i])) {
+      buf.pre = m0;
+      return;
     }
+    const p = new Pieces();
+    let ground = false;
+    for (const [kind, d, m, alpha, evenodd] of mine) {
+      // (the hills' shade on the ground, as its rings with their heights:
+      // laid flat and raised on the GPU – only alike, a turn's sheet)
+      if (kind === 'ground' && alike) {
+        p.ground(d.rings, alpha, group);
+        ground = true;
+      } else p.shape(meshOf(kind === 'ground' ? 'shape' : kind, kind === 'ground' ? d.d : d, evenodd), alike ? ID : m, alpha, group);
+    }
+    this.h.load(buf, p);
+    buf.pre = alike ? m0 : null;
+    buf.rise = ground ? [0, -1] : null;
+    buf.sig = alike ? sig : null;
+    buf.ds = alike ? mine.map((s) => s[1]) : null;
   }
 
   // An object's shadow group changed (or, above them, all of them).
@@ -132,7 +121,7 @@ export class GLShadows {
   // changes, all of them laid end to end.
   readObjects(mask, b) {
     const root = mask.getElementsByClassName('shade-shapes')[0];
-    if (!root || root.hasAttribute('transform')) return this.read(mask, PARTS.objects, 1, b, null);
+    if (!root || root.hasAttribute('transform')) return this.read(mask, PARTS.objects, 1, b);
     const p = new Pieces();
     for (const c of root.children) {
       const t = c.getAttribute('transform') ?? '', shown = c.style.display !== 'none';
@@ -147,8 +136,8 @@ export class GLShadows {
           }
         } else {
           const shapes = [];
-          collect(c, new DOMMatrix(), 1, false, shapes);
-          for (const [kind, d, m, alpha, , evenodd] of shapes) q.shape(meshOf(kind, d, evenodd), m, alpha, 1);
+          collect(c, new DOMMatrix(), 1, shapes);
+          for (const [kind, d, m, alpha, evenodd] of shapes) q.shape(meshOf(kind, d, evenodd), m, alpha, 1);
         }
         k = { t, shown, data: q.data.slice(0, q.n * STRIDE), n: q.n };
         this.kept.set(c, k);
@@ -174,32 +163,18 @@ export class GLShadows {
   // Each frame: `view` the camera's view and the wrapper ({ zoom, panX,
   // panY, ox, oy, W, H }), the paper's strokes (`hatch`, `tier`, `px`,
   // `stroke`), the objects' held (`hold`), faded (`shown` 0 … 1, 0 hidden),
-  // the `sun` they are cast by ({ cast, iso }, castPieces).
-  draw({ view, hatch, tier, px, stroke, hold = false, shown = 1, sun = null }) {
+  // the `sun` they are cast by ({ cast, iso }, castPieces); `strength` of
+  // them all, `hills` of the hills'.
+  draw({ view, hatch, tier, px, stroke, hold = false, shown = 1, sun = null, strength = 1, hills = 1 }) {
     const { h } = this;
     const dpr = canvasDpr();
     const w = Math.round((view.W + 2 * view.ox) * dpr), hgt = Math.round((view.H + 2 * view.oy) * dpr);
     let changed = false;
     if (this.dirty.hills || (this.dirty.objects && !hold)) {
-      const groups = this.groups();
       const readObjects = this.dirty.objects && !hold;
-      groups.forEach(({ g, mask }, i) => {
-        const s = (this.sheets[i] ??= {});
-        if (this.dirty.hills) {
-          this.read(mask, PARTS.hills, 0, (s.hills ??= this.buffer()), (s.cuts ??= this.buffer()));
-          const clip = clipOf(g);
-          if (clip) {
-            const c = new Pieces();
-            c.shape(meshOf('fill', clip), ID);
-            h.load((s.clip ??= this.buffer()), c);
-          } else if (s.clip) {
-            this.free.push(s.clip);
-            s.clip = null;
-          }
-        }
-        if (readObjects) this.readObjects(mask, (s.objects ??= this.buffer()));
-      });
-      for (const s of this.sheets.splice(groups.length)) for (const b of Object.values(s)) if (b) this.free.push(b);
+      const mask = this.veil.querySelector('mask');
+      if (this.dirty.hills) this.read(mask, PARTS.hills, 0, this.hills);
+      if (readObjects) this.readObjects(mask, this.objects);
       this.dirty.hills = false;
       if (readObjects) this.dirty.objects = false;
       changed = true;
@@ -210,37 +185,33 @@ export class GLShadows {
     const { palette } = THEME;
     const wash = palette.tone;
     const colour = palette.tone ? palette.shade : palette.detail;
-    const key = `${view.zoom}|${view.panX}|${view.panY}|${view.ox}|${view.oy}|${w}|${hgt}|${tier}|${JSON.stringify(hatch)}|${px}|${stroke}|${q}|${colour}|${shown}|${sun?.cast}|${sun?.iso}|${h.version}`;
+    // the hills' old shadows stay whole until the new are, then go (the
+    // strokes both lie on never thin out between them)
+    if (hold) this.fadedAt = null; // (a turn: the new at once)
+    const t = this.fadedAt == null ? 1 : Math.min(1, (performance.now() - this.fadedAt) / HILLS_IN);
+    if (t >= 1) this.fadedAt = null;
+    const key = `${t}|${Math.round(strength * 256)}|${hills}|${view.zoom}|${view.panX}|${view.panY}|${view.ox}|${view.oy}|${w}|${hgt}|${tier}|${JSON.stringify(hatch)}|${px}|${stroke}|${q}|${colour}|${shown}|${sun?.cast}|${sun?.iso}|${h.version}`;
     if (!changed && key === this.drawnKey) return;
     this.drawnKey = key;
     h.size(w, hgt);
     h.clear();
     if (!hatch) return;
-    const gl = h.gl;
     const tile = h.tile(tier, hatch, px, pen * stroke, q);
     const base = [dpr * view.zoom, dpr * (view.panX + view.ox), dpr * (view.panY + view.oy)];
-    const look = { base, tile, colour: rgb(colour), alphas: [1, shown, 1, 1], wash };
-    for (const s of this.sheets) {
-      gl.stencilMask(0xff);
-      gl.clear(gl.STENCIL_BUFFER_BIT);
-      let ref = 0;
-      if (s.clip) {
-        h.pieces(s.clip, { base, stencil: { ref: 2, write: 2 } });
-        ref = 2;
-      }
-      h.pieces(s.cuts, { base, stencil: { ref: 1, write: 1 } });
-      const test = { ref, mask: 3 };
-      h.pieces(s.hills, { ...look, test });
-      // (the objects' cast for the sun as it is: not swept, out of the lamps' pools)
-      if (shown > 0 && sun) h.pieces(s.objects, { ...look, test: { ref: 0, mask: 1 }, sun });
-    }
+    const look = { base, tile, colour: rgb(colour), wash };
+    const draw = (b, k, more) => k > 0 && h.pieces(b, { ...look, alphas: [k, k, k, k], ...more });
+    const k = strength * hills;
+    draw(this.hills, k * Math.min(1, 2 * t));
+    if (t < 1) draw(this.hillsWas, k * Math.min(1, 2 - 2 * t));
+    // (the objects' cast for the sun as it is)
+    if (sun) draw(this.objects, strength * shown, { sun });
   }
 }
 
 // An element's shapes as they are drawn – each element's transform and
 // opacity, those not displayed left out: [kind ('shape', 'line'),
-// path data, matrix, alpha, cut, evenodd].
-function collect(el, m, alpha, cut, out) {
+// path data, matrix, alpha, evenodd].
+function collect(el, m, alpha, out) {
   if (el.style?.display === 'none') return;
   const t = el.transform?.baseVal;
   if (t?.numberOfItems) {
@@ -250,20 +221,14 @@ function collect(el, m, alpha, cut, out) {
   if (el.style?.opacity) alpha *= parseFloat(el.style.opacity);
   if (alpha <= 0) return;
   if (el.tagName !== 'path') {
-    for (const child of el.children) collect(child, m, alpha, cut, out);
+    for (const child of el.children) collect(child, m, alpha, out);
     return;
   }
   const d = el.getAttribute('d');
   if (!d) return;
   // (laid on the ground with its heights: Renderer.renderHillshade)
-  if (el.ground) return out.push(['ground', { rings: el.ground, d }, [m.a, m.b, m.c, m.d, m.e, m.f], alpha, cut, el.getAttribute('fill-rule') === 'evenodd']);
-  out.push([el.classList.contains('shade-line') ? 'line' : 'shape', d, [m.a, m.b, m.c, m.d, m.e, m.f], alpha, cut, el.getAttribute('fill-rule') === 'evenodd']);
-}
-
-// A sheet's clip (the sun's front, mid-sweep): its <clipPath>'s path data.
-function clipOf(g) {
-  const id = g.getAttribute('clip-path')?.match(/url\(#([^)]+)\)/)?.[1];
-  return (id && document.getElementById(id)?.querySelector('path')?.getAttribute('d')) || null;
+  if (el.ground) return out.push(['ground', { rings: el.ground, d }, [m.a, m.b, m.c, m.d, m.e, m.f], alpha, el.getAttribute('fill-rule') === 'evenodd']);
+  out.push([el.classList.contains('shade-line') ? 'line' : 'shape', d, [m.a, m.b, m.c, m.d, m.e, m.f], alpha, el.getAttribute('fill-rule') === 'evenodd']);
 }
 
 // What an object casts (Painter: its walls' feet and the shapes it leaves,

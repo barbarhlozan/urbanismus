@@ -391,10 +391,7 @@ let sunFor = null, gloomFor = null, uiGloomFor = null;
 let wind = 0;
 const showSun = ({ sun, gloom }) => {
   sun = Math.round(sun * 20) / 20;
-  // the dusk and the night grey the map too (DAY.steps), drawn with the
-  // night itself, so the lights are left out of it (Renderer.renderNight);
-  // the UI's paper takes some of both
-  const ui = Math.round((1 - (1 - gloom) * (1 - (renderer.gloom ?? 0))) * 50) / 50;
+  const ui = Math.round(gloom * 50) / 50;
   gloom = Math.round(gloom * 50) / 50;
   if (sun !== sunFor) {
     sunFor = sun;
@@ -492,11 +489,11 @@ fetch(CONFIG.story.voices, { cache: 'no-store' }).then((r) => (r.ok ? r.text() :
 // (a place that isn't standing: a home at random)
 // the story's `silence`, `sound`, `bells` and `songs off / on`; in the
 // showcase no radio by itself (its day goes through many hours, and a song
-// (a dog at that building, or with none standing just heard)
-story.onBark = (off, house) => (off ? ambience.hushDog() : ambience.bark(house));
 // would start at every few)
 story.onSound = (what, on) => ambience.storySound(what, on);
 if (showcase.on) ambience.songs = false;
+// (a dog at that building, or with none standing just heard)
+story.onBark = (off, house) => (off ? ambience.hushDog() : ambience.bark(house));
 story.onRadio = (what, house) => (what === 'off' ? ambience.quiet() : what === 'announce' ? ambience.announce() : ambience.playRadio(house ?? undefined));
 if (world.story.day) {
   DAY.day = world.story.day.length ?? DAY.day; // (the shift was worked out with it)
@@ -865,8 +862,8 @@ story.onEnd = (line) => {
 if (showcase.on && world.story.ended != null) setTimeout(() => endSheet.show(world.name, world.story.ended, { after: SHOWCASE.endFor }), 2500);
 // Out of the showcase to the main menu, the story kept where it was (the
 // Menu's Hlavní menu; at the stand Ctrl+Alt+S, below).
-  if (autosave) saveNow();
 function leaveForSandbox() {
+  if (autosave) saveNow();
   stopAutosave();
   leaveShowcase();
   const url = new URL(location.href);
@@ -897,8 +894,8 @@ function enterTown() {
 function backToMenu({ always = false } = {}) {
   // (not while main_menu is locked: a visitor at the showcase stays in it;
   // `always`: cmd.menu() while making the game)
-  if (showcase.on) return leaveForSandbox();
   if (atMenu || opening || (!always && !UNLOCKS.allowsControl('mainMenu'))) return false;
+  if (showcase.on) return leaveForSandbox();
   if (autosave) saveNow();
   popup.hide();
   if (photoPrint.open) photoPrint.hide();

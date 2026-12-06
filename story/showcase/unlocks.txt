@@ -18,6 +18,6 @@ lock vehicles
 
 # early morning, fair; the day runs on (eight minutes long), and each scene
 # comes at its hour (story.txt)
-hour 6
+hour 6:30
 day 8 minutes
 weather fair hold

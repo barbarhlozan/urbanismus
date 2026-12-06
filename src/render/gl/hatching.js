@@ -24,11 +24,11 @@
 //   const pieces = new Pieces(); pieces.shape(kind, d, matrix, alpha, group, evenodd)
 //   h.size(w, h); h.clear(); h.load(pieces) -> buffer
 //   h.pieces(buffer, { base, tile, colour, alphas, stencil })
-//   h.sheet({ base, tile, grey, colour, sets, reveal, mask })   (the night)
+//   h.sheet({ base, dark, colour, angle, zoom })   (the night)
 
 import { program, rgb } from './common.js';
 import { flattenPath, triangulate } from './geometry.js';
-import { hatchTileLines, TILE } from '../hatch.js';
+import { hatchTileLines } from '../hatch.js';
 import { brushPath2D, GRAPHITE, GRAPHITE_GLSL, GRAPHITE_UNIFORMS, setGraphite } from '../brush.js';
 
 // The ragged edge of a shadow or a light, as the masks have it (styles.css
@@ -64,6 +64,7 @@ out vec2 scene;
 flat out vec4 kindF;
 flat out float alpha;
 flat out float value;
+out float bright;                     // a soft light's, at each point (Pieces.soft; -1: not one)
 flat out float dash;
 vec2 unit(vec2 v, vec2 or) { float l = length(v); return l > 1e-4 ? v / l : or; }
 vec2 dev(vec2 p, float z) { return ((pre * vec3(p, 1.0)).xy + rise * z) * base.x + base.yz; }
@@ -77,11 +78,12 @@ void main() {
   kindF = vec4(kind.x, kind.y * base.x * sqrt(abs(pre[0][0] * pre[1][1] - pre[0][1] * pre[1][0])), kind.zw);
   alpha = paint.x * alphas[int(paint.y)];
   value = paint.z;
+  bright = -1.0;
   dash = -1.0;
   vec2 A = ab.xy, B = ab.zw, C = cp.xy, D = cp.zw;
   int how = int(casting.z + 0.5);
   // (heights raise the pieces on the ground; a cast's are along the sun)
-  vec4 up = how > 0 ? vec4(0.0) : lift;
+  vec4 up = how > 0 || paint.w > 0.5 ? vec4(0.0) : lift;
   if (how > 0) {
     // cast along the sun: each point by its height; a wall turned to the
     // sun casts nothing, nor anything with no sun
@@ -100,6 +102,7 @@ void main() {
     int c = int(corner.x + 0.5) + 2 * int(corner.y > 0.0);
     p = c == 0 ? dev(A, up.x) : c == 1 ? dev(B, up.y) : dev(C, up.z);
     local = vec2(0.0); joins = vec2(1e6); len = 0.0;
+    if (paint.w > 0.5) bright = c == 0 ? lift.x : c == 1 ? lift.y : lift.z;
   } else {
     vec2 pa = dev(A, up.x), pb = dev(B, up.y), pp = dev(C, up.z), pn = dev(D, up.w);
     float r = kindF.y + 1.0;
@@ -132,6 +135,7 @@ in vec2 scene;
 flat in vec4 kindF;
 flat in float alpha;
 flat in float value;
+in float bright;
 flat in float dash;
 uniform vec3 base;                    // (its scale: the dashes go by scene px)
 uniform int mode;
@@ -169,7 +173,8 @@ void main() {
   }
   if (mode == 1) {
     if (cover < 0.5) discard;
-    outColour = vec4(value);
+    // (a soft light takes away its share of what is there; overlapping, they add up)
+    outColour = bright > -0.5 ? vec4(0.0, 0.0, 0.0, smoothstep(0.0, 1.0, bright) * alpha) : vec4(vec3(value), 1.0);
     return;
   }
   if (cover <= 0.0) discard;
@@ -190,11 +195,7 @@ void main() {
   outColour = colour * (texture(tile, t).a * lead * cover * alpha);
 }`;
 
-// The night: a grey and up to three sets of the strokes over the whole
-// canvas, each laid in sweeps as a hand hatches (in bands across its
-// lines, each band laid along them from one end, the next starting before
-// the last is done), all
-// but where the mask leaves out.
+// The night over the whole canvas, all but where the mask leaves out.
 const SHEET_VS = `#version 300 es
 layout(location = 0) in vec2 corner;
 void main() { gl_Position = vec4(corner.x * 2.0 - 1.0, corner.y, 0.0, 1.0); }`;
@@ -202,47 +203,47 @@ const SHEET_FS = `#version 300 es
 precision highp float;
 uniform vec3 base;
 uniform vec2 size;
-uniform sampler2D tile;
 uniform sampler2D mask;
-uniform int masked;
-uniform float tileSize;
-uniform vec4 grey;                    // premultiplied
+uniform float dark;                   // 0 … 1
 uniform vec4 colour;
-uniform vec4 sets[3];                 // cos, sin of each set's angle, along and across (scene px)
-uniform vec3 reveal;
-uniform float band;                   // device px
+uniform vec2 dir;                     // the strokes' direction: cos, sin
 out vec4 outColour;
-${GRAPHITE_GLSL}
 float hash(float a, float b) { return fract(sin(a * 127.1 + b * 311.7) * 43758.5453); }
-// how much of set i is laid here (sweep: bands across its lines, each laid along them so far)
-float laid(int i, vec2 d) {
-  float r = reveal[i];
-  if (r <= 0.0) return 0.0;
-  if (r >= 1.0) return 1.0;
-  float c = sets[i].x, s = sets[i].y;
-  float u = d.x * c + d.y * s, v = -d.x * s + d.y * c;
-  vec4 us = vec4(0.0, size.x * c, size.y * s, size.x * c + size.y * s);
-  vec4 vs = vec4(0.0, -size.x * s, size.y * c, -size.x * s + size.y * c);
-  float u0 = min(min(us.x, us.y), min(us.z, us.w)), u1 = max(max(us.x, us.y), max(us.z, us.w));
-  float v0 = min(min(vs.x, vs.y), min(vs.z, vs.w)), v1 = max(max(vs.x, vs.y), max(vs.z, vs.w));
-  float n = ceil((v1 - v0) / band), k = floor((v - v0) / band);
-  float at = (k / n + (hash(float(i) * 7.3, k) - 0.5) * 0.04) * 0.55;
-  float q = clamp((r - at) / 0.45, 0.0, 1.0);
-  return u <= u0 + (u1 - u0) * q ? 1.0 : 0.0;
+// The night rubbed in with the side of a pencil: how much lead takes at p
+// (scene px), 0 … 1 – broad streaks along the hatching, the paper's tooth,
+// and uneven pressure. Fixed to the ground, its size on screen kept: drawn
+// at two sizes a doubling apart, going over from one to the other in a zoom.
+uniform float zoom;                   // css px to a scene px
+float vnoise(vec2 p) {
+  vec2 c = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(c.x, c.y), hash(c.x + 1.0, c.y), f.x), mix(hash(c.x, c.y + 1.0), hash(c.x + 1.0, c.y + 1.0), f.x), f.y);
+}
+float rubbed(vec2 p) {
+  float c = dir.x, s = dir.y;
+  vec2 q = vec2(p.x * c + p.y * s, -p.x * s + p.y * c);
+  // (a hand's strokes waver and don't run on for ever)
+  q.y += (vnoise(q / vec2(70.0, 40.0)) - 0.5) * 9.0;
+  float broad = vnoise(vec2(q.x / 55.0, q.y / 5.5) + 13.7);
+  float fine = vnoise(vec2(q.x / 22.0, q.y / 1.7) + 4.1);
+  float tooth = vnoise(p / 1.25 + 91.0);
+  float press = vnoise(p / 85.0 + 37.0);
+  return clamp(0.5 + (broad - 0.5) * 0.28 + (fine - 0.5) * 0.34 + (tooth - 0.5) * 0.65 + (press - 0.5) * 0.2, 0.0, 1.0);
+}
+float lead(vec2 p) {
+  float z = log2(zoom), k = floor(z);
+  return mix(rubbed(p * exp2(k)), rubbed(p * exp2(k + 1.0)), smoothstep(0.3, 0.7, z - k));
 }
 void main() {
   vec2 d = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
-  if (masked == 1 && texelFetch(mask, ivec2(gl_FragCoord.xy), 0).r < 0.5) discard;
-  vec2 p = (d - base.yz) / base.x;
-  vec4 o = grey;
-  for (int i = 0; i < 3; i++) {
-    if (reveal[i] <= 0.0) continue;
-    float c = sets[i].x, s = sets[i].y;
-    vec2 t = (vec2(p.x * c + p.y * s, -p.x * s + p.y * c) - sets[i].zw) / tileSize;
-    float a = texture(tile, t).a * laid(i, d) * graphite(0.0, 2.0, p, vec2(c, s), graphiteW);
-    o = colour * a + o * (1.0 - a);
-  }
-  outColour = o;
+  float m = texelFetch(mask, ivec2(gl_FragCoord.xy), 0).r;
+  if (m <= 0.0) discard;
+  // where a light shines the pencil was lighter on the paper – so the
+  // light ends in strokes and grain, not in a blur
+  float n = lead((d - base.yz) / base.x);
+  float tone = dark * smoothstep(0.3, 0.8, m + (n - 0.5) * 0.9 * step(0.004, m));
+  float a = clamp(tone + (n - 0.5) * 1.2 * min(tone, 1.0 - tone), 0.0, 1.0);
+  outColour = vec4(colour.rgb * a, a);
 }`;
 
 
@@ -374,6 +375,23 @@ export class Pieces {
   }
 }
 
+// A soft light in the mask (lights.js softFan): triangles of [x, y, how
+// bright], taking up to `alpha` of the night away.
+Pieces.prototype.soft = function (tris, [a, b, c, d, e, f], alpha = 1) {
+  this.room(tris.length / 3);
+  const D = this.data;
+  for (let i = 0; i < tris.length; i += 3) {
+    const o = this.n++ * STRIDE;
+    D.fill(0, o, o + STRIDE);
+    for (let k = 0; k < 3; k++) {
+      const [x, y, s] = tris[i + k];
+      D[o + k * 2] = a * x + c * y + e; D[o + k * 2 + 1] = b * x + d * y + f;
+      D[o + 16 + k] = s;
+    }
+    D[o + 12] = alpha; D[o + 13] = 1; D[o + 15] = 1; // (group 1: the lamps', mask)
+  }
+};
+
 // Shapes on the ground (the hills' shadows): rings of [x, y, z] – x, y in
 // the ground's px as it lies flat, z its height there – filled and their
 // edge dashed (EDGE) as a 'shape' is, each point keeping its height, so a
@@ -444,7 +462,7 @@ export class Hatching {
     this.canvas = canvas;
     this.gl = gl;
     this.prog = program(gl, VS, FS, ['base', 'pre', 'size', 'alphas', 'mode', 'tile', 'tileAt', 'colour', 'sun', 'iso', 'rise', ...GRAPHITE_UNIFORMS]);
-    this.sheetProg = program(gl, SHEET_VS, SHEET_FS, ['base', 'size', 'tile', 'mask', 'masked', 'tileSize', 'grey', 'colour', 'sets', 'reveal', 'band', ...GRAPHITE_UNIFORMS]);
+    this.sheetProg = program(gl, SHEET_VS, SHEET_FS, ['base', 'size', 'mask', 'dark', 'colour', 'dir', 'zoom']);
     this.quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -657,7 +675,8 @@ export class Hatching {
   // The mask the night's sheet is drawn through (texelFetch by the canvas's
   // px): cleared to `fill` (0 or 1), then the buffers' pieces in order, each writing
   // its value (1 the night, 0 a light) – later ones over earlier.
-  mask(bs, base, fill) {
+  // `lit` how far up the lights are (the pieces' groups, pieces()).
+  mask(bs, base, fill, lit = 1) {
     const { gl } = this;
     if (!this.maskTex) {
       const tex = gl.createTexture();
@@ -683,46 +702,37 @@ export class Hatching {
       const m = b.pre ?? [1, 0, 0, 1, 0, 0];
       gl.uniformMatrix3fv(u.pre, false, [m[0], m[1], 0, m[2], m[3], 0, m[4], m[5], 1]);
       gl.uniform2f(u.size, this.w, this.h);
-      gl.uniform4fv(u.alphas, [1, 1, 1, 1]);
+      gl.uniform4fv(u.alphas, [1, lit, 1, 1]);
       gl.uniform1i(u.mode, 1);
-      gl.disable(gl.BLEND);
+      gl.uniform2f(u.rise, 0, 0);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(b.vao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.n);
       gl.bindVertexArray(null);
     }
+    gl.disable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ZERO);
     if (this.canvas.bind) this.canvas.bind();
     else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.w, this.h);
   }
 
-  // The night's sheet over the canvas: `grey` (alpha) in `greyColour`, the
-  // `tile`'s strokes in `colour` as `sets` ([angle, along, across]…, scene
-  // px) laid as far as `reveal` says; through the mask (mask()) if `masked`.
-  sheet({ base, tile, grey, greyColour, colour, sets, reveal, band, masked }) {
+  // The night's sheet over the canvas, through the mask (mask()): `dark`
+  // of it in `colour`, its strokes at `angle` (degrees).
+  sheet({ base, dark, colour, angle, zoom }) {
     const { gl } = this, { p, u } = this.sheetProg;
     gl.useProgram(p);
-    setGraphite(gl, u);
     gl.uniform3fv(u.base, base);
     gl.uniform2f(u.size, this.w, this.h);
-    const g = rgb(greyColour);
-    gl.uniform4f(u.grey, g[0] * grey, g[1] * grey, g[2] * grey, grey);
+    gl.uniform1f(u.dark, dark);
     gl.uniform4f(u.colour, colour[0], colour[1], colour[2], 1);
-    const S = new Float32Array(12);
-    sets.forEach(([angle, along, across], i) => {
-      const a = (angle * Math.PI) / 180;
-      S.set([Math.cos(a), Math.sin(a), along, across], i * 4);
-    });
-    gl.uniform4fv(u.sets, S);
-    gl.uniform3f(u.reveal, tile ? reveal[0] : 0, tile ? reveal[1] : 0, tile ? reveal[2] : 0);
-    gl.uniform1f(u.band, band);
-    gl.uniform1f(u.tileSize, tile?.size ?? TILE);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, tile?.tex ?? null);
-    gl.uniform1i(u.tile, 0);
+    gl.uniform2f(u.dir, Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180));
+    gl.uniform1f(u.zoom, zoom);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, masked && this.maskTex ? this.maskTex.tex : null);
+    gl.bindTexture(gl.TEXTURE_2D, this.maskTex.tex);
     gl.uniform1i(u.mask, 1);
-    gl.uniform1i(u.masked, masked && this.maskTex ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.disable(gl.BLEND);
     gl.disable(gl.STENCIL_TEST);

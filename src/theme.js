@@ -38,6 +38,9 @@ export const SCHEMES = [
   { name: 'Countryside', bg: '#f3eee2', main: '#3a2c24', detail: '#8f8a6e', tint: true },
 ];
 
+// The one a player who hasn't picked gets: the plain pencil.
+const DEFAULT_SCHEME = 1;
+
 export const COLOR_NAMES = ['bg', 'main', 'detail', 'shade', 'green'];
 // The colours the Colors menu shows and lets the player set: shade and
 // green only while a scheme uses them (a `tone` one; none for now).
@@ -67,12 +70,12 @@ const PALETTE_KEY = 'urbanismus.palette';
 // The player's own scheme; until first edited, a copy of the scheme in use.
 const savedCustom = load(CUSTOM_KEY, JSON.parse);
 export const CUSTOM = { name: 'Custom' };
-const customBase = withAll({ ...SCHEMES[0], ...savedCustom });
+const customBase = withAll({ ...SCHEMES[DEFAULT_SCHEME], ...savedCustom });
 for (const n of COLOR_NAMES) CUSTOM[n] = normalizeHex(savedCustom?.[n]) ?? normalizeHex(customBase[n]) ?? withAll(SCHEMES[0])[n];
 let customSaved = savedCustom != null;
 
 export const THEME = {
-  palette: withAll(SCHEMES[0]),
+  palette: withAll(SCHEMES[DEFAULT_SCHEME]),
   gridDotRadius: 0.8,  // scene px
   fineDotRadius: 0.45, // footpath grid
   agentRadius: 1.1,    // scene px, cars: half the square's side
@@ -83,9 +86,9 @@ export const THEME = {
 };
 
 // The scheme in use: an index into SCHEMES, or 'custom'.
-export let schemeChoice = 0;
+export let schemeChoice = DEFAULT_SCHEME;
 
-export function applyTheme(choice = load(SCHEME_KEY) ?? 0, root = document.documentElement) {
+export function applyTheme(choice = load(SCHEME_KEY) ?? DEFAULT_SCHEME, root = document.documentElement) {
   if (choice !== 'custom') {
     const n = Number(choice) || 0;
     choice = ((n % SCHEMES.length) + SCHEMES.length) % SCHEMES.length;
