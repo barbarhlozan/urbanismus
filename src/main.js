@@ -1343,8 +1343,8 @@ function setDev(on) {
   history.replaceState(null, '', url);
   showDev();
   return dev;
-showDev();
 }
+showDev();
 // a house being talked in: clicking it goes on a line (src/story/kecy.js;
 // the story's talks too, its sheet over the house, ui/bubbles.js)
 ctx.onBuilding = (s) => kecy.click(s) || dialogue.click(s);

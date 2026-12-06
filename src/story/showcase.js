@@ -6,9 +6,9 @@
 // It is told from its own files, in story/showcase/ (unlocks.txt,
 // story.txt, kecy.md, as story/README.md describes them), and it keeps a
 // save of its own, so the player's own town is never touched. It always
-// starts on the same map: story/showcase/map.json, a town exported from
-// the game (Export) or the autosave copied out; without one, a map rolled
-// from SHOWCASE.seed.
+// starts on the same map: story/showcase/map.json, laid out by
+// tools/showcase-map.mjs (a town exported from the game would do too);
+// without one, a map rolled from SHOWCASE.seed.
 //
 // Played two ways. From the main menu's Hrát it's a game like any other:
 // the Menu leads back to the main menu, and Pokračovat there goes on where
