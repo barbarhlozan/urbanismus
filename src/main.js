@@ -474,7 +474,8 @@ function glideDay(dt) {
 // stopped at a scene's hour while it waits for a building, and going on
 story.hours = () => DAY.held ?? hourAt(world.time);
 story.onStop = (hour) => { dayGlide = null; holdAt(hour); keepDay(); };
-story.onGo = () => { goOnDay(world.time); keepDay(); };
+// (a scene's `hour … hold` still on its way there: it goes on from there instead)
+story.onGo = () => { if (dayGlide) dayGlide.hold = false; goOnDay(world.time); keepDay(); };
 story.onDayLength = (seconds) => { dayLength(seconds, world.time); keepDay(); };
 story.onWeather = (kind, hold) => weather.set(kind, hold);
 // the voices the story's and the kecy's people speak in (story/voices.txt):

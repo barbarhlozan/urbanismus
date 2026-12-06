@@ -345,7 +345,7 @@ export function walkerSVG(variant, rain = false, carry = null) {
   if (!cache.has(key)) {
     const parts = carry === 'sit' ? sitting(variant, PEOPLE.height) : figure(variant, PEOPLE.height, 0, false, 0, !carry);
     if (carry && carry !== 'sit') carried(variant, PEOPLE.height, parts, carry);
-    else if (rain) umbrella(variant, PEOPLE.height, parts);
+    else if (rain && carry !== 'sit') umbrella(variant, PEOPLE.height, parts); // (sat on a bench: none)
     cache.set(key, svgOf(parts));
   }
   return cache.get(key);
