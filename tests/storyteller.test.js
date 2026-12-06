@@ -332,3 +332,12 @@ test('homes are taken by the houses built for them', async () => {
 test('a home written wrong is a mistake', () => {
   assert.equal(parseStory('::A::\nhome milada = house Milada\n::').errors.length, 1);
 });
+
+test('a home named after its house was built takes it', async () => {
+  const w = flatWorld(30, 30);
+  const a = w.placeStructure('house', w.grid.index(3, 6));
+  const teller = new Storyteller({ world: w, dialogue: { say: async () => {}, choose: async () => 0, close() {} }, config: CONFIG });
+  teller.script = parseStory('::A::\nhome jirina = house "Jiřina"\nhome milada = house "Milada"\n::');
+  await teller.play('A');
+  assert.deepEqual(teller.homes().map((h) => h.no), [a.no, null]);
+});

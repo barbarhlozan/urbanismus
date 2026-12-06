@@ -275,13 +275,20 @@ export class Storyteller {
     return waitingHome(this.state, def);
   }
 
-  // `home`: from now on the next one of its kind built is this one's.
+  // `home`: the next one of its kind built is this one's – or the oldest
+  // already standing that's nobody's yet (built before the story said so).
   expect({ name, what, who, label }) {
     const homes = (this.state.homes ??= []);
     if (homes.some((h) => h.name === name)) return;
-    homes.push({ name, what, who, label, no: null });
+    const home = { name, what, who, label, no: null };
+    homes.push(home);
     this.state.places[name] = 0;
-    this.world.events.emit('story:homes');
+    const taken = new Set(homes.map((h) => h.no));
+    const free = [...this.world.structures.values()]
+      .filter((s) => s.no != null && !s.ruin && !taken.has(s.no) && waitingHome({ homes: [home] }, STRUCTURE_TYPES[s.type]))
+      .sort((a, b) => a.no - b.no)[0];
+    if (free) this.housed(free);
+    else this.world.events.emit('story:homes');
   }
 
   housed(s) {

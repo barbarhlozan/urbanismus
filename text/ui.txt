@@ -26,15 +26,40 @@ town.name
   cs: Jméno obce
   en: Name of the town
 
-# the register under the town's name: who lives where (ui/register.js),
-# each line "č. 3  Milada" – the house number's abbreviation in front
+# the register beside the town's name: who lives where (ui/register.js),
+# written as a chronicler would: "Č. p. 1, u rybníka – Jiřina."
 register
   cs: Soupis obyvatel
   en: Residents
 
 register.no
-  cs: č.
-  en: No.
+  cs: Č. p. {no}
+  en: No. {no}
+
+register.waiting
+  cs: Na svůj dům dosud čeká {who}.
+  en: {who} is still waiting for a house.
+
+# where a home stands, after its number
+register.by.church
+  cs: u kostela
+  en: by the church
+
+register.by.pub
+  cs: u hospody
+  en: by the pub
+
+register.by.farm
+  cs: u statku
+  en: by the farm
+
+register.by.water
+  cs: u rybníka
+  en: by the pond
+
+register.by.woods
+  cs: na kraji lesa
+  en: at the edge of the woods
 
 # ---------- The town (top left) ----------
 
