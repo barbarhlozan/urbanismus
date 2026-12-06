@@ -451,7 +451,10 @@ const keepDay = () => { world.story.day = { shift: DAY.shift ?? 0, held: DAY.hel
 const holdAt = (hour) => holdDay(hour); // (the loop then draws its step: sunOrHeld)
 story.onHour = (hour, hold, { now = false } = {}) => {
   goOnDay(world.time); // (from an hour held before, too)
-  const ahead = (((hour - hourAt(world.time)) % 24) + 24) % 24;
+  let ahead = (((hour - hourAt(world.time)) % 24) + 24) % 24;
+  // (a scene come at its hour finds the clock a little past it: that's the
+  // hour still, not the same one tomorrow)
+  if (ahead > 23) ahead = 0;
   if (now) {
     DAY.shift = (DAY.shift ?? 0) + ahead;
     if (hold) holdAt(hour);

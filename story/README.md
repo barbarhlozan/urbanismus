@@ -182,7 +182,11 @@ side by side (along the paths where there are any, else across the grass),
 the one who lives there just stepping out; the view goes there first, and
 the `dots` come when they've all arrived. When it's over they walk home and
 go in. Those with no home (the priest) stay inside: their lines hang over
-the house as before.
+the house as before. For a scene told by the clock (`at 10:00`) they set off
+from home early enough to be there at its hour, if what it needs is built;
+by day they now and then come out and stand in front of their house a
+while. They walk along the paths and lanes where those lead their way, and
+across the grass not quite straight.
 
 ```
 ::Srna::
