@@ -38,6 +38,14 @@ const RING = { one: 0, least: 0.22, each: 0.05 };
 const PICKABLE = (what) => what === 'building' || what === 'buildings'
   || Object.values(STRUCTURE_TYPES).some((def) => [def.id, ...(def.tags ?? [])].some((n) => normalName(n) === what));
 
+// The first home a town's story (world.story) still waits for a building
+// of this type to be, or null (the Build menu's tile takes its label).
+export function waitingHome(story, def) {
+  if (!def) return null;
+  const names = [def.id, ...(def.tags ?? [])].map(normalName);
+  return story?.homes?.find((h) => h.no == null && names.includes(h.what)) ?? null;
+}
+
 export class Storyteller {
   constructor({ world, agents, fires, trains, dialogue, chronicle, config }) {
     this.world = world;
@@ -51,6 +59,9 @@ export class Storyteller {
     this.script = null;
     this.timer = 0;
     this.telling = false;
+    // the homes the story waits for: each taken by the next of its kind built
+    world.events.on('structure:added', (s) => this.housed(s));
+    world.events.on('structure:removed', (s) => this.unhoused(s));
   }
 
   get state() {
@@ -103,6 +114,9 @@ export class Storyteller {
         if (s.which.what && !PICKABLE(s.which.what)) problems.push(`${this.config.file} line ${s.line}: "${s.which.what}" is nothing that can be built (a type or tag, or building)`);
       }
       for (const s of b.steps) {
+        if (s.kind === 'home' && !PICKABLE(s.what)) problems.push(`${this.config.file} line ${s.line}: "${s.what}" is nothing that can be built (a type or tag)`);
+      }
+      for (const s of b.steps) {
         if (s.kind === 'spot' && s.byType && !PICKABLE(s.byType)) problems.push(`${this.config.file} line ${s.line}: "${s.byType}" is nothing picked and nothing that can be built`);
       }
     }
@@ -133,7 +147,7 @@ export class Storyteller {
   // Forget the story, and what it opened (its unlocks, what the Build menu
   // marked new, the times kept): as it stood when the town began.
   reset() {
-    Object.assign(this.state, { seen: [], vars: {}, places: {}, spots: {}, unlocks: [], times: [], started: Date.now() });
+    Object.assign(this.state, { seen: [], vars: {}, places: {}, spots: {}, homes: [], unlocks: [], times: [], started: Date.now() });
     delete this.state.telling;
     delete this.state.offered;
     delete this.state.ended;
@@ -183,6 +197,7 @@ export class Storyteller {
     for (const step of branch.steps) {
       if (step.kind === 'unlock') UNLOCKS.apply(step.unlock, step.name, step.cap);
       else if (step.kind === 'pick') this.state.places[step.name] = this.pick(step.name, step.which);
+      else if (step.kind === 'home') this.expect(step);
       else if (step.kind === 'spot') (this.state.spots ??= {})[step.name] = this.spotAt(step.what, step.near, step.byType, step.toPath);
       else if (step.kind === 'set') this.state.vars[step.name] = evaluate(step.expr, lookup, (k) => this.seen(k), (ref) => !!this.standing(ref));
     }
@@ -246,6 +261,44 @@ export class Storyteller {
       return list.length ? list.reduce((a, b) => (far(b) < far(a) ? b : a)).no : 0;
     }
     return list[Math.floor(Math.random() * list.length)].no;
+  }
+
+  // ----- homes: who lives where (the register, ui/register.js) -----
+
+  // The homes, in the order the story named them: { name, what, who,
+  // label, no } – `no` the house number once built, null while it waits.
+  homes() {
+    return this.state.homes ?? [];
+  }
+
+  waiting(def) {
+    return waitingHome(this.state, def);
+  }
+
+  // `home`: from now on the next one of its kind built is this one's.
+  expect({ name, what, who, label }) {
+    const homes = (this.state.homes ??= []);
+    if (homes.some((h) => h.name === name)) return;
+    homes.push({ name, what, who, label, no: null });
+    this.state.places[name] = 0;
+    this.world.events.emit('story:homes');
+  }
+
+  housed(s) {
+    const home = s.no != null && this.waiting(STRUCTURE_TYPES[s.type]);
+    if (!home) return;
+    home.no = s.no;
+    this.state.places[home.name] = s.no;
+    this.world.events.emit('story:homes', home);
+  }
+
+  // (erased, or taken back: the home waits again)
+  unhoused(s) {
+    const home = s.no != null && this.homes().find((h) => h.no === s.no);
+    if (!home) return;
+    home.no = null;
+    this.state.places[home.name] = 0;
+    this.world.events.emit('story:homes');
   }
 
   // ----- out on the map -----
@@ -598,6 +651,9 @@ export class Storyteller {
         case 'pick':
           this.state.places[step.name] = this.pick(step.name, step.which);
           this.world.events.emit('story:changed');
+          break;
+        case 'home':
+          this.expect(step);
           break;
         case 'send': {
           const dest = this.standing(step.to);

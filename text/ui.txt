@@ -26,6 +26,16 @@ town.name
   cs: Jméno obce
   en: Name of the town
 
+# the register under the town's name: who lives where (ui/register.js),
+# each line "č. 3  Milada" – the house number's abbreviation in front
+register
+  cs: Soupis obyvatel
+  en: Residents
+
+register.no
+  cs: č.
+  en: No.
+
 # ---------- The town (top left) ----------
 
 hud.chronicle

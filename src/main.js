@@ -59,6 +59,7 @@ import { ColorMenu } from './ui/colorMenu.js';
 import { NewMapMenu } from './ui/newMapMenu.js';
 import { MainMenu } from './ui/mainMenu.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
+import { Register } from './ui/register.js';
 import { askLanguage } from './ui/languages.js';
 import { loadIcons } from './ui/uiIcons.js';
 import { AssetsPage } from './ui/assetsPage.js';
@@ -719,7 +720,12 @@ async function importCity(from = null) {
 // (the showcase's first tile dotted from the start: story/showcase.js)
 const hud = new Hud(uiRoot, { world, tools, chronicle, actions, newAtStart: showcase.on, showcase: showcase.on });
 // what stands changes how many more the story allows (the tallies)
-for (const e of ['structure:added', 'structure:removed', 'structure:changed']) world.events.on(e, () => hud.buildMenu.refreshMarks());
+// who lives where, under the town's name: clicked, the view goes to the house
+new Register(uiRoot, { world, story, onPick: (s) => {
+  const [x, y] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
+  camera.flyTo([x, y, world.terrain.heightAt(ax, ay)], { zoom: Math.max(camera.zoom, CONFIG.camera.talk.zoom) });
+} });
+for (const e of ['structure:added', 'structure:removed', 'structure:changed', 'story:homes']) world.events.on(e, () => hud.buildMenu.refreshMarks());
 // the last one the story allows built: the tool in hand is put down
 world.events.on('structure:added', () => {
   const t = tools.active;

@@ -39,6 +39,10 @@
 //   pick name = <which> a building, by its house number, remembered as
 //                       `name`: a number, or [oldest | newest | random]
 //                       <type or tag>, or nearest <type or tag> to <place>
+//   home name = <type> "Who" "Label"   the next <type> built is Who's home,
+//                       remembered as `name` (as pick); written in the
+//                       register under the town's name, and while it waits
+//                       the Build menu's tile reads Label ("Dům Milady")
 //   spot name = <where> a place out on the map, remembered as `name`:
 //                       meadow, grain, potatoes or field (beside the biggest
 //                       of them, on open ground at its edge) or water (a
@@ -248,6 +252,7 @@ const DOTS = /^dots(?:\s+([^\s,.]+))?\s*$/i;
 const NARRATOR = /^narrator\s+(.+?)\s*$/i;
 const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
+const HOME = /^home\s+([A-Za-z_][\w.\-]*)\s*=\s*(\S+)\s+"([^"]+)"(?:\s+"([^"]+)")?\s*$/i;
 const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'by'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
@@ -340,6 +345,10 @@ export function parseStory(text) {
       const what = w && normalName(w[1]);
       if (!what || !SPOT_KINDS.includes(what) || (what === 'by' && !by)) fail(line, `a spot is ${SPOT_KINDS.filter((k) => k !== 'by').join(', ')}, maybe near a place (spot louka = meadow near farm), or by one (spot breh = by pond), not "${src}"`);
       else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), ...(toPath && { toPath: true }), line });
+    } else if ((m = HOME.exec(t))) {
+      branch.steps.push({ kind: 'home', name: normalName(m[1]), what: normalName(m[2]), who: m[3], label: m[4] ?? m[3], line });
+    } else if (/^home\b/i.test(t)) {
+      fail(line, `a home is written: home milada = house "Milada" "Dům Milady", not "${t}"`);
     } else if ((m = PICK.exec(t))) {
       try {
         branch.steps.push({ kind: 'pick', name: normalName(m[1]), which: parseWhich(m[2]), line });
@@ -361,10 +370,10 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'putOut', place: placeRef(m[1]), text: m[1], line });
     } else if ((m = RADIO.exec(t))) {
       const off = m[1]?.toLowerCase() === 'off';
+      branch.steps.push({ kind: 'radio', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if ((m = BARK.exec(t))) {
       const off = m[1]?.toLowerCase() === 'off';
       branch.steps.push({ kind: 'bark', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
-      branch.steps.push({ kind: 'radio', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if (ANNOUNCE.test(t)) {
       branch.steps.push({ kind: 'announce', line });
     } else if ((m = SOUND.exec(t))) {
@@ -420,7 +429,7 @@ export function parseStory(text) {
   // seen(Name) in any condition
   // the names picked, so exists( ), send and burn only name those
   const picked = new Set();
-  for (const b of all) for (const st of b.steps) if (st.kind === 'pick') picked.add(st.name);
+  for (const b of all) for (const st of b.steps) if (st.kind === 'pick' || st.kind === 'home') picked.add(st.name);
   // the spots out on the map: where lines are said (at, dots, @), not buildings
   const spots = new Set();
   for (const b of all) for (const st of b.steps) if (st.kind === 'spot') spots.add(st.name);

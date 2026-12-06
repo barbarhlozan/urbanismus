@@ -566,6 +566,32 @@ body.touch { --bar-h: 44px; }
 .hud .name:focus { border-bottom-color: var(--detail); }
 /* the input has no width of its own: the sizer's text sets the box's */
 .hud input.name { width: 0; min-width: 100%; }
+/* the register under the name (ui/register.js): who lives where, in a
+   chronicler's hand – no box, the house number in front, a line still to
+   be built faint; one just built is wiped in as the pen writes it */
+.register {
+  position: fixed;
+  top: calc(16px + var(--safe-t) + var(--bar-h) + 14px);
+  left: calc(20px + var(--safe-l) + 11px);
+  margin: 0;
+  padding: 0;
+  /* (legible over the woods and the water: the paper round the letters) */
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg);
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+.register li { display: block; }
+.register .no { display: inline-block; min-width: 3.2em; color: var(--detail); font-variant-numeric: tabular-nums; }
+#ui .register button { padding: 0; background: none; text-align: left; }
+.register .waiting { opacity: 0.45; }
+.register .written { animation: register-write 1.4s ease-out both; }
+@keyframes register-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .register .written { animation: none; } }
+/* the Build menu's tile while it stands for a home the story waits for:
+   "Dům Milady", written as a name rather than a kind */
+.bm-tool.slip .bm-name { font-style: italic; }
 .hud .name-label .stat-icon { flex: 0 0 13px; width: 13px; height: 13px; color: var(--detail); opacity: 0; transition: opacity 0.15s; }
 .hud .name-label:hover .stat-icon, .hud .name:focus + .stat-icon { opacity: 1; }
 body.touch .hud .name-label .stat-icon { opacity: 1; }

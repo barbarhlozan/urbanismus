@@ -304,3 +304,31 @@ test('water near footpath: where a path comes down to a pond', async () => {
   const w = flatWorld(30, 30);
   assert.deepEqual(pathsToWater(w), []); // no path, no water
 });
+
+// `home`: the next house built is the one named, in the order named; its
+// number is what the name means, and erased, the home waits again (the
+// register and the Build menu's tile read it: waitingHome).
+test('homes are taken by the houses built for them', async () => {
+  const { waitingHome } = await import('../src/story/storyteller.js');
+  const { STRUCTURE_TYPES } = await import('../structures/index.js');
+  const w = flatWorld(30, 30);
+  const dialogue = { say: async () => {}, choose: async () => 0, close() {} };
+  const teller = new Storyteller({ world: w, dialogue, config: CONFIG });
+  teller.script = parseStory('::A::\nhome jirina = house "Jiřina" "Dům Jiřiny"\nhome milada = house "Milada"\n::');
+  assert.deepEqual(teller.script.errors, []);
+  await teller.play('A');
+  assert.equal(waitingHome(w.story, STRUCTURE_TYPES.house).label, 'Dům Jiřiny');
+  assert.equal(waitingHome(w.story, STRUCTURE_TYPES.church), null);
+  const a = w.placeStructure('house', w.grid.index(3, 6));
+  const b = w.placeStructure('house', w.grid.index(6, 6));
+  assert.deepEqual(teller.homes().map((h) => [h.who, h.no]), [['Jiřina', a.no], ['Milada', b.no]]);
+  assert.equal(teller.variables().get('milada'), b.no);
+  assert.equal(waitingHome(w.story, STRUCTURE_TYPES.house), null);
+  w.removeStructure(a.id);
+  assert.equal(waitingHome(w.story, STRUCTURE_TYPES.house).who, 'Jiřina');
+  assert.equal(teller.variables().get('jirina'), 0);
+});
+
+test('a home written wrong is a mistake', () => {
+  assert.equal(parseStory('::A::\nhome milada = house Milada\n::').errors.length, 1);
+});

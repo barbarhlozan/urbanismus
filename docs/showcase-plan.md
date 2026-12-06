@@ -10,11 +10,10 @@ The first version is done (the Build menu's dots and tallies, the end sheet,
 2. **The map** – a round pond off to one side as the landmark, a narrow
    road winding in to it, woods and a wild meadow (`tools/showcase-map.mjs`). Done (first
    version, to be tried out).
-3. **Who lives where** – a short handwritten list under the town's name
-   (č. 1 Jiřina, č. 2 Václav, č. 3 ‥‥ for Milada), written in as each house
-   is built. The story's build is a slip, "Dům pro Miladu", not the plain
-   Chalupa tile; no hint where to put it. Milada comes to the village as
-   its new nurse, and her house is the first one.
+3. **Who lives where** – the register under the town's name (č. 1 Jiřina,
+   č. 2 Václav, ‥ Milada) and the tile reading "Dům Milady": the story's
+   `home`. Done (first version). Jiřina's first, Milada, the newcomer, last.
+   Still to try: the slip looking more unlike the plain tiles.
 4. **Tempo by the clock** – the day runs; each scene has its hour. The hour
    comes with its building standing: the scene starts. Without it: the
    clock stops, the slip and the empty line pulse till it's built. Between

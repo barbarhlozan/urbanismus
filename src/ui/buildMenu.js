@@ -56,6 +56,7 @@ import { keyLabel, GROUP_KEYS, slotKey } from './keys.js';
 import { corner, drawer, fadeIn, cascade } from './motion.js';
 import { t } from '../core/text.js';
 import { UNLOCKS } from '../story/unlocks.js';
+import { waitingHome } from '../story/storyteller.js';
 import { sketchLine, seedOf } from '../render/sketch.js';
 
 // The menu's tabs. Few buildings are offered for now, so the groups
@@ -238,7 +239,7 @@ export class BuildMenu {
       }
       // (photo mode isn't in the menu, but it's held in the dock all the same)
       const picked = tool.id !== tools.defaultId;
-      this.labelEl.textContent = tool.lead?.label ?? (picked ? tool.label : t('build'));
+      this.labelEl.textContent = tool.lead?.label ?? (picked ? this.labelOf(tool) : t('build'));
       this.el.classList.toggle('has-lead', !!tool.lead);
       this.toggleEl.setAttribute('aria-label', tool.lead?.label ?? t('build.open'));
       this.el.classList.toggle('has-tool', picked);
@@ -299,6 +300,7 @@ export class BuildMenu {
       if (unlocked && left > 0 && b.classList.contains('spent')) story.offered = story.offered.filter((id) => id !== b.dataset.tool);
       b.classList.toggle('spent', left === 0);
       this.tally(b, left);
+      this.slip(b, tool);
     }
     // (one with none left isn't new, however it got there)
     const spent = new Set(tiles.filter((b) => b.classList.contains('spent')).map((b) => b.dataset.tool));
@@ -309,6 +311,24 @@ export class BuildMenu {
     }
     this.el.classList.toggle('has-new', fresh.size > 0);
     this.toggleEl.classList.toggle('is-new', fresh.size > 0 && this.folded);
+  }
+
+  // A tool's name, or the home the story waits for it to build ("Dům
+  // Milady": storyteller.js `home`).
+  labelOf(tool) {
+    return (tool?.def && waitingHome(this.world?.story, tool.def)?.label) || tool?.label;
+  }
+
+  // The tile written as the home it will be, while the story waits for one
+  // (`.slip`, styles.css), and as itself again once there's none.
+  slip(b, tool) {
+    const label = this.labelOf(tool) ?? b.dataset.label;
+    b.classList.toggle('slip', label !== b.dataset.label);
+    const name = b.querySelector('.bm-name');
+    if (name.textContent === label) return;
+    name.textContent = label;
+    b.title = label + (b.title.match(/ \([^)]*\)$/)?.[0] ?? '');
+    if (b.classList.contains('active')) this.labelEl.textContent = label;
   }
 
   // A stroke for each one still to come, every fifth across the four before
@@ -350,7 +370,8 @@ export class BuildMenu {
         const k = slotKey(i, cols);
         if (k) keys.set(k, b.dataset.tool);
         b.querySelector('.key').textContent = k ? keyLabel(k) : '';
-        b.title = k ? `${b.dataset.label} (${keyLabel(k)})` : b.dataset.label;
+        const name = b.querySelector('.bm-name')?.textContent ?? b.dataset.label;
+        b.title = k ? `${name} (${keyLabel(k)})` : name;
       });
       this.slotKeys.set(g.id, keys);
     }

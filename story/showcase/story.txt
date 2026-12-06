@@ -69,6 +69,9 @@
 # Nebo si dej pozor, kudy chodíš.“ / „Mrtvej je lehčí než živej.“ /
 # „Utonul.“ / „Letos přijdou srny až k plotu.“
 
+# who the first houses are for: written in the register under the town's
+# name as they're built (and the Build menu's tile reads Dům Jiřiny…)
+if house >= 0 trigger Domy
 # Act 1: Nález
 if house >= 3 trigger Rano
 if seen(Rano) and grain_area >= 3 trigger Pole
@@ -89,10 +92,16 @@ if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
 
+# 0. Before anything: whose the three cottages will be, in that order
+# (Jiřina's the oldest in the village, Milada's the newcomer's)
+::Domy::
+home jirina = house "Jiřina" "Dům Jiřiny"
+home vaclav = house "Václav" "Dům Václava"
+home milada = house "Milada" "Dům Milady"
+::
+
 # 1. Ráno u Jiřiny – starts: three cottages – opens: grain
 ::Rano::
-pick jirina = oldest house
-pick vaclav = nearest house to jirina
 at jirina
 hour 7 hold
 dots
@@ -134,6 +143,7 @@ Václav: [hned dodá: ale já nic neřek]
 Milada: [oko si sundá a schová do kapsy]
 sound
 chronicle: [Kronika: na louce nalezeny zbytky drátu po vojenském cvičení.]
+home bohous = statek "Bohouš" "Statek Bohouše"
 allow only statek 1
 ::
 
@@ -154,6 +164,7 @@ Milada: [našla v kůlně kotouče drátu, čistě smotané]
 Václav: [vysvětlí: statek dostal v 52., když odvezli Kubíčkovy]
 Václav: [má známý na národním výboru, jedno jeho slovo a člověk nemá práci]
 Milada: [odchází]
+home hynek = hospoda "Hynek" "Hospoda Hynka"
 allow only hospoda 1
 ::
 
