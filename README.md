@@ -183,7 +183,7 @@ from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps it
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
 narrow road winding in to it from the map's edge, woods to the north and wild meadows, laid out in
 `tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages: Jiřina's, Václav's and Milada's,
-in that order. A ledger beside the town's name opens the register, who lives where, a house and
+in that order. A ledger beside the town's name opens Lidé (the register), who lives where, a house and
 its people a line: "č. p. 1 – Jiřina", "? – Milada" (her house not built yet), "č. p. 4 – ?"
 (nobody named for it yet), "? – ?" (a home the story names later); a house number clicked
 takes the view there. A dot beats on it when a line is written in, till it's read.

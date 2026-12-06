@@ -28,7 +28,7 @@ export const ICONS = {
   'main-menu': 'Menu: Hlavní menu / Main menu, last before the imprint (the cover: a sheet with the name underlined)',
   restart: 'Menu, in the showcase only: Začít znovu / Start again (an arrow come round to where it started)',
   rename: 'Top left: beside the town\'s name, to rename it',
-  register: 'Top left, beside the town\'s name, in a story that names homes: Soupis obyvatel / Residents (a ledger, open)',
+  register: 'Top left, beside the town\'s name, in a story that names homes: Lidé / People (a ledger, open)',
   'dev-time': 'Top left, after the chronicle, for now: the time menu (play, speed, the hour)',
   'dev-fire': 'Top left, after the time, for now: the fire menu (set alight, put out, burn down the building tapped last)',
   camera: 'Build menu, after Erase: photo mode, P',

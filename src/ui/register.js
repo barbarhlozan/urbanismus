@@ -3,7 +3,7 @@
 // a line for each house and who lives there, a question mark for what
 // isn't known yet:
 //
-//   Soupis obyvatel
+//   Lidé
 //   č. p. 1 – Jiřina        (a home the story named, built)
 //   č. p. 4 – ?             (built, nobody named for it yet)
 //   ? – Milada              (named, the house still to be built)
@@ -108,7 +108,10 @@ export class Register {
 
   toggle(show = !this.open) {
     if (show === this.open) return;
-    if (show) this.write();
+    if (show) {
+      this.write();
+      this.fit();
+    }
     reveal(this.el, show, { rows: 'p' });
     this.button.classList.toggle('on', show);
     this.button.setAttribute('aria-expanded', String(show));
@@ -116,6 +119,15 @@ export class Register {
       this.markRead();
       this.world.events.emit('story:changed'); // (saved)
     }
+  }
+
+  // As wide as the bar it hangs from (the town's name and its buttons),
+  // under its left edge: one box under the other.
+  fit() {
+    const bar = this.button.closest('.title')?.getBoundingClientRect();
+    if (!bar?.width) return;
+    this.el.style.width = `${Math.round(bar.width)}px`;
+    this.el.style.left = `${Math.round(bar.left)}px`;
   }
 
   // The entry: the lines written since it was last read wiped in.
@@ -138,6 +150,7 @@ export class Register {
     if (!homes.length && this.open) this.toggle(false);
     else if (this.open) {
       this.write();
+      this.fit();
       this.markRead();
     }
   }
