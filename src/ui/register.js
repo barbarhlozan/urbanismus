@@ -1,16 +1,19 @@
 // The register: who lives where, kept as a chronicler would keep it. A
 // drawing beside the town's name (a ledger) opens a short entry under it,
-// a line for each home the story names (`home` in story.txt,
-// storyteller.js), the house number first, as a numbering clerk writes it:
+// a line for each house and who lives there, a question mark for what
+// isn't known yet:
 //
 //   Soupis obyvatel
-//   Č. p. 1, u rybníka – Jiřina.
-//   Č. p. 2, na kraji lesa – Václav.
-//   Na svůj dům dosud čeká Milada.      (only the next of those waiting)
+//   č. p. 1 – Jiřina        (a home the story named, built)
+//   č. p. 4 – ?             (built, nobody named for it yet)
+//   ? – Milada              (named, the house still to be built)
+//   ? – ?                   (a home the story will name later)
 //
-// Each time a home is built a dot of ink beats on the drawing until the
-// entry is read (kept with the town: world.story.registerRead); the lines
-// written since are wiped in as the pen goes when it opens. A house
+// The homes are the story's (`home` in story.txt, storyteller.js); the
+// houses are every building of a kind one of them is for. Each time a
+// line is written in, a dot of ink beats on the drawing until the entry is
+// read (kept with the town: world.story.registerRead, the lines read); the
+// lines new since are wiped in as the pen goes when it opens. A house
 // number, clicked, takes the view to the house. Nothing shows while the
 // story names no homes (the free game).
 //
@@ -20,16 +23,12 @@ import { reveal, isShown } from './motion.js';
 import { iconSvg } from './uiIcons.js';
 import { t } from '../core/text.js';
 import { STRUCTURE_TYPES } from '../../structures/index.js';
+import { waitingHome } from '../story/storyteller.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // stand-in for icons/ui/register.svg: a ledger, open, lines on its pages
 const LEDGER = '<path d="M8 4.2 C6.3 3.2 4.1 3 2.2 3.4 L2.3 12.6 C4.2 12.2 6.4 12.4 8 13.4 C9.6 12.4 11.8 12.2 13.7 12.6 L13.8 3.4 C11.9 3 9.7 3.2 8 4.2 Z M8 4.2 L8 13.3"/><path d="M3.8 6 L6.4 6.4 M3.8 8 L6.4 8.4 M3.8 10 L5.6 10.3 M9.6 6.4 L12.2 6 M9.6 8.4 L12.2 8"/>';
-
-// Where a home stands, in a word or two, by what's round it (within REACH
-// dots): a building the village knows, the water, the woods.
-const REACH = 2.5;
-const BY = [['church', 'church'], ['hospoda', 'pub'], ['statek', 'farm']];
 
 export class Register {
   constructor(root, { world, story, onPick }) {
@@ -71,8 +70,40 @@ export class Register {
     return isShown(this.el);
   }
 
-  get written() {
-    return this.story.homes().filter((h) => h.no != null).length;
+  // The entry's lines, by house number, then those still to come:
+  // [{ no, who, text }] – `no` null where the house isn't built yet, `who`
+  // null where nobody's named for it yet.
+  lines() {
+    const homes = this.story.homes();
+    const kinds = new Set([...homes.map((h) => h.what), ...this.toCome().map((h) => h.what)]);
+    const named = new Map(homes.filter((h) => h.no != null).map((h) => [h.no, h]));
+    // every building of a kind a home is for: its home's name, or nobody yet
+    const built = [...this.world.structures.values()]
+      .filter((s) => s.no != null && !s.ruin && (named.has(s.no) || waitingHome({ homes: [...kinds].map((what) => ({ what })) }, STRUCTURE_TYPES[s.type])))
+      .sort((a, b) => a.no - b.no)
+      .map((s) => ({ no: s.no, who: named.get(s.no)?.who ?? null, label: named.get(s.no)?.label }));
+    const waiting = homes.filter((h) => h.no == null).map((h) => ({ no: null, who: h.who }));
+    const unknown = this.toCome().map(() => ({ no: null, who: null }));
+    return [...built, ...waiting, ...unknown].map((l) => ({ ...l, text: `${l.no != null ? t('register.no', { no: l.no }) : '?'} – ${l.who ?? '?'}` }));
+  }
+
+  // The homes the story will name later (its `home` lines not yet told).
+  toCome() {
+    const known = new Set(this.story.homes().map((h) => h.name)), out = new Map();
+    for (const b of this.story.script?.branches.values() ?? []) {
+      for (const step of b.steps) if (step.kind === 'home' && !known.has(step.name)) out.set(step.name, step);
+    }
+    return [...out.values()];
+  }
+
+  // lines not seen when it was last opened (world.story.registerRead)
+  unread() {
+    const read = new Set([].concat(this.world.story.registerRead ?? []));
+    return this.lines().filter((l) => l.no != null && !read.has(l.text));
+  }
+
+  markRead() {
+    this.world.story.registerRead = this.lines().map((l) => l.text);
   }
 
   toggle(show = !this.open) {
@@ -82,24 +113,18 @@ export class Register {
     this.button.classList.toggle('on', show);
     this.button.setAttribute('aria-expanded', String(show));
     if (show) {
-      this.world.story.registerRead = this.written;
+      this.markRead();
       this.world.events.emit('story:changed'); // (saved)
     }
   }
 
   // The entry: the lines written since it was last read wiped in.
   write() {
-    const homes = this.story.homes();
-    const read = this.world.story.registerRead ?? 0;
-    let k = 0;
-    // (of those still waiting, only the next: the rest come in their turn)
-    const next = homes.find((h) => h.no == null);
-    const lines = homes.filter((h) => h.no != null || h === next).map((h) => {
-      if (h.no == null) return `<p class="waiting">${esc(t('register.waiting', { who: h.who }))}</p>`;
-      const s = this.world.structureByNo(h.no);
-      const where = s ? this.placeOf(s) : '';
-      const no = `<button data-no="${h.no}" title="${esc(h.label)}">${esc(t('register.no', { no: h.no }))}</button>`;
-      return `<p${k++ >= read ? ' class="written"' : ''}>${no}${where ? esc(`, ${where}`) : ''} – ${esc(h.who)}.</p>`;
+    const fresh = new Set(this.unread().map((l) => l.text));
+    const lines = this.lines().map((l) => {
+      const no = l.no != null ? `<button data-no="${l.no}"${l.label ? ` title="${esc(l.label)}"` : ''}>${esc(t('register.no', { no: l.no }))}</button>` : '?';
+      const cls = [l.no == null && 'waiting', fresh.has(l.text) && 'written'].filter(Boolean).join(' ');
+      return `<p${cls ? ` class="${cls}"` : ''}>${no} – ${esc(l.who ?? '?')}</p>`;
     });
     this.el.innerHTML = `
       <div class="panel-head"><span>${t('register')}</span><button class="close" aria-label="${t('close')}">×</button></div>
@@ -109,32 +134,11 @@ export class Register {
   refresh() {
     const homes = this.story.homes();
     this.button.classList.toggle('hidden', !homes.length);
-    this.button.classList.toggle('is-new', this.written > (this.world.story.registerRead ?? 0));
+    this.button.classList.toggle('is-new', this.unread().length > 0);
     if (!homes.length && this.open) this.toggle(false);
     else if (this.open) {
       this.write();
-      this.world.story.registerRead = this.written;
+      this.markRead();
     }
-  }
-
-  placeOf(s) {
-    const w = this.world, [cx, cy] = w.centerOf(s);
-    for (const o of w.structures.values()) {
-      if (o === s) continue;
-      const def = STRUCTURE_TYPES[o.type], [ox, oy] = w.centerOf(o);
-      if (Math.hypot(ox - cx, oy - cy) > REACH + 0.5) continue;
-      const by = BY.find(([id]) => def.id === id || def.tags?.includes(id));
-      if (by) return t(`register.by.${by[1]}`);
-    }
-    let water = false, trees = 0;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const n = w.grid.nodeAt(Math.round(cx + dx), Math.round(cy + dy));
-      if (n < 0) continue;
-      if (Math.hypot(dx, dy) <= REACH && w.terrain.isWater(n)) water = true;
-      if (w.featureAt(n)) trees++;
-    }
-    if (water) return t('register.by.water');
-    if (trees >= 6) return t('register.by.woods');
-    return '';
   }
 }

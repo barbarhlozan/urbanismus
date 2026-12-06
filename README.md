@@ -183,9 +183,10 @@ from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps it
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
 narrow road winding in to it from the map's edge, woods to the north and wild meadows, laid out in
 `tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages: Jiřina's, Václav's and Milada's,
-in that order. A ledger beside the town's name opens the register, who lives where written as a
-chronicler would ("Č. p. 1, u rybníka – Jiřina.", then who still waits for a house; a house
-number clicked takes the view there); a dot beats on it when a home is built till it's read.
+in that order. A ledger beside the town's name opens the register, who lives where, a house and
+its people a line: "č. p. 1 – Jiřina", "? – Milada" (her house not built yet), "č. p. 4 – ?"
+(nobody named for it yet), "? – ?" (a home the story names later); a house number clicked
+takes the view there. A dot beats on it when a line is written in, till it's read.
 The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`.
 The showcase is told by the clock: its day is eight minutes long, a little clock beside the
 town's name shows the hour, and each scene comes at its hour if what it needs is built; if

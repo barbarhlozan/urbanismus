@@ -11,8 +11,8 @@ The first version is done (the Build menu's dots and tallies, the end sheet,
    road winding in to it, woods and a wild meadow (`tools/showcase-map.mjs`). Done (first
    version, to be tried out).
 3. **Who lives where** – a ledger beside the town's name, dotted when a
-   home is built, opening a chronicler's entry ("Č. p. 1, u rybníka –
-   Jiřina."); the tile reads "Dům Milady": the story's `home`. Done (first
+   home is built, opening a chronicler's entry ("č. p. 1 – Jiřina",
+   "? – Milada", "č. p. 4 – ?", "? – ?"); the tile reads "Dům Milady": the story's `home`. Done (first
    version). Jiřina's first, Milada, the newcomer, last.
 4. **Tempo by the clock** – done (first version): rules `at 10:00 when …`,
    an eight-minute day, the clock beside the name (stopped while waiting,
