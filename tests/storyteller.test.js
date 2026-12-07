@@ -460,6 +460,29 @@ test('someone drunk reels about the way', async () => {
   assert.ok(Math.hypot(reeling.path.at(-1)[0] - 20, reeling.path.at(-1)[1] - 5) < 1e-9); // there in the end
 });
 
+// From far off, one already out on the map doesn't leap along the way:
+// they go out of sight a moment and come into it further on; one just come
+// out of their door is first seen there. Home they walk all the way.
+test('a long way: out of sight a moment, not a leap; home all the way', () => {
+  const w = flatWorld(40, 40);
+  const actors = new Map();
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue: {}, config: CONFIG });
+  const seen = { id: 'actor:a', x: 2, y: 5 }, fresh = { id: 'actor:b', x: 2, y: 5, fresh: true };
+  teller.goTo(seen, [35, 5]);
+  teller.goTo(fresh, [35, 5]);
+  assert.ok(seen.x > 10 && seen.hidden > 0, `${seen.x} ${seen.hidden}`);
+  assert.ok(fresh.x > 10 && !fresh.hidden);
+  actors.set(seen.id, seen);
+  const x = seen.x;
+  teller.walk(0.1);
+  assert.equal(seen.x, x); // (still while out of sight)
+  const home = w.placeStructure('house', w.grid.index(35, 30));
+  const back = { id: 'actor:c', x: 2, y: 30, home: home.id };
+  actors.set(back.id, back);
+  teller.goHome(back);
+  assert.ok(back.x < 3 && !back.hidden);
+});
+
 test('a walk names someone with a home', () => {
   const ok = parseStory('::A::\nhome bohous = statek "Bohouš"\nspot breh = water\ngo bohous to breh with light\nlight out bohous\n::');
   assert.deepEqual(ok.errors, []);

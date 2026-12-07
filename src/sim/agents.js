@@ -239,7 +239,7 @@ export class AgentSystem {
 
   *visible() {
     for (const a of this.agents.values()) if (VISIBLE.has(a.state)) yield a;
-    yield* this.actors.values();
+    for (const a of this.actors.values()) if (!(a.hidden > 0)) yield a; // (the story's: hidden a moment, storyteller goTo)
   }
 
   profile(s) {

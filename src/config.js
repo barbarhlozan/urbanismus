@@ -627,6 +627,7 @@ export const CONFIG = {
     // off again: grid units a real second, and at most this many seconds
     // on the way (from further, they come into sight that close); those
     // with a home walk from their door, at most `home` seconds of the way
+    // (from further: out of sight a moment, and on), and home all the way
     walk: { pace: 0.6, most: 2.5, home: 12 },
   },
 

@@ -488,7 +488,7 @@ export class Storyteller {
     if (!home) return null;
     const [x, y] = this.frontOf(home).at;
     // (out of the door, they stand a moment before setting off)
-    a = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, home: home.id, near: home.id, wait: 0.3 + Math.random() * 0.4, drunk: this.drunk(name) };
+    a = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, home: home.id, near: home.id, wait: 0.3 + Math.random() * 0.4, drunk: this.drunk(name), fresh: true };
     this.agents.actors.set(a.id, a);
     return a;
   }
@@ -512,7 +512,9 @@ export class Storyteller {
   // `a` sets off for `to` ([x, y]; at building `toS` if it's at one), the
   // way wayBetween finds. From far off they come into sight part of the way
   // along (config.story.walk.home) – unless `whole`: setting off early,
-  // with the time to walk it all.
+  // with the time to walk it all. One already seen out on the map goes out
+  // of sight where they are, as into a doorway, and comes back into it
+  // there (hidden: not drawn a moment), rather than leaping along the way.
   goTo(a, to, toS = null, { whole = false } = {}) {
     let pts = this.rounded([a.x, a.y], this.wayBetween([a.x, a.y], to, a.id));
     if (a.drunk) pts = this.reeling([a.x, a.y], pts, a.id);
@@ -531,6 +533,7 @@ export class Storyteller {
       const l = Math.hypot(pts[0][0] - at[0], pts[0][1] - at[1]) || 1;
       at = [at[0] + ((pts[0][0] - at[0]) * skip) / l, at[1] + ((pts[0][1] - at[1]) * skip) / l];
       [a.x, a.y] = at;
+      if (!a.fresh) a.hidden = 0.5;
     }
     Object.assign(a, { to: pts.shift(), path: pts, near: toS?.id ?? null, watch: null, wait: a.wait ?? 0 });
   }
@@ -764,7 +767,7 @@ export class Storyteller {
     const { pace = 0.6 } = this.config.walk ?? {};
     const way = (a) => [a.to, ...(a.path ?? [])].reduce((sum, p, i, all) => sum + Math.hypot(p[0] - (i ? all[i - 1][0] : a.x), p[1] - (i ? all[i - 1][1] : a.y)), 0);
     // (as slow as they may go: getting going, slowing down, reeling, stopping)
-    const longest = Math.max(...going.map((a) => way(a) / (pace * (a.drunk ? 0.4 : 0.8)) + (a.wait ?? 0)));
+    const longest = Math.max(...going.map((a) => way(a) / (pace * (a.drunk ? 0.4 : 0.8)) + (a.wait ?? 0) + (a.hidden ?? 0)));
     return new Promise((resolve) => {
       let left = going.length;
       const t = setTimeout(() => { for (const a of going) this.land(a); resolve(); }, (longest + 2) * 1000);
@@ -783,7 +786,9 @@ export class Storyteller {
     if (!actors?.size) return;
     const pace = this.config.walk?.pace ?? 0.3;
     for (const a of actors.values()) {
+      a.fresh = false; // (drawn from now on: see goTo)
       if (a.gone > 0) { if ((a.gone -= dt) <= 0) actors.delete(a.id); continue; }
+      if (a.hidden > 0) { a.hidden -= dt; continue; }
       if (a.wait > 0) { a.wait -= dt; continue; }
       if (!a.to) { a.going = 0; continue; }
       a.going = (a.going ?? 0) + dt;
@@ -883,11 +888,12 @@ export class Storyteller {
     this.staged = null;
   }
 
-  // Back to their door, and in (gone if it's not standing any more).
+  // Back to their door, and in (gone if it's not standing any more) – all
+  // the way, seen going: nothing waits for them.
   goHome(a) {
     const home = this.world.structures.get(a.home);
     if (!home || home.ruin) return void this.agents.actors.delete(a.id);
-    this.goTo(a, this.frontOf(home).at, home);
+    this.goTo(a, this.frontOf(home).at, home, { whole: true });
     Object.assign(a, { leaving: true, wait: 0.4 });
   }
 
@@ -1088,9 +1094,9 @@ export class Storyteller {
           const to = mark ? [mark.x, mark.y] : s ? this.frontOf(s).at : null;
           if (!to) break;
           a.light = step.light;
+          this.goTo(a, to, s); // (first: the view goes where they come into sight)
           await this.look?.(a);
           this.looked = a;
-          this.goTo(a, to, s);
           await this.arrived([a]);
           quiet = 0;
           break;

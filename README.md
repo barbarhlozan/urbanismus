@@ -206,6 +206,8 @@ in front of their houses. They keep to a footpath or lane that runs their way, e
 a good deal longer than across, and go over the grass only to it and from it (or all the way,
 with no path that way); off it they don't walk quite straight. They stand a moment out of the
 door and at it before going in, get going and slow down as people do, and round the corners.
+From far off they go out of sight a moment and come into it further along the way, rather
+than leaping along it; home they walk all the way.
 After the pub (Vecer) Bohouš walks drunk – from one side of the way to the other, by fits and
 starts, now and then stopping – and in the
 night (Noc) he goes down to the pond like that with a torch, and there it goes out. Nobody
