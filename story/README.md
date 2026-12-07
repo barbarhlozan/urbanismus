@@ -124,6 +124,7 @@ The wind blows over the meadow.
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `go who to place` | one of the story's people (a `home` name) walks from where they are – out of their door – to a building or a spot; `… with light`: a lamp in hand, a round of light about them at night. The story waits till they're there |
 | `light out who` | their lamp goes out, and they're lost in the dark (gone from the map) |
+| `drunk who` / `sober who` | from now on they walk as one who's had too much – reeling from one side of the way to the other, slower and uneven, now and then stopping a moment – till `sober who` (a `home` name) |
 | `ignite place` | the building catches fire (`ignite place for 2 minutes`: and burns down then) |
 | `put out place` | the fire there is put out, the building stays |
 | `burn place` | the building burns down |

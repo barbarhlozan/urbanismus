@@ -406,6 +406,7 @@ Milada: Jdi za nim
   en: Go over to him
 Václav: Je úplně na šrot, nemá cenu se s nim teď bavit
   en: He's dead drunk, there's no point talking to him now
+drunk bohous
 Milada: ...
 Bohouš: COE, CO ČUMÍTE?
   en: WHA, WHAT'RE YOU STARIN AT?
