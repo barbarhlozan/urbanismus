@@ -211,16 +211,17 @@ not, the clock stops and the Build menu beats on what's wanted till it is. Meanw
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
 it's ready (rules `at 10:00 when …`, story/README.md). Scenes that need nothing built come
 straight after the one before; while a scene is talked the clock stands by itself,
-and it goes on when the talk is over. The story's people come out of their houses and
-walk to where each scene is (the dots come once they're there), and home again after; for a
-scene told by the clock they set off early enough to be there at its hour, so the player sees
-where it'll be (not while the clock waits for a building); by day they now and then stand about
-in front of their houses. They keep to a footpath or lane that runs their way, even when it's
+and it goes on when the talk is over. The story's people walk to where each scene
+is – from where they were last seen, the scene before, or else out of their door – and come
+into sight on the way from there (the dots come once they're there); when it's over they're
+gone. For a scene told by the clock they set off early enough to be there at its hour, so the
+player sees where it'll be (not while the clock waits for a building). Nobody stands in the
+water, and while the story is told nobody comes out of a door the mouse rests on. They keep to a footpath or lane that runs their way, even when it's
 a good deal longer than across, and go over the grass only to it and from it (or all the way,
 with no path that way); off it they don't walk quite straight. They stand a moment out of the
 door and at it before going in, get going and slow down as people do, and round the corners.
 From far off they go out of sight a moment and come into it further along the way, rather
-than leaping along it; home they walk all the way.
+than leaping along it.
 After the pub (Vecer) Bohouš walks drunk – from one side of the way to the other, by fits and
 starts, now and then stopping – and in the
 night (Noc) he goes down to the pond like that with a torch, and there it goes out. Nobody

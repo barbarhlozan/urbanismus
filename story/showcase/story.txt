@@ -16,19 +16,12 @@
 # the evening Bohouš threatens them and nobody sees him home), Rybník (the
 # night nobody saw, Bohouš dead, Milada washing the body, the funeral, back
 # at Jiřina's, where Milada doesn't ask and stays for coffee).
-# Over three evenings: the first (from a visit to Jiřina late in the
-# afternoon) the doe dragged off to the wood, the farm, the pub, and in
-# the night a car's lights going off into the fields. The second day its
-# tracks – the player draws the lane where they lead – and the car sunk in
-# a ditch, door open, nobody in it; the mass; signs on the meadow; Milada
-# dreams of a herd running through the village. The third day coffee at
-# Jiřina's, rooks on Bohouš's roof, the football, and Bohouš in the pub,
-# and the night. The next morning the pond; days later the funeral.
-# Milada (50) has lived here for years: she knows her herbs, Jiřina makes
-# much of her, Bohouš despises her for it.
 # Left open on purpose: hoof-shaped bruises on his chest, the wire in his
 # ankle, deer tracks all round the pond, and Jiřina, whose dog barked all
-# that night.
+# that night; and his car, which drove off from the farm in the night
+# while he lay in the pond, found the next day out in the fields, empty.
+# The uncanny is shown, never said: rooks over the dead doe and on his
+# roof, and that night a herd running through the village.
 #
 # Under each line is its English (`en:`): change one, change the other.
 # Each scene's heading says what starts it and what it opens.
@@ -60,7 +53,7 @@
 # - Humor je suchý a krátký (Hynek), nikdy ne vtip pro vtip.
 #
 # Postavy, jak mluví:
-# - Milada (50, kořenářka, ve vsi léta; zná bylinky a lidi ji znají): věcná, ptá se krátce, víc poslouchá; ruce
+# - Milada (50, zdravotnice): věcná, ptá se krátce, víc poslouchá; ruce
 #   má pořád v práci (tlak, obvaz, umývání). Na konci mlčí i ona.
 # - Jiřina (75): ironická, pověrčivá, všechno vidí; mluví v náznacích a
 #   příslovích. Ví o louce víc, než přizná. Stopu nikdy nepotvrdit.
@@ -88,34 +81,28 @@ if house >= 0 trigger Domy
 # scene once it's ready, and its people set off from home in time for it.
 # The others come straight after the one before. While they talk the clock
 # stands by itself; it goes on when they're done.
-# Act 1: Nález (the first day, from the late afternoon, and its night)
-if seen(Domy) trigger Rano at 17:00 when house >= 3
+# Act 1: Nález
+if seen(Domy) trigger Rano at 7:00 when house >= 3
 # (both: Václav's house and the field by it)
-if seen(Rano) trigger Pole at 18:00 when house_wide >= 1 and grain_area >= 3
+if seen(Rano) trigger Pole at 10:00 when house_wide >= 1 and grain_area >= 3
 # (meadow the player sowed: the map has a wild one already – counted from
 # when the meadow opens, `louka_bylo`)
-if seen(Pole) trigger Srna at 19:00 when meadow_area >= louka_bylo + 3
-if seen(Srna) trigger Statek at 20:00 when statek >= 1
-if seen(Statek) trigger Hospoda at 21:00 when hospoda >= 1
-if seen(Hospoda) trigger Svetla at 23:30
-# Act 2: Mlčení (the second day: the car found, the mass, signs, the
-# dream; the third: coffee, the rooks, and the evening in the pub)
-if seen(Svetla) trigger Koleje at 8:00
-# (any lane, wherever it leads, counted as the meadow is: `lane_bylo`)
-if seen(Koleje) trigger Auto at 9:00 when lanes >= lane_bylo + 4
-if seen(Auto) trigger Kostel at 10:00 when church >= 1
-if seen(Kostel) trigger Louka at 15:00
-if seen(Louka) trigger Ovce at 18:00
-if seen(Ovce) trigger Sen at 22:00
-if seen(Sen) trigger Jirina at 8:00
-if seen(Jirina) trigger Havrani at 12:00
-if seen(Havrani) trigger Vecer at 21:00
-# Act 3: Rybník (the third night, the morning after; the funeral days later)
+if seen(Pole) trigger Srna at 11:00 when meadow_area >= louka_bylo + 3
+# Act 2: Mlčení
+if seen(Srna) trigger Statek at 12:00 when statek >= 1
+if seen(Statek) trigger Hospoda at 15:30 when hospoda >= 1
+if seen(Hospoda) trigger Kostel at 16:00 when church >= 1
+if seen(Kostel) trigger Ovce at 18:00
+if seen(Ovce) trigger Vecer
+# Act 3: Rybník
 # (any footpath, wherever it leads, counted as the meadow is: `cest_bylo`)
 if seen(Vecer) trigger Noc at 23:00 when footpaths >= cest_bylo + 4
 if seen(Noc) trigger Rybnik
 if seen(Rybnik) trigger Umyvani
-if seen(Umyvani) trigger Pohreb at 12:00 when wayside_cross >= 1
+if seen(Umyvani) trigger Koleje
+# (any lane, wherever it leads, counted as the meadow is: `lane_bylo`)
+if seen(Koleje) trigger Auto at 10:00 when lanes >= lane_bylo + 4
+if seen(Auto) trigger Pohreb at 12:00 when wayside_cross >= 1
 if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
@@ -128,51 +115,47 @@ home milada = house "Milada" "Dům Milady"
 home vaclav = house-wide "Václav" "Dům Václava"
 ::
 
-# 1. U Jiřiny k večeru – starts: three cottages – opens: Václav's house
-# (the large one) and grain. Milada has lived here for years: she knows
-# her herbs, and Jiřina has something new wrong with her every week
+# 1. Ráno u Jiřiny – starts: three cottages – opens: Václav's house
+# (the large one) and grain
 ::Rano::
 at jirina
-hour 17
+hour 7
 dots
-Milada: Tak, Jiřinko, ukaž ruku
-  en: Right, Jiřinka, give me your arm
-Jiřina: A přinesla jsi ty kapky?
-  en: And did you bring the drops?
-Milada: Kozlík a meduňku. Na spaní
-  en: Valerian and lemon balm. For sleeping
-Jiřina: A nemáš něco na srdce? Mně to v noci tak bouchalo
-  en: And haven't you got something for the heart? It was pounding so in the night
-Milada: Tlak máš v pořádku. Trochu nižší
-  en: Your pressure's fine. A bit low
-Jiřina: Žofina mi půl noci štěkala, z toho by bouchalo každýmu
-  en: Žofina was barking half the night, anyone's would pound
-Milada: Na co?
-  en: At what?
-Jiřina: Na louku. Srny chodí blíž než dřív
-  en: At the meadow. The deer come closer than they used to
-Jiřina: A někdo tam chodí s pytlem
-  en: And somebody goes out there with a sack
-Milada: ...
-Jiřina: Já nic neřekla
-  en: I didn't say a thing
-Milada: Já jdu, mám se ještě stavit u Václava
-  en: I'm off, I still have to stop by Václav's
-Jiřina: A nechceš kafe?
-  en: Won't you have a coffee?
-Milada: Příště. Přijdu pozejtří, ju?
-  en: Next time. I'll come the day after tomorrow, all right?
-Jiřina: Jdi kolem pole, dokud je světlo
-  en: Go round by the field while it's still light
+Milada: No tak to bychom měli, bereš ty prášky?
+  en: Right, that should do it. Are you taking your pills?
+Jiřina: Beru
+  en: I am
+Milada: Tak... máš ten tlak trochu nižší, tak si občas dej třeba skleničku
+  en: Hm... your pressure's a bit low, have a little drink now and then
+Jiřina: To se divim, pořád mi tu Žofina někde lítá a mě z toho už klepne
+  en: That's a wonder, with Žofina tearing around, she'll be the death of me
+Jiřina: Dneska začala uprostřed noci štěkat a já si myslela, že tu někdo je
+  en: She started barking in the middle of the night, I thought someone was here
+Milada: Ale nebyl?
+  en: But there wasn't?
+Jiřina: No nebyl, ale co kdyby
+  en: Well no, but what if there was
+Milada: Já jdu, přijdu zas pozejtří, ju?
+  en: I'm off, I'll come again in two days, all right?
+Jiřina: A nechceš ještě kafe?
+  en: Won't you stay for coffee?
+Milada: Nene, ještě se stavim za Václavem, má něco s ovcema
+  en: No, no, I still have to stop by Václav's, something's up with his sheep
+Milada: A chci to vzít kolem pole, dokud je hezky
+  en: And I want to walk round the field while it's nice out
+Jiřina: Určitě?
+  en: Are you sure?
+Milada: Ahoj Jiřinko, přijdu pozejtří, ju?
+  en: Bye, Jiřinka, I'll be back in two days, all right?
 allow only house-wide 1
 unlock grain
 ::
 
-# 2. U Václava, k večeru – starts: Václav's house built and a field sown –
+# 2. U Václava – starts: Václav's house built and a field sown –
 # opens: meadow
 ::Pole::
 at vaclav
-hour 18
+hour 10
 weather fair
 dots
 Václav: Já se na něj můžu vysrat
@@ -183,31 +166,33 @@ Milada: ...ahoj Vašku, těžkej den?
   en: ...hi, Vašek, rough day?
 Václav: No... Jo, Bohouš zase nepřišel
   en: Well... yeah, Bohouš didn't turn up again
-Václav: Slíbil, že tu pomůže uklidit tenhle kovovej bordel
-  en: He promised to help clear this metal crap away
+Václav: Potřebujem tu uklidit tenhle kovovej bordel
+  en: We need to clear this metal crap away
 Milada: Jako tyhle kabely?
   en: You mean these cables?
 Václav: Jo, je to jeho, všichni to vědí a on na to úplně sere
   en: Yeah, they're his, everyone knows it and he doesn't give a shit
-Milada: Von slíbí cokoli
-  en: He'll promise anything
+Milada: Kdo je Bohouš?
+  en: Who's Bohouš?
+Václav: Dvořák, ten ze statku
+  en: Dvořák, the one from the farmstead
+Milada: Jo aha
+  en: Oh, right
 Václav: Už dvě ovce se mi tu pořezaly
   en: Two of my sheep have cut themselves on it already
-Milada: Přinesu ti na ně měsíček. Ale nejdřív to chci vzít kolem louky, dokud je světlo
-  en: I'll bring you marigold for them. But first I want to go round by the meadow while it's light
+Milada: Můžu se na ně pak podívat, jen jsem se chtěla jít teď trochu projít
+  en: I can look at them later, I just wanted to go for a walk now
 Milada: Můžeš jít se mnou a pak kouknem na ty ovce
   en: You can come with me and then we'll look at the sheep
 set louka_bylo = meadow_area
 unlock meadow
 ::
 
-# 3. Na louce (venku), za šera – starts: a bit of meadow – opens: the
-# farm. They drag the doe off to the wood: let the wolves have her rather
-# than him
+# 3. Na louce (venku) – starts: a bit of meadow – opens: the farm
 ::Srna::
 spot louka = meadow near vaclav
-hour 19
 at louka
+rooks over louka
 dots
 silence
 Milada: Ježiš, co to je...
@@ -245,34 +230,27 @@ Milada: CO?
   en: WHAT?
 Václav: Viděl jsem je tam, když jsem ho ráno hledal
   en: I saw them there when I was looking for him this morning
-Milada: Tak tady ji nenecháme
-  en: Then we're not leaving her here
-Václav: Co s ní chceš dělat?
-  en: What do you want to do with her?
-Milada: Odtáhnem ji do lesa. Ať ji radši sežerou vlci než von
-  en: We'll drag her into the wood. Better the wolves eat her than him
-Václav: ...
-Václav: Vem ji za zadní
-  en: Take her by the back legs
-wait 3
 Václav: Kam jdeš?
   en: Where are you going?
 Milada: ZA NIM
   en: TO SEE HIM
 Milada: Tady se žádný srny pytlačit nebudou
   en: Nobody's going to poach deer around here
+rooks off
 
 sound
 home bohous = statek "Bohouš" "Statek Bohouše"
 allow only statek 1
 ::
 
-# 4. Na statku, večer v dešti – starts: the farm built – opens: the pub
+# ---------- Act 2: Mlčení ----------
+
+# 4. Na statku – starts: the farm built – opens: the pub
 ::Statek::
 pick statek = newest statek
 decay statek 3
 at statek
-hour 20
+hour 12
 dots
 bark statek
 weather rain
@@ -287,17 +265,19 @@ Milada: Co je to za člověka, že toho psa nechá takhle na dešti?
   en: What kind of man leaves a dog out in the rain like this?
 Václav: Pojď pryč, co myslíš, že tu uděláme?
   en: Come away, what do you think you'll do here?
-Milada: TÁMHLE MÁ TY DRÁTY! Vypadá to na půl tuny
-  en: HIS WIRE'S OVER THERE! There must be half a ton
-Václav: To tu zbylo po Bauerech. Starej Bauer to měl na střechy
-  en: That's left from the Bauers. Old Bauer had it for the roofs
-Milada: Za Bauera tu bylo jako v apatyce
-  en: In Bauer's day it was neat as a chemist's
-Václav: Bohoušovi to dohodil nějakej jeho známej z výboru
-  en: Some friend of Bohouš's on the committee fixed it for him
+Milada: TÁMHLE MÁ TY DRÁTY! Kde to všechno vzal? Vypadá to na půl tuny
+  en: HIS WIRE'S OVER THERE! Where did he get it all? There must be half a ton
+Václav: Ten statek dostal po Bauerech
+  en: He got this farm after the Bauers
+Václav: starej Bauer to tam měl na opravy střech nebo co
+  en: Old Bauer had it there for fixing roofs or something
+Milada: Takže to takhle zruinovaný už dostal?
+  en: So it was already this run-down when he got it?
+Václav: No... ne, to se stalo až za Bohouše
+  en: Well... no, that only happened under Bohouš
+Václav: Prej mu to dohodil nějakej jeho známej z výboru
+  en: They say some friend of his on the committee fixed it for him
 Milada: ...
-Václav: Auto tu nemá. Bude v hospodě
-  en: His car's not here. He'll be at the pub
 Václav: Pojď, stejně tu neni
   en: Come on, he's not here anyway
 
@@ -305,19 +285,19 @@ home hynek = hospoda "Hynek" "Hospoda Hynka"
 allow only hospoda 1
 ::
 
-# 5. V hospodě, první večer – starts: the pub built – opens: the church
+# 5. V hospodě – starts: the pub built – opens: the church
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
-hour 21
+hour 15:30
 dots
 
-Hynek: Ahoj, Lado. Neseš mi zas nějaký bylinky?
-  en: Evening, Lada. Bringing me more herbs?
-Milada: Chci vědět, kde je Bohouš
-  en: I want to know where Bohouš is
-Hynek: Dneska tu neni. Copak, už tě nebaví žít v chalupě sama?
-  en: Not here tonight. What, tired of living alone in that cottage?
+Hynek: Ahoj, chceš pivo?
+  en: Hi, want a beer?
+Milada: Nechci, chci vědět, kde je Bohouš
+  en: No, I want to know where Bohouš is
+Hynek: Copak už tě nebaví žít v chalupě sama?
+  en: What, tired of living alone in that cottage?
 Milada: Nech si ty kecy
   en: Cut it out
 Milada: Bohouš tady pytlačí a Václavovi už zranil dvě ovce
@@ -335,105 +315,31 @@ Hynek: Neřeš to a dej si pivo radši
 Milada: NECHCI PIVO
   en: I DON'T WANT A BEER
 Hynek: ...
-Hynek: Zejtra je mše. Zeptej se faráře, chodí za nim
-  en: There's mass tomorrow. Ask the priest, he goes to see him
+Hynek: Tak se jdi podívat do kostela, jestli tam neni
+  en: Then go and look in the church, maybe he's there
+Hynek: Viděl jsem ho tam občas s farářem
+  en: I've seen him there with the priest sometimes
 Milada: Díky
   en: Thanks
 
 allow church 1
 ::
 
-# 6. Noc – the first night, at 23:30: from the farm a car's lights set
-# off out into the fields, and go out. Nobody says anything
-::Svetla::
-spot dvur = by statek
-at dvur
-hour 23:30
-weather fair hold
-silence
-dots
-drive from statek with lights
-wait 12
-sound
-::
-
-# ---------- Act 2: Mlčení ----------
-
-# 7. Ráno na statku, druhý den – at 8:00 – opens: the lane. The car's
-# gone, its tracks lead off into the fields: where it went the player
-# draws (a lane, `lane_bylo`)
-::Koleje::
-at statek
-hour 8
-weather cloudy hold
-dots
-bark statek
-Milada: Auto se nevrátilo
-  en: The car hasn't come back
-Václav: V noci jsem slyšel motor
-  en: I heard the engine in the night
-Milada: Koleje vedou do polí
-  en: The tracks go off into the fields
-Václav: Tam přece žádná cesta neni
-  en: But there's no road out there
-Milada: Tak kudy jel?
-  en: Then which way did he go?
-set lane_bylo = lanes
-unlock lane
-::
-
-# 8. Auto – starts: a bit of lane drawn, wherever it leads; at its far
-# end the car, sunk in a ditch, its door open, nobody in it
-::Auto::
-spot auto = lane near statek
-car at auto stuck
-at auto
-dots
-silence
-Václav: Tady je
-  en: Here it is
-Milada: Dveře má votevřený
-  en: The door's open
-Milada: Bohouši?
-  en: Bohouš?
-Václav: ...
-Václav: Klíčky jsou v zapalování
-  en: The keys are in the ignition
-Milada: A nikde nikdo
-  en: And nobody anywhere
-wait 2
-sound
-::
-
-# 9. Mše – the second day at 10:00, the end of mass: the village before
-# the church, all talking at once; then the priest
+# 6. V kostele – starts: the church built
 ::Kostel::
 pick kostel = newest church
-send jirina, vaclav, hynek -> kostel
 at kostel
-hour 10
+hour 16
+weather cloudy hold
 dots
-bells
-~crowd
-Hynek: Prej jel do města
-  en: They say he went to town
-Jiřina: Pěšky?
-  en: On foot?
-Václav: Auto nechal v poli
-  en: He left the car in the field
-Hynek: Tak ho tam nechal. Je to jeho auto
-  en: Then he left it. It's his car
-Jiřina: Já nic neřekla
-  en: I didn't say a thing
-~calm
 Farář: Milado, zdravím
   en: Milada, good day
 Milada: Zdravím, otče, neviděl jste Bohouše?
   en: Good day, Father, have you seen Bohouš?
-Farář: Včera. Říkal, že pojede do města
-  en: Yesterday. He said he'd drive to town
-Milada: Jeho auto stojí v poli. Votevřený
-  en: His car's standing in the field. Open
+Farář: Viděl, sbíral něco na poli a ráno jel do města
+  en: I have, he was picking something up in the field, and this morning he went to town
+Milada: Sbíral tam napytlačenou zvěř
+  en: He was picking up the animals he'd poached
 Farář: No... to je jeho věc
   en: Well... that's his business
 Milada: To snad nemyslíte vážně, otče
@@ -454,141 +360,36 @@ Farář: Můžeme se jen modlit, že bude líp
   en: We can only pray for better days
 ::
 
-# 10. U lesa – the second day at 15:00; opens nothing. Where they left the
-# doe she's gone, wire and all; rooks over the meadow, the edges of the
-# picture blurring a little, a herd heard and not seen
-::Louka::
-at louka
-hour 15
-rooks over louka
-dots
-vision 0.25
-Milada: Tady jsme ji nechali
-  en: This is where we left her
-Václav: Vlci
-  en: Wolves
-Milada: Vlci by nechali kosti. A drát je taky pryč
-  en: Wolves would've left the bones. And the wire's gone too
-Václav: ...
-Milada: Co tu chtěj ty havrani?
-  en: What do those rooks want here?
-Václav: Havrani jsou tam, kde je něco mrtvýho
-  en: Rooks go where there's something dead
-Milada: Nic tu neni
-  en: There's nothing here
-Václav: No právě
-  en: Exactly
-hooves
-Milada: Srnčí stopy vedou dolů k rybníku
-  en: The deer tracks lead down to the pond
-Václav: Tam choděj pít. Pojď, ovce čekaj
-  en: That's where they drink. Come on, the sheep are waiting
-vision off
-::
-
-# 11. Ovce u Václava – the second day at 18:00; opens nothing
+# 7. Ovce u Václava – at 18:00, after the church; opens nothing (it says
+# where Bohouš is in the evenings, and that they'll go)
 ::Ovce::
 at vaclav
 hour 18
-rooks off
 dots
 Václav: Tady sou, ty dvě
   en: Here they are, these two
-Milada: Podrž ji... Tak. Měsíček a obvaz
-  en: Hold her... There. Marigold and a bandage
+Milada: Podrž ji... Tak
+  en: Hold her... There
 Milada: Do tejdne to bude dobrý
   en: It'll be fine in a week
-Václav: Bohouš se furt neukázal
-  en: Bohouš still hasn't shown up
-Milada: Auto nechá v poli a sám nikde
-  en: Leaves his car in the field and he's nowhere
-Václav: Někdy by bylo líp, kdyby se nevrátil vůbec
-  en: Sometimes it'd be better if he didn't come back at all
-Václav: ...
-Václav: To jsem neřek
-  en: I didn't say that
-::
-
-# 12. Sen – the second night, at Milada's: nobody says anything. The edge
-# creeps in, then the dream: a herd of deer running through the village,
-# through yards and fences, Jiřina's dog barking; she wakes in the morning
-::Sen::
-at milada
-hour 22
-weather fair hold
-dots
-silence
-vision 0.4
-wait 4
-dream herd
-wait 12
-bark jirina
-wait 5
-wake
-sound
-hour 7
-::
-
-# 13. Kafe u Jiřiny, třetí den ráno – at 8:00 (Milada said she'd come the
-# day after tomorrow); opens nothing
-::Jirina::
-at jirina
-hour 8
-weather cloudy hold
-dots
-Jiřina: Tak to kafe, když už seš tady
-  en: Have that coffee, then, now you're here
-Milada: Tak jo
-  en: All right
-Jiřina: Seš bledá. Nespala jsi?
-  en: You're pale. Didn't you sleep?
-Milada: Zdálo se mi o srnách
-  en: I dreamed about deer
-Jiřina: Celý stádo, co?
-  en: A whole herd, eh?
-Milada: Jak to víš?
-  en: How do you know?
-Jiřina: ...
-Jiřina: V poli stojí auto bez světel
-  en: There's a car standing in the field with no lights
-Milada: Bohoušovo. Stojí tam od včerejška
-  en: Bohouš's. It's been there since yesterday
-Jiřina: V noci v něm někdo seděl
-  en: Somebody was sitting in it last night
-Milada: ...
-Jiřina: A nemáš něco na srdce?
-  en: And haven't you got something for the heart?
-::
-
-# 14. Havrani na statku – the third day at 12:00; opens nothing. The rooks
-# have come down on Bohouš's roof and sit there till it's over; and
-# tonight there's football, and he has money on it
-::Havrani::
-at statek
-hour 12
-rooks on statek
-dots
-Václav: Koukej na tu střechu
-  en: Look at that roof
-Milada: Tolik havranů
-  en: So many rooks
-Václav: Jiřina by řekla, že to něco znamená
-  en: Jiřina would say it means something
-Milada: A co?
-  en: Means what?
-Václav: Nic. Dneska hraje Dukla se Spartou
-  en: Nothing. Dukla's playing Sparta tonight
-Václav: To von nevynechá. Má na ně vsazenou půlku výplaty
-  en: He won't miss that. He's got half his pay on them
-Milada: Tak večer jdu do hospody
-  en: Then I'm going to the pub tonight
+Václav: Bylas u faráře?
+  en: Were you at the priest's?
+Milada: Byla. Prej je to jeho věc
+  en: I was. He says it's his business
+Václav: No vidíš
+  en: Well, there you go
+Milada: Kde ho večer najdu?
+  en: Where will I find him tonight?
+Václav: Kde asi. V hospodě, sedí tam každej večer
+  en: Where do you think. At the pub, he's there every night
+Milada: Tak se tam stavim
+  en: Then I'll drop by
 Václav: ...
 Václav: Tak du s tebou
   en: Then I'm coming with you
 ::
 
-# 15. Večer v hospodě, třetí večer – at 21:00, the football on the radio,
-# Dukla lost – opens: footpaths
+# 8. Večer v hospodě – straight after the sheep – opens: footpaths
 ::Vecer::
 at hospoda
 hour 21
@@ -615,18 +416,16 @@ Václav: Je úplně na šrot, nemá cenu se s nim teď bavit
   en: He's dead drunk, there's no point talking to him now
 drunk bohous
 Milada: ...
-Bohouš: ZASRANÁ DUKLA
-  en: BLOODY DUKLA
 Bohouš: COE, CO ČUMÍTE?
   en: WHA, WHAT'RE YOU STARIN AT?
 Bohouš: PREJ STE MI LEZLI NA STATEK
   en: HEARD YOU WERE SNOOPIN ROUND MY FARM
-Milada: Bohouši, já jen...
-  en: Bohouš, I just...
-Bohouš: JÁ VIM, CO CHCEŠ
-  en: I KNOW WHAT YOU WANT
-Bohouš: SEŠ TA S TĚMA BYLINKAMA
-  en: YOU'RE THAT ONE WITH THE HERBS
+Milada: Ještě jsme se nepředst...
+  en: We haven't been introd...
+Bohouš: JÁ VIM KDO SEŠ
+  en: I KNOW WHO YOU ARE
+Bohouš: SEŠ TA ZDRAVOTNICE
+  en: YOU'RE THAT NURSE
 Bohouš: TAY NIKDO ZACHRAŇOVAT NECHCE PRIN CEZ NO
   en: NOBODY WANSH SAVIN HERE, PRINCESH
 Václav: Bohouši, klid...
@@ -635,8 +434,8 @@ Bohouš: DRŽŽ HUBU, VÁCLAVE
   en: SHHUT UP, VÁCLAV
 Bohouš: NEZASTÁVEJ SE JÍ
   en: DON'T YOU STICK UP FOR HER
-Bohouš: SI MYSLÍ, ŽE NÁS TU VŠECHNY VYLÉČÍ, JO
-  en: SHE THINKS SHE CAN CURE THE LOT OF US, HUH
+Bohouš: SI MYSLÍ, ŽE SEM PŘIJEDE A VŠECHNO TU ZMĚNÍ JO
+  en: SHE THINKS SHE CAN COME HERE AND CHANGE EVERYTHING, HUH
 Bohouš: TADY JE TO MOE
   en: THIS HERE'S MIIINE
 Milada: Chtěla jsem si promluvit
@@ -678,9 +477,11 @@ unlock footpath
 
 # ---------- Act 3: Rybník ----------
 
-# 16. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
+# 9. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
 # goes straight on (nobody's there: Bohouš goes down to the pond with a
-# torch and it goes out there; then only the herd, and Jiřina's dog far off)
+# torch and it goes out there; then the hooves, and as in a dream a herd
+# runs through the village; Jiřina's dog far off; and from the farm his
+# car's lights drive off into the fields, and go out)
 ::Noc::
 hour 23
 weather fair hold
@@ -691,12 +492,21 @@ light out bohous
 at breh
 dots
 hooves
-wait 4
+vision 0.4
+wait 2
+dream herd
+wait 10
+wake
+vision off
 bark jirina
-wait 4
+wait 3
+spot dvur = by statek
+at dvur
+drive from statek with lights
+wait 10
 ::
 
-# 17. U rybníka, ráno – straight after the night; from Václav's down to the
+# 10. U rybníka, ráno – straight after the night; from Václav's down to the
 # pond – opens: the cross
 # (the rain is heard, then all is quiet till the end: only the bells at the
 # funeral)
@@ -743,9 +553,11 @@ Václav: ...
 allow wayside-cross 1
 ::
 
-# 18. Umývání na statku – straight after the pond; then three days on
+# 11. Umývání na statku – straight after the pond; the rooks have come
+# down on his roof
 ::Umyvani::
 at statek
+rooks on statek
 hour 9
 weather cloudy hold
 dots
@@ -775,14 +587,62 @@ Jiřina: Miladko, nedělá se mi z toho moc dobře
   en: Miladka, this is making me feel ill
 Jiřina: Asi bych ti radši zavolala Václava
   en: I think I'd better call Václav for you
-car off
-tracks off
-days 3
 ::
 
-# 19. Pohřeb u křížku (venku) – starts: the cross put up (where the player
+# 12. Koleje – straight after the washing, still at the farm – opens: the
+# lane. His car's gone; its tracks lead off into the fields, and where they
+# go the player draws
+::Koleje::
+at statek
+dots
+Václav: Kde má auto?
+  en: Where's his car?
+Milada: Nestálo tu, už když jsme ho nesli
+  en: It wasn't here when we carried him in
+Václav: V noci jsem slyšel motor
+  en: I heard an engine in the night
+Jiřina: Koleje vedou do polí
+  en: The tracks go off into the fields
+Václav: Vždyť šel k rybníku pěšky
+  en: But he walked down to the pond
+Jiřina: ...
+Milada: Tak kdo jel?
+  en: Then who was driving?
+set lane_bylo = lanes
+unlock lane
+::
+
+# 13. Auto – starts: a bit of lane drawn, wherever it leads; at its far
+# end his car, nobody in it
+::Auto::
+rooks off
+spot auto = lane near statek
+car at auto
+at auto
+dots
+silence
+Václav: Tady je
+  en: Here it is
+Milada: Prázdný
+  en: Empty
+Václav: Klíčky má v zapalování
+  en: The keys are in the ignition
+Milada: ...
+Václav: Asi ho nechal sjet z kopce, než šel
+  en: He must've let it roll downhill before he went
+Milada: Sem nahoru?
+  en: Up here?
+Václav: ...
+Václav: Nech to bejt, Lado
+  en: Leave it be, Lada
+sound
+::
+
+# 14. Pohřeb u křížku (venku) – starts: the cross put up (where the player
 # likes: by the pond, the farm, the road)
 ::Pohreb::
+car off
+tracks off
 spot krizek = by wayside-cross
 at krizek
 hour 12
@@ -801,15 +661,13 @@ Farář: Budiž mu země lehká
   en: May the earth lie light upon him
 ::
 
-# 20. Zase u Jiřiny – straight after the funeral – opens: the camera; the
-# photo drawn then has Konec, and that ends it (the birds again, the rooks
-# gone)
+# 15. Zase u Jiřiny – straight after the funeral – opens: the camera; the
+# photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
 at jirina
 hour 14
 weather fair hold
 sound
-rooks off
 dots
 Milada: Tak Jiřinko, tlak máš zas trochu nižší. Bereš ty prášky?
   en: Well, Jiřinka, your pressure's a bit low again. Are you taking your pills?

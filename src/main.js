@@ -1308,7 +1308,9 @@ function loop(now) {
     // the card a click opens
     const hovered = tools.active?.id === 'inspect' && !popup.open && !photoPrint.open && tools.point
       ? world.structureAtPoint(...tools.point) : null;
-    greetFrame(hovered);
+    // (not while a story is told: someone come out of a door would be taken
+    // for one of its people)
+    greetFrame(showcase.on || story.telling ? null : hovered);
     // a house being talked in (or with dots over it) is clicked to go on: the hand over it
     inputEl.classList.toggle('talk-here', !!hovered && (kecy.listens(hovered) || dialogue.talkingAt(hovered)));
     renderer.frame((dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));

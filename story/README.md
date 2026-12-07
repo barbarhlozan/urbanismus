@@ -138,7 +138,7 @@ The wind blows over the meadow.
 | `vision 0.4` / `vision off` | the edges of the picture blur and darken, as eyes do when something is wrong – `0` none, `1` as strong as in a dream; it creeps in (or back) over a few seconds, and a later `vision` changes it from where it is |
 | `dream herd` / `wake` | a dream: the edge of the picture closes in, blurred, nobody is about – only the animals – and then `herd` a great herd of deer runs across the land, through yards and fences; `fire` every house catches and burns, nobody coming; `fields` the fields burn; `flood` the water comes up over the land in steps. Another `dream` joins it; `wake` ends it, the picture pale a moment and all as it was (nothing burnt) |
 | `tracks from statek to auto` / `tracks off` | a car's tyre tracks in the mud from a building (out of its yard) or a spot to another, a gentle bend in them, till `tracks off` |
-| `car at auto` / `car at auto stuck` / `car off` | a car left standing there – at the tracks' end, nosed their way, if they end there, or at a lane's end along it; shown even while cars are locked. `stuck`: sunk in a ditch, leaning, its door open, nobody in it |
+| `car at auto` / `car at auto stuck` / `car off` | a car left standing there – at the tracks' end, nosed their way, if they end there, or at a lane's end along it; shown even while cars are locked. `stuck`: sunk in a ditch, leaning, nobody in it |
 | `drive from statek with lights` | a car drives off from there out into the fields, away from the village, its lights on at night; some way out they go out and it's gone. Its tracks stay at the gate (`tracks off`) |
 | `days 3` | three days on, at once, the hour kept: the picture goes pale a moment, as a page turned (the funeral some days after) |
 | `wait 6` | nothing is said for 6 seconds |
@@ -188,16 +188,14 @@ its tail to whoever spoke last; `dots` hang over the spot. When the branch
 is over they walk off the way they came. The same speaker looks the same at
 every spot. How fast and how far: `story.walk` in src/config.js.
 
-The story's people with a home (`home`) come from there instead: out of
-their door, over to the spot – or, `at` a building, to stand in front of it
+The story's people (`home`) come from where they were last seen instead
+(the scene before; the first time, out of their door), over to the spot – or, `at` a building, to stand in front of it
 side by side (along the paths where there are any, else across the grass),
 the one who lives there just stepping out; the view goes there first, and
-the `dots` come when they've all arrived. When it's over they walk home and
-go in. Those with no home (the priest) stay inside: their lines hang over
+the `dots` come when they've all arrived. When it's over they're gone (and
+an `at` to another place within a scene: those talking walk over together). Those with no home (the priest) stay inside: their lines hang over
 the house as before. For a scene told by the clock (`at 10:00`) they set off
-from home early enough to be there at its hour, if what it needs is built;
-by day they now and then come out and stand in front of their house a
-while. They walk along the paths and lanes where those lead their way, and
+early enough to be there at its hour, if what it needs is built. They walk along the paths and lanes where those lead their way, and
 across the grass not quite straight.
 
 ```

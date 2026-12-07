@@ -214,12 +214,11 @@ export class Dreams {
 
   // A car left standing at `where` (a building's side or [x, y]) – at the
   // tracks' end, nosed their way, if they end there; null: gone. `stuck`:
-  // sunk in a ditch, leaning, its door open and nobody in it.
+  // sunk in a ditch, leaning, nobody in it.
   car(where, { stuck = false } = {}) {
     if (this.storyCar) this.cars?.remove(this.storyCar);
     this.storyCar = null;
     this.drive = null;
-    this.edge.doors = [];
     this.edge.printsNew = true;
     if (!where || !this.cars) return false;
     let [x, y] = this.pointOf(where), angle = Math.random() * Math.PI * 2;
@@ -228,7 +227,6 @@ export class Dreams {
     // (at the end of a lane: nosed along it, on into the field)
     else if (Array.isArray(where)) angle = this.laneWay(x, y) ?? angle;
     this.storyCar = this.cars.add({ story: true, curb: true, x, y, angle, tilt: stuck ? 0.35 : 0 });
-    if (stuck) this.edge.doors = [[x, y, angle]];
     return true;
   }
 

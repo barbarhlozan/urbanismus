@@ -168,7 +168,7 @@ export class MoverDrawing {
       if (!this.penTop.onScreen(sx, sy)) continue;
       if (b.sit) {
         // sitting (a rook on a roof, or on the ground): seen from the side
-        (b.sit === 'roof' ? marks : sitters).push({ colour: 'main', width: width * 1.4, k: b.k, subs: rookSitting(sx, sy, half * (b.size ?? 1) * 0.8, b.face, b.peck) });
+        (b.sit === 'roof' ? marks : sitters).push({ colour: 'main', width: width * 1.4, k: b.k, subs: rookSitting(sx, sy, half * (b.size ?? 1) * 0.6, b.face, b.peck) });
         continue;
       }
       // which way it goes on the screen

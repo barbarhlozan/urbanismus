@@ -9,9 +9,10 @@
 // a reload carries on where it was. A spot (`spot`, a place out on the
 // map) is kept the same way, as where it is (world.story.spots); a scene
 // `at` one has its speakers walk up together from the village's side and
-// stand there (agents.actors), and when it's over walk off the way they
-// came (config.story.walk); those with a home (`home`) walk from their door,
-// to a spot or to stand at the building a scene is at, and home again. A picked name reads as its number in
+// stand there (agents.actors), and when it's over they're gone
+// (config.story.walk); the village's own (`home`) walk from where they were
+// last seen (or their door), to a spot or to stand at the building a scene
+// is at. A picked name reads as its number in
 // conditions and in {name}; send, ignite, put out and burn act on it
 // (agents.send; fires: it burns a while as the town turns out, then it's a
 // ruin unless put out – the town's own doing, not the player's: ⌘Z
@@ -420,13 +421,13 @@ export class Storyteller {
   // `at` on to the next (or the branch's end), walks up together from
   // `from` (fromWhere) and stands round it. Resolves when they're there.
   stage(ref, steps) {
-    this.unstage();
+    const who = this.speakersAt(ref, steps);
+    this.unstage(who); // (those coming already come on)
     const p = this.state.spots?.[ref.name];
     if (!p) return Promise.resolve();
     this.staged = { ref, at: p, from: this.fromWhere(p) };
-    const who = this.speakersAt(ref, steps);
     const walkers = who.map((name, k) => this.actor(name, k, who.length, true));
-    this.lineUp(walkers.filter((a) => a.to && !a.home));
+    this.lineUp(walkers.filter((a) => a.to && !a.own));
     return this.arrived(walkers);
   }
 
@@ -451,17 +452,17 @@ export class Storyteller {
     return who;
   }
 
-  // A scene at a building: those of its speakers who have a home in the
-  // village (`home`) come out of their door and walk over – along the
+  // A scene at a building: those of its speakers who are the village's
+  // own (`home`) walk over, from where they were last seen (or their door) – along the
   // paths where there are any, else across the grass – and stand in front
   // of it side by side; one who lives there just steps out. Resolves when
   // they're all there (the dots come then). The others (the priest in
   // his church) are inside, as before: their bubbles hang over the house.
   async gather(ref, steps) {
-    this.unstage();
+    const who = this.speakersAt(ref, steps).filter((name) => this.known(name));
+    this.unstage(who); // (those coming already come on)
     const s = this.standing(ref);
     if (!s || !this.agents) return;
-    const who = this.speakersAt(ref, steps).filter((name) => this.out(name) || this.homeOf(name));
     if (!who.length) return;
     // someone coming from elsewhere: the view goes there first, to see them come
     if (who.some((name) => (this.out(name)?.near ?? this.homeOf(name)?.id) !== s.id) && s.id !== this.looked?.id) {
@@ -494,24 +495,31 @@ export class Storyteller {
     return s && !s.ruin ? s : null;
   }
 
+  // One of the story's people: out, with a home, or seen somewhere before.
+  known(name) {
+    return !!(this.out(name) || this.homeOf(name) || this.state.last?.[name]);
+  }
+
   out(name) {
     const a = this.agents?.actors.get(`actor:${name}`);
     return a && !a.gone ? a : null;
   }
 
-  // One of them: out on the map already (turned back if they were going
-  // home), or just come out of their door.
+  // One of them: out on the map already, or coming from where they were
+  // last seen (the scene before: so they come in along the way from
+  // there, and one scene follows on from the other), or else out of
+  // their door.
   person(name) {
     let a = this.out(name);
     if (a) {
-      Object.assign(a, { leaving: false, landed: null, light: false, idle: false, drunk: this.drunk(name) });
+      Object.assign(a, { landed: null, light: false, drunk: this.drunk(name) });
       return a;
     }
-    const home = this.homeOf(name);
-    if (!home) return null;
-    const [x, y] = this.frontOf(home).at;
+    const home = this.homeOf(name), last = this.state.last?.[name];
+    if (!home && !last) return null;
+    const [x, y] = last ?? this.frontOf(home).at;
     // (out of the door, they stand a moment before setting off)
-    a = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, home: home.id, near: home.id, wait: 0.3 + Math.random() * 0.4, drunk: this.drunk(name), fresh: true };
+    a = { id: `actor:${name}`, actor: true, own: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, home: home?.id ?? null, near: last ? null : home.id, wait: 0.3 + Math.random() * 0.4, drunk: this.drunk(name), fresh: true };
     this.agents.actors.set(a.id, a);
     return a;
   }
@@ -674,11 +682,14 @@ export class Storyteller {
     const plan = this.planOf(rule.branch);
     if (!plan?.who.length) return;
     const { pace = 0.6 } = this.config.walk ?? {};
-    const people = plan.who.map((name) => this.out(name) ?? this.homeOf(name)).filter(Boolean);
-    const far = Math.max(...people.map((p) => {
-      const [x, y] = p.actor ? [p.x, p.y] : this.frontOf(p).at;
-      return Math.hypot(plan.stands[0].at[0] - x, plan.stands[0].at[1] - y) * 1.4;
-    }));
+    const { home = 12 } = this.config.walk ?? {};
+    const from = (name) => {
+      const a = this.out(name), h = this.homeOf(name);
+      return a ? [a.x, a.y] : this.state.last?.[name] ?? (h ? this.frontOf(h).at : null);
+    };
+    const people = plan.who.map(from).filter(Boolean);
+    // (seen only the last part of the way: goTo)
+    const far = Math.max(...people.map(([x, y]) => Math.min(home * pace, Math.hypot(plan.stands[0].at[0] - x, plan.stands[0].at[1] - y) * 1.4)));
     const slow = plan.who.some((name) => this.drunk(name)) ? 0.45 : 0.85; // (stride: never quite at the pace)
     const lead = (far / (pace * slow) + 3) * rate, left = (rule.at - hour + 24) % 24;
     if (left > lead) return;
@@ -687,7 +698,7 @@ export class Storyteller {
       const a = this.person(name);
       if (!a) return;
       a.facing = plan.stands[k].facing;
-      this.goTo(a, plan.stands[k].at, plan.s, { whole: true });
+      this.goTo(a, plan.stands[k].at, plan.s);
     });
   }
 
@@ -705,14 +716,14 @@ export class Storyteller {
       } else if (st.kind === 'pick') picks[st.name] = this.pick(st.name, st.which);
       else if (st.kind === 'spot') spots[st.name] = this.spotAt(st.what, st.near, st.byType, st.toPath);
       else if (st.kind === 'at') {
-        const who = this.speakersAt(st.place, b.steps.slice(i)).filter((name) => this.out(name) || this.homeOf(name));
+        const who = this.speakersAt(st.place, b.steps.slice(i)).filter((name) => this.known(name));
         if (this.isSpot(st.place)) {
           const p = spots[st.place.name] ?? this.state.spots?.[st.place.name];
           if (!p) return null;
           const n = who.length, r = n > 1 ? RING.least + RING.each * n : RING.one;
           const stands = who.map((_, k) => {
             const a = -Math.PI / 2 + (k / Math.max(n, 1)) * Math.PI * 2;
-            return { at: [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r], facing: n > 1 ? p : null };
+            return { at: this.ashore([p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r]), facing: n > 1 ? p : null };
           });
           return { s: null, stands, who, spots };
         }
@@ -723,26 +734,6 @@ export class Storyteller {
       } else if (['say', 'dots', 'choice', 'go', 'end'].includes(st.kind)) return null;
     }
     return null;
-  }
-
-  // By day, now and then, one of them comes out and stands about in front
-  // of their house a while, then goes in again – so they're seen about the
-  // village between the scenes. Not at night, nor while a scene is told.
-  potter(hour) {
-    if (!this.agents || hour == null) return;
-    const now = performance.now() / 1000, day = hour >= 7 && hour <= 20;
-    for (const h of this.homes()) {
-      const a = this.out(h.name);
-      if (a?.idle && !a.to && (now > a.until || !day)) { a.idle = false; this.goHome(a); continue; }
-      if (a || !day || Math.random() > 0.03) continue;
-      const home = this.homeOf(h.name);
-      if (!home) continue;
-      const { at: [fx, fy], dir: [dx, dy] } = this.frontOf(home);
-      const side = (Math.random() - 0.5) * 0.5, out = 0.05 + Math.random() * 0.25;
-      const b = this.person(h.name);
-      Object.assign(b, { idle: true, until: now + 10 + Math.random() * 20, facing: null });
-      this.goTo(b, [fx + dx * out - dy * side, fy + dy * out + dx * side], home);
-    }
   }
 
   // Where they come from: towards the nearest building (the village), as
@@ -849,8 +840,6 @@ export class Storyteller {
     [a.x, a.y] = a.path?.length ? a.path.at(-1) : a.to;
     a.to = null;
     a.path = [];
-    // (at their door they stop a moment, then go in)
-    if (a.leaving) return void (a.home != null ? (a.gone = 0.4 + Math.random() * 0.3) : this.agents?.actors.delete(a.id));
     a.watch = a.facing;
     a.landed?.();
   }
@@ -867,13 +856,14 @@ export class Storyteller {
       r /= 2;
       [x, y] = [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
     }
+    [x, y] = this.ashore([x, y]);
     // (group: what their bubbles share, one sheet over them all – ui/bubbles.js)
     const facing = n > 1 ? [cx, cy] : null;
     const actor = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, watch: facing, facing, group: this.spotMark(this.staged.ref), drunk: this.drunk(name) };
     const [fx, fy] = this.staged.from;
-    const own = walking && this.agents && (this.out(name) || this.homeOf(name)) && this.person(name);
+    const own = walking && this.agents && this.known(name) && this.person(name);
     if (own) {
-      // one of the village's own: from their door, or where they are
+      // one of the village's own: from where they are, or were last seen
       Object.assign(own, { facing, group: actor.group });
       this.goTo(own, [x, y]);
       return own;
@@ -884,6 +874,25 @@ export class Storyteller {
     return actor;
   }
 
+  // The nearest place to [x, y] with dry ground all round it a little way
+  // (a bank's tile is dry where the drawn water already reaches): nobody
+  // stands in the pond.
+  ashore([x, y]) {
+    const t = this.world.terrain, g = this.world.grid;
+    const dry = (px, py) => [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].every(([ox, oy]) => {
+      const n = g.nodeAt(px + ox, py + oy);
+      return n >= 0 && !t.isWater(n);
+    });
+    if (dry(x, y)) return [x, y];
+    for (let r = 0.15; r <= 2.5; r += 0.15) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+        if (dry(px, py)) return [px, py];
+      }
+    }
+    return [x, y];
+  }
+
   // The one saying a line at a spot (someone not foreseen steps in).
   actorFor(ref, speaker) {
     if (this.staged?.ref.name !== ref.name) this.stage(ref, []); // (no one foreseen: none walking)
@@ -891,33 +900,18 @@ export class Storyteller {
     return this.agents?.actors.get(`actor:${normalName(speaker)}`) ?? this.actor(normalName(speaker));
   }
 
-  // The scene over: they walk off together the way they came
-  // (`now`: a new scene begins – gone at once).
-  unstage(now = false) {
+  // The scene over: they're gone from the map at once – walking off home
+  // only muddled who was coming and who going – and where they stood is
+  // kept: the next scene they come to, they come from there (person).
+  unstage(keep = []) {
     const actors = this.agents?.actors;
     for (const a of actors ? [...actors.values()] : []) {
       a.landed = null;
-      if (now) actors.delete(a.id);
-      else if (a.leaving || a.lost) continue;
-      else if (a.home != null) this.goHome(a);
-      else if (!this.staged?.from) actors.delete(a.id);
-      else {
-        const [fx, fy] = this.staged.from;
-        if (Math.hypot(fx - a.x, fy - a.y) < 0.05) actors.delete(a.id);
-        // (the group they came as: their ways don't cross, lineUp)
-        else Object.assign(a, { to: [fx + (a.x - this.staged.at[0]) * 0.5, fy + (a.y - this.staged.at[1]) * 0.5], path: [], leaving: true, watch: null, wait: 0.4 });
-      }
+      if (keep.includes(a.id.slice(6)) && !a.gone && !a.lost) continue;
+      if (!a.gone && !a.lost) (this.state.last ??= {})[a.id.slice(6)] = [a.x, a.y];
+      actors.delete(a.id);
     }
     this.staged = null;
-  }
-
-  // Back to their door, and in (gone if it's not standing any more) – all
-  // the way, seen going: nothing waits for them.
-  goHome(a) {
-    const home = this.world.structures.get(a.home);
-    if (!home || home.ruin) return void this.agents.actors.delete(a.id);
-    this.goTo(a, this.frontOf(home).at, home, { whole: true });
-    Object.assign(a, { leaving: true, wait: 0.4 });
   }
 
   narrates(speaker) {
@@ -932,7 +926,6 @@ export class Storyteller {
   update(dt) {
     this.walk(); // (the story's people out on the map, coming and going)
     if (!this.script || this.telling || this.busy?.()) return;
-    if (Math.random() < dt) this.potter(this.hours?.()); // (busy: kecy being told, main.js)
     this.timer += dt;
     if (this.timer < this.config.check) return;
     this.timer = 0;

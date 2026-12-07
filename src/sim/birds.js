@@ -86,6 +86,7 @@ export class BirdSystem {
   // its own ring and at its own pace, rising and sinking a little.
   wheel(b, dt) {
     const f = b.rook, o = b.orbit;
+    if (b.sit) return; // (sat down: turned about only now and then, updateFlocks)
     if (b.up > 0) b.up -= dt;
     else if (f.landing && b.perch) return this.land(b, dt);
     const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1e-6;
@@ -139,7 +140,7 @@ export class BirdSystem {
         // (long glides, a few slow beats between)
         beat: [0.35, 0.8], glide: [0.9, 2.4], gliding: Math.random() < 0.6, spell: Math.random() * 2,
         rook: f, orbit: { r: r * (0.45 + Math.random() * 0.85), z: z * (0.75 + Math.random() * 0.5), phase: Math.random() * 6.283 },
-        size: 2.4, // (big and black: rooks, not tits)
+        size: 1.5, // (bigger and black: rooks, not tits)
         perch: perches?.[i % perches.length] ?? null, up: 0,
       };
       this.birds.set(b.id, b);
@@ -166,8 +167,8 @@ export class BirdSystem {
         // sitting: turning about now and then, a ground one pecking; and
         // once in a while up again for a round
         if ((b.fidget -= dt) <= 0) {
-          b.fidget = 1 + Math.random() * 4;
-          if (Math.random() < 0.4) b.face = -b.face;
+          b.fidget = 3 + Math.random() * 6;
+          if (Math.random() < 0.25) b.face = -b.face;
           b.peck = b.perch[3] === 'ground' && Math.random() < 0.5;
         }
         if (Math.random() < dt / 30) Object.assign(b, { sit: false, peck: false, up: 3 + Math.random() * 6, height: b.orbit.z, vx: (Math.random() - 0.5) * b.cruise, vy: (Math.random() - 0.5) * b.cruise });

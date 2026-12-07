@@ -181,8 +181,7 @@ test('hour and weather', async () => {
 });
 
 // `spot` and `at` it: the speakers walk up together and stand on the
-// meadow, each line over its speaker; when the talk is over they walk off
-// and are gone.
+// meadow, each line over its speaker; when the talk is over they're gone.
 test('a scene out on the meadow', async () => {
   const w = flatWorld(30, 30);
   w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
@@ -214,9 +213,7 @@ test('a scene out on the meadow', async () => {
   assert.equal(at[0], at[2]); // Milada both times
   assert.notEqual(at[0], at[1]);
   assert.ok(Math.hypot(standing[0].x - standing[1].x, standing[0].y - standing[1].y) > 0.2); // apart
-  assert.equal(actors.size, 2); // the talk over: walking off…
-  for (let i = 0; i < 100 && actors.size; i++) teller.walk(0.1);
-  assert.equal(actors.size, 0); // …and gone
+  assert.equal(actors.size, 0); // the talk over: gone
 });
 
 // The talk moves from one place to another: the sheet left at the first
@@ -262,7 +259,7 @@ test('the ways to a spot do not cross', async () => {
     assert.equal(ways.length, 5);
     for (let i = 0; i < ways.length; i++) for (let j = i + 1; j < ways.length; j++) assert.ok(!cross(ways[i], ways[j]), `round ${round}: ${i} and ${j}`);
     for (const a of actors.values()) teller.land(a);
-    teller.unstage(true);
+    teller.unstage();
   }
 });
 
@@ -398,8 +395,9 @@ test('a rule at an hour waits for it, and stops the clock for what it needs', as
 });
 
 // The story's people: one with a home comes out of their door and walks to
-// the scene (the dots wait for them), and when it's over walks back home.
-test('a scene at a house: the others walk there from their homes, and back', async () => {
+// the scene (the dots wait for them); when it's over they're gone, and the
+// next scene they come from where they stood.
+test('a scene at a house: the others walk there from their homes, then gone', async () => {
   const w = flatWorld(30, 30);
   const a = w.placeStructure('house', w.grid.index(5, 5));
   const b = w.placeStructure('house', w.grid.index(5, 9));
@@ -419,10 +417,11 @@ test('a scene at a house: the others walk there from their homes, and back', asy
   }
   await told;
   assert.ok(met, 'Milada stood at Jiřina\'s door');
-  const m = actors.get('actor:milada');
-  assert.ok(m?.leaving, 'and goes home after');
-  for (let i = 0; i < 100 && actors.size; i++) teller.walk(0.25);
-  assert.equal(actors.size, 0); // (both in again)
+  assert.equal(actors.size, 0); // (gone at once)
+  const last = teller.state.last.milada;
+  assert.ok(Math.hypot(last[0] - at[0], last[1] - at[1]) < 0.6); // …kept where she stood
+  const again = teller.person('milada');
+  assert.deepEqual([again.x, again.y], last); // and from there next time
   assert.ok(b.no);
 });
 
@@ -482,8 +481,8 @@ test('someone drunk reels about the way', async () => {
 
 // From far off, one already out on the map doesn't leap along the way:
 // they go out of sight a moment and come into it further on; one just come
-// out of their door is first seen there. Home they walk all the way.
-test('a long way: out of sight a moment, not a leap; home all the way', () => {
+// out of their door is first seen there.
+test('a long way: out of sight a moment, not a leap', () => {
   const w = flatWorld(40, 40);
   const actors = new Map();
   const teller = new Storyteller({ world: w, agents: { actors }, dialogue: {}, config: CONFIG });
@@ -496,11 +495,6 @@ test('a long way: out of sight a moment, not a leap; home all the way', () => {
   const x = seen.x;
   teller.walk(0.1);
   assert.equal(seen.x, x); // (still while out of sight)
-  const home = w.placeStructure('house', w.grid.index(35, 30));
-  const back = { id: 'actor:c', x: 2, y: 30, home: home.id };
-  actors.set(back.id, back);
-  teller.goHome(back);
-  assert.ok(back.x < 3 && !back.hidden);
 });
 
 test('a walk names someone with a home', () => {
