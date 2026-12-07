@@ -41,9 +41,9 @@ import { press } from './motion.js';
 const NS = 'http://www.w3.org/2000/svg';
 const CONTROLS = 'button, [role="slider"]';
 // cells packed against their neighbours and the frame (tabs, tiles, the
-// dock's buttons, the × in a heading): their marks sit just inside, not
-// over the next cell
-const CELLS = '.close, .bm-tab, .bm-tool, .bm-act, .bm-toggle, .bm-opts button, .bm-drop, .hud-photo, .chron-tab';
+// dock's buttons, the × in a heading, a panel's foot): their marks sit
+// just inside, not over the next cell or out past the frame
+const CELLS = '.close, .bm-tab, .bm-tool, .bm-act, .bm-toggle, .bm-opts button, .bm-drop, .hud-photo, .chron-tab, .panel-foot button';
 // what can be picked or set, by the mark it gets (styles.css shows it;
 // a tab, a tile and the like show they're chosen by their line, .pm-u)
 const TICKED = '.scheme, .choice';
@@ -213,9 +213,9 @@ function draw(el) {
     set('strike', sketchLine([b.x - 3, b.y + b.h * 0.6], [b.x + b.w + 3, b.y + b.h * 0.47], s, { over: 1, bow: 1.2 }));
   }
   if (el.matches(DOTTED)) {
-    // in a cell's top corner, just inside its rule (opposite a tile's
-    // tally); after the Build button's word
-    const [x, y] = cell ? [w - 7, 7] : [c.x + c.w + 6, c.y + 2];
+    // in a cell's top corner, clear of the frame's wavering line (opposite
+    // a tile's tally); after the Build button's word
+    const [x, y] = cell ? [w - 9, 9] : [c.x + c.w + 6, c.y + 2];
     set('dot', sketchEllipse(x, y, 2.6, 2.4, s + 7, { lump: 0.12, turns: 1.6 }));
   }
 }
