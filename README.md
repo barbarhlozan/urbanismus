@@ -165,7 +165,12 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
   dead end and leave the map. See `buses` in `src/config.js`.
 - Cars slow down on crowded roads (`traffic` in `src/config.js`). Pedestrians and cyclists
-  aren't affected. The stats panel shows how well traffic flows.
+  aren't held up by them: a car stops for someone crossing the road in front of it, and goes by
+  someone walking along it or standing in it a little over to the side (on a lane, two cars
+  meeting each keep over the same way). At a junction a car turns in one curve, and out of a
+  driveway onto the road. A car (a bus, a lorry, a cyclist) comes round to a new direction only
+  as its outline is drawn anew, in the same beats as everything moving on the map. The stats
+  panel shows how well traffic flows.
 - The look is fixed, modelled on instrument approach charts: thin white lines that keep
   their width at every zoom. The map warp and annotations are set in `src/render/style.js`.
 
@@ -210,9 +215,15 @@ and it goes on when the talk is over. The story's people come out of their house
 walk to where each scene is (the dots come once they're there), and home again after; for a
 scene told by the clock they set off early enough to be there at its hour, so the player sees
 where it'll be (not while the clock waits for a building); by day they now and then stand about
-in front of their houses. They keep to the paths where those lead there, and off them don't
-walk quite straight. In the
-night (Noc) Bohouš goes down to the pond with a torch, and there it goes out. Nobody
+in front of their houses. They keep to a footpath or lane that runs their way, even when it's
+a good deal longer than across, and go over the grass only to it and from it (or all the way,
+with no path that way); off it they don't walk quite straight. They stand a moment out of the
+door and at it before going in, get going and slow down as people do, and round the corners.
+From far off they go out of sight a moment and come into it further along the way, rather
+than leaping along it; home they walk all the way.
+After the pub (Vecer) Bohouš walks drunk – from one side of the way to the other, by fits and
+starts, now and then stopping – and in the
+night (Noc) he goes down to the pond like that with a torch, and there it goes out. Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
 off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats

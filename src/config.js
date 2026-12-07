@@ -83,7 +83,7 @@ export const CONFIG = {
                        // cyclists bike.sideOffset; lots stop at ROAD_GAP in render/lots.js)
     kerb: 0.19,        // streets (roads with sidewalks): kerb lines this far from the centre,
                        // the sidewalk between them and the edge
-    junctionRadius: 0.15, // cars round junction turns this much (same scale as cornerRadius)
+    junctionRadius: 0.25, // cars turning at a junction start their turn this far (grid steps) before its middle
   },
 
   // Single-track lanes: road segments (world.lanes) one car wide – people
@@ -614,6 +614,7 @@ export const CONFIG = {
     claim: 0.12,          // this far before going into a junction its place there is held
     cell: 0.6,            // vehicles are looked up in squares this size (more than half of `look`, and a bit)
     ramp: 0.6,            // grid steps over which the speed changes between open road, village and lane
+    swerve: 0.07,         // a car goes at most this far over to get by someone on foot, or an oncoming car on a lane
   },
 
   // The story (src/story/, written in story/story.txt – see story/README.md).
@@ -627,6 +628,7 @@ export const CONFIG = {
     // off again: grid units a real second, and at most this many seconds
     // on the way (from further, they come into sight that close); those
     // with a home walk from their door, at most `home` seconds of the way
+    // (from further: out of sight a moment, and on), and home all the way
     walk: { pace: 0.6, most: 2.5, home: 12 },
   },
 

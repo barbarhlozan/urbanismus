@@ -272,6 +272,7 @@ export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'by'
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const GO = /^go\s+([^\s,]+)\s+to\s+([^\s,]+)(\s+with\s+(?:a\s+)?(?:light|lamp|torch))?\s*$/i;
 const LIGHT_OUT = /^light\s+out\s+([^\s,]+)\s*$/i;
+const DRUNK = /^(drunk|sober)\s+([^\s,]+)\s*$/i;
 const BURN = /^burn\s+([^\s,]+)\s*$/i;
 const IGNITE = /^ignite\s+([^\s,]+)(?:\s+for\s+(\d+(?:[.,]\d+)?)\s*(?:minutes?|min))?\s*$/i;
 const PUT_OUT = /^put\s+out\s+([^\s,]+)\s*$/i;
@@ -390,6 +391,8 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'go', who: normalName(m[1]), whoText: m[1], to: placeRef(m[2]), toText: m[2], light: !!m[3], line });
     } else if ((m = LIGHT_OUT.exec(t))) {
       branch.steps.push({ kind: 'lightOut', who: normalName(m[1]), whoText: m[1], line });
+    } else if ((m = DRUNK.exec(t))) {
+      branch.steps.push({ kind: 'drunk', who: normalName(m[2]), whoText: m[2], sober: m[1].toLowerCase() === 'sober', line });
     } else if (/^go\b/i.test(t)) {
       fail(line, `a walk is written: go bohous to breh (with light), not "${t}"`);
     } else if ((m = DECAY.exec(t))) {
@@ -495,7 +498,7 @@ export function parseStory(text) {
       if (s.kind === 'jump') check(s.to, s.target, s.line);
       if (s.kind === 'send') { s.from.forEach((r, k) => placeOk(r, s.fromText[k], s.line)); placeOk(s.to, s.toText, s.line); }
       if (s.kind === 'go') { whereOk(s.to, s.toText, s.line); if (!homeNames.has(s.who)) fail(s.line, `"${s.whoText}" is nobody's home (home ${s.whoText} = …)`); }
-      if (s.kind === 'lightOut' && !homeNames.has(s.who)) fail(s.line, `"${s.whoText}" is nobody's home (home ${s.whoText} = …)`);
+      if ((s.kind === 'lightOut' || s.kind === 'drunk') && !homeNames.has(s.who)) fail(s.line, `"${s.whoText}" is nobody's home (home ${s.whoText} = …)`);
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
       if ((s.kind === 'radio' || s.kind === 'bark') && s.place) placeOk(s.place, s.text, s.line);
       if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);

@@ -104,7 +104,8 @@ export class CarSystem {
   pick(a, from) {
     const cars = this.world.cars;
     let c = this.get(a.car);
-    if (c && (c.state === 'away' ? from : c.at !== (from?.id ?? null))) c = null; // (not where they are)
+    // (not where they are – one they're driving is: they set off again in it)
+    if (c && c.state !== 'driving' && (c.state === 'away' ? from : c.at !== (from?.id ?? null))) c = null;
     if (!c && from) {
       for (const o of cars.values()) {
         if (o.state === 'parked' && o.driver == null && o.at === from.id && o.home === a.home) {
@@ -128,7 +129,15 @@ export class CarSystem {
   // (take: c is a's now)
   hand(a, from, c) {
     const was = this.get(a.car);
-    if (was && was !== c && was.driver === a.id) was.driver = null;
+    if (was && was !== c && was.driver === a.id) {
+      was.driver = null;
+      // (a drive given up on the way: the car isn't left driving with
+      // nobody in it, but comes home unseen, or off the map a visitor's)
+      if (was.state === 'driving') {
+        if (was.home == null) this.remove(was);
+        else Object.assign(was, { state: 'parked', at: was.home, stall: -1, curb: false });
+      }
+    }
     const here = c.at === (from?.id ?? null);
     const stall = here ? c.stall : -1;
     const curb = here && from && c.curb && c.state === 'parked' ? [c.x, c.y, c.angle] : null;

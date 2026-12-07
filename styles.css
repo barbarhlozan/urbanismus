@@ -362,9 +362,9 @@ html, body {
 .vi { fill: var(--main); stroke: var(--main); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linejoin: round; }
 .vw { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); stroke-linejoin: round; }
 /* doodled vehicles: a part's outline (a fat line under its paper faces) and paper wheel rings */
-.vo { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-4) * 2 * var(--stroke, 1)); stroke-linejoin: round; }
+.vo { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-3) * 2 * var(--stroke, 1)); stroke-linejoin: round; }
 .vf { fill: var(--bg); stroke: var(--bg); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linejoin: round; }
-.vr { fill: var(--bg); stroke: var(--main); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linejoin: round; }
+.vr { fill: var(--bg); stroke: var(--main); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linejoin: round; }
 /* a car's glass hatched */
 .vh { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-1) * var(--stroke, 1)); stroke-linecap: round; }
 /* level crossing signs in photos (on the map: agentCanvas.js) */
