@@ -217,6 +217,26 @@ test('a scene out on the meadow', async () => {
   assert.equal(actors.size, 0); // …and gone
 });
 
+// The talk moves from one place to another: the sheet left at the first
+// goes, it doesn't hang there while they talk at the next.
+test('moving on closes the last place\'s bubbles', async () => {
+  const w = flatWorld(30, 30);
+  w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
+  const actors = new Map(), log = [];
+  const dialogue = { say: async (who) => { log.push(who); }, choose: async () => 0, close() { log.push('close'); } };
+  const teller = new Storyteller({ world: w, agents: { actors }, dialogue, config: CONFIG });
+  teller.script = parseStory(`::A::\nspot a = meadow\nspot b = meadow\nat a\nMilada: Tady.\nat b\nVáclav: A tady.\n::`);
+  assert.deepEqual(teller.script.errors, []);
+  let done = false;
+  const told = teller.play('A').then(() => { done = true; });
+  for (let i = 0; i < 400 && !done; i++) {
+    teller.walk(0.1);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  await told;
+  assert.deepEqual(log.slice(0, 3), ['Milada', 'close', 'Václav']);
+});
+
 test('a spot is no building', () => {
   const s = parseStory(`::A::\nspot louka = meadow\nburn louka\nspot x = moon\n::`);
   assert.deepEqual(s.errors.map((e) => e.line).sort(), [3, 4]);

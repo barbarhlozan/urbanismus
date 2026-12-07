@@ -953,6 +953,8 @@ export class Storyteller {
           break;
         }
         case 'at':
+          // the talk moves on: what was said at the last place goes with it
+          if (this.scene && this.scene !== step.place) this.dialogue.close();
           this.scene = step.place;
           if (this.isSpot(step.place)) {
             // the view there first, to see them come
