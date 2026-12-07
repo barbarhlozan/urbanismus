@@ -35,7 +35,7 @@ import { canvasDpr } from './dpr.js';
 import { hash } from './particles.js';
 
 export const DREAM_FRAME = {
-  style: 'blur scribble', // (see above)
+  style: 'blur', // (see above)
   close: 2.6,   // s it takes to close in
   open: 1.1,    // s it takes to draw back, waking
   pale: 1.6,    // s the picture stays pale after waking, fading

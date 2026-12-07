@@ -16,6 +16,9 @@
 # the evening Bohouš threatens them and nobody sees him home), Rybník (the
 # night nobody saw, Bohouš dead, Milada washing the body, the funeral, back
 # at Jiřina's, where Milada doesn't ask and stays for coffee).
+# Over three evenings: the first in the pub, asking; the second Milada
+# dreams of a herd running through the village; the third Bohouš in the
+# pub, and the night. The next morning the pond; days later the funeral.
 # Left open on purpose: hoof-shaped bruises on his chest, the wire in his
 # ankle, deer tracks all round the pond, and Jiřina, whose dog barked all
 # that night.
@@ -78,20 +81,22 @@ if house >= 0 trigger Domy
 # scene once it's ready, and its people set off from home in time for it.
 # The others come straight after the one before. While they talk the clock
 # stands by itself; it goes on when they're done.
-# Act 1: Nález
+# Act 1: Nález (the first day)
 if seen(Domy) trigger Rano at 7:00 when house >= 3
 # (both: Václav's house and the field by it)
 if seen(Rano) trigger Pole at 10:00 when house_wide >= 1 and grain_area >= 3
 # (meadow the player sowed: the map has a wild one already – counted from
 # when the meadow opens, `louka_bylo`)
 if seen(Pole) trigger Srna at 11:00 when meadow_area >= louka_bylo + 3
-# Act 2: Mlčení
+# Act 2: Mlčení (the first evening; the second day and its night, the
+# dream; the third day and its evening)
 if seen(Srna) trigger Statek at 12:00 when statek >= 1
-if seen(Statek) trigger Hospoda at 15:30 when hospoda >= 1
-if seen(Hospoda) trigger Kostel at 16:00 when church >= 1
-if seen(Kostel) trigger Ovce at 18:00
+if seen(Statek) trigger Hospoda at 19:00 when hospoda >= 1
+if seen(Hospoda) trigger Kostel at 10:00 when church >= 1
+if seen(Kostel) trigger Sen at 22:00
+if seen(Sen) trigger Ovce at 17:00
 if seen(Ovce) trigger Vecer
-# Act 3: Rybník
+# Act 3: Rybník (the third night, the morning after; the funeral days later)
 # (any footpath, wherever it leads, counted as the meadow is: `cest_bylo`)
 if seen(Vecer) trigger Noc at 23:00 when footpaths >= cest_bylo + 4
 if seen(Noc) trigger Rybnik
@@ -277,11 +282,11 @@ home hynek = hospoda "Hynek" "Hospoda Hynka"
 allow only hospoda 1
 ::
 
-# 5. V hospodě – starts: the pub built – opens: the church
+# 5. V hospodě, první večer – starts: the pub built – opens: the church
 ::Hospoda::
 pick hospoda = newest hospoda
 at hospoda
-hour 15:30
+hour 19
 dots
 
 Hynek: Ahoj, chceš pivo?
@@ -317,11 +322,11 @@ Milada: Díky
 allow church 1
 ::
 
-# 6. V kostele – starts: the church built
+# 6. V kostele, druhý den ráno – starts: the church built
 ::Kostel::
 pick kostel = newest church
 at kostel
-hour 16
+hour 10
 weather cloudy hold
 dots
 Farář: Milado, zdravím
@@ -352,11 +357,33 @@ Farář: Můžeme se jen modlit, že bude líp
   en: We can only pray for better days
 ::
 
-# 7. Ovce u Václava – at 18:00, after the church; opens nothing (it says
-# where Bohouš is in the evenings, and that they'll go)
+# 7. Sen – the second night, at Milada's: nobody says anything. The edge
+# creeps in, then the dream: a herd of deer running through the village,
+# through yards and fences, Jiřina's dog barking; she wakes in the morning
+::Sen::
+at milada
+hour 22
+weather fair hold
+dots
+silence
+vision 0.4
+wait 4
+dream herd
+wait 12
+bark jirina
+wait 5
+wake
+sound
+hour 7
+::
+
+# 8. Ovce u Václava – the third day at 17:00; opens nothing (it says where
+# Bohouš is in the evenings, and that they'll go). The rooks have come down
+# on Bohouš's roof and sit there till it's over
 ::Ovce::
 at vaclav
-hour 18
+hour 17
+rooks on statek
 dots
 Václav: Tady sou, ty dvě
   en: Here they are, these two
@@ -381,7 +408,7 @@ Václav: Tak du s tebou
   en: Then I'm coming with you
 ::
 
-# 8. Večer v hospodě – straight after the sheep – opens: footpaths
+# 9. Večer v hospodě, třetí večer – straight after the sheep – opens: footpaths
 ::Vecer::
 at hospoda
 hour 21
@@ -468,7 +495,7 @@ unlock footpath
 
 # ---------- Act 3: Rybník ----------
 
-# 9. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
+# 10. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
 # goes straight on (nobody's there: Bohouš goes down to the pond with a
 # torch and it goes out there; then only the herd, and Jiřina's dog far off)
 ::Noc::
@@ -486,7 +513,7 @@ bark jirina
 wait 4
 ::
 
-# 10. U rybníka, ráno – straight after the night; from Václav's down to the
+# 11. U rybníka, ráno – straight after the night; from Václav's down to the
 # pond – opens: the cross
 # (the rain is heard, then all is quiet till the end: only the bells at the
 # funeral)
@@ -533,7 +560,7 @@ Václav: ...
 allow wayside-cross 1
 ::
 
-# 11. Umývání na statku – straight after the pond
+# 12. Umývání na statku – straight after the pond; then three days on
 ::Umyvani::
 at statek
 hour 9
@@ -565,9 +592,10 @@ Jiřina: Miladko, nedělá se mi z toho moc dobře
   en: Miladka, this is making me feel ill
 Jiřina: Asi bych ti radši zavolala Václava
   en: I think I'd better call Václav for you
+days 3
 ::
 
-# 12. Pohřeb u křížku (venku) – starts: the cross put up (where the player
+# 13. Pohřeb u křížku (venku) – starts: the cross put up (where the player
 # likes: by the pond, the farm, the road)
 ::Pohreb::
 spot krizek = by wayside-cross
@@ -588,13 +616,15 @@ Farář: Budiž mu země lehká
   en: May the earth lie light upon him
 ::
 
-# 13. Zase u Jiřiny – straight after the funeral – opens: the camera; the
-# photo drawn then has Konec, and that ends it (the birds again)
+# 14. Zase u Jiřiny – straight after the funeral – opens: the camera; the
+# photo drawn then has Konec, and that ends it (the birds again, the rooks
+# gone)
 ::Konec::
 at jirina
 hour 14
 weather fair hold
 sound
+rooks off
 dots
 Milada: Tak Jiřinko, tlak máš zas trochu nižší. Bereš ty prášky?
   en: Well, Jiřinka, your pressure's a bit low again. Are you taking your pills?
