@@ -199,9 +199,12 @@ function draw(el) {
     set('tick', sketchLine([x, y], [x + 4, y + 5], s, { over: 0.5 }) + sketchLine([x + 4, y + 5], [x + 13, y - 7], s + 1, { over: 1.5, bow: 1.5 }));
   }
   if (el.matches(SETTING)) {
-    // (clear of the dock's frame along the edge; level with a toggle's word)
-    const z = 7, x = 6, y = el.matches('.toggle') ? Math.round((h - z) / 2) : 6;
-    set('box', sketchRoundBox(x, y, z, z, s, { radius: 2, waver: 0.2, slip: 0.4, lap: 2 }));
+    // (clear of the dock's frame along the edge; level with a toggle's word
+    // and as tall as its letters. Square-cornered: rounder, it reads as a
+    // ring, a choice of one)
+    const toggle = el.matches('.toggle');
+    const z = toggle ? 10 : 7, x = 6, y = toggle ? Math.round((h - z) / 2) : 6;
+    set('box', sketchRoundBox(x, y, z, z, s, { radius: 1, waver: 0.2, slip: 0.4, lap: 2 }));
     set('x', sketchLine([x - 1, y - 1], [x + z + 1.5, y + z + 1], s, { over: 0.8 }) + sketchLine([x + z + 1, y - 1.5], [x - 1, y + z + 1], s + 3, { over: 0.8 }));
   }
   if (el.matches(STRUCK)) {

@@ -1232,10 +1232,16 @@ vehicle.train.blurb
 
 # ---------- The main menu (src/ui/mainMenu.js) ----------
 
-# back into the saved town; its name written small under it
+# back into the story, or into the town the menu was opened from; its
+# name written small under it
 mainmenu.continue
   cs: Pokračovat
   en: Continue
+
+# the same, under the Pokračovat back into the sandbox's town
+mainmenu.continueStory
+  cs: Pokračovat v příběhu
+  en: Continue the story
 
 # the story, from its beginning (story/showcase/)
 mainmenu.play

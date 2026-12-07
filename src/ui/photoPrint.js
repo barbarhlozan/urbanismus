@@ -5,7 +5,8 @@
 // save drawing; not while `export` is locked, as at the showcase's stand)
 // and put it away (×). No name on it: the drawing is the
 // thing, and the town's name goes with it into the chronicle and the
-// file's name. While it's out,
+// file's name. The buttons stand in a little framed box of their own, on
+// paper as every other control is (they were lost on the map). While it's out,
 // photo mode rests: the map, its keys and the camera's controls wait until
 // the print is put away (main.js, through onToggle; styles.css
 // body.print-open). It is pasted into the chronicle too (main.js,
@@ -15,6 +16,7 @@
 // goes on taking photos, each with its Konec.
 
 import { sketchSheet } from '../render/sketch.js';
+import { sketchFrame } from './sketchFrame.js';
 import { menuIcon } from './icons.js';
 import { t } from '../core/text.js';
 import { UNLOCKS } from '../story/unlocks.js';
@@ -60,6 +62,7 @@ export class PhotoPrint {
         ${end ? `<button class="photo-end" data-act="end">${t('photo.end')}</button>` : ''}
       </div>`;
     this.el.classList.remove('hidden');
+    sketchFrame(this.el.querySelector('.photo-buttons'));
     this.edge();
     // (in the page now, so its styles are known: drawn with the pen's line)
     brushPhoto(this.photo);

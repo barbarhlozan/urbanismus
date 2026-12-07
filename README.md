@@ -17,8 +17,10 @@ up; its people go about as ever), or on a first visit a little village with a ch
 the picture (never saved). **Pokračovat** (once it's begun) goes on with the story, **Hrát** starts it from its beginning (the
 showcase, below), **Sandbox** is the free game: the saved town (its name written under it), or the
 first time a map rolled at random (another is made with New map in the Menu), **Otevřít ze souboru** opens a town from a file, **Nastavení** opens the Settings in the column's place, **Ukončit hru** (only in the desktop app) closes the game, and **Poděkování** the credits. **↑ ↓**
-go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡), or
-**Esc** with nothing left to put away, goes back to it. A new map, a town opened from a file and
+go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡) goes
+back to it (Esc only puts things away, it never leaves the town); come from the sandbox, the
+column starts with **Pokračovat** back into it, in Sandbox's place, and the story's own is
+**Pokračovat v příběhu**. A new map, a town opened from a file and
 another language picked in the town go straight into the town; another language picked in the
 main menu comes back to its Settings. With **`?dev&testing`** in the address
 (http://localhost:8173/?dev&testing) the main menu is skipped altogether and the game opens straight
@@ -181,7 +183,7 @@ How to write it, and everything a rule can count, is in [`story/README.md`](stor
 
 **The showcase** (`src/story/showcase.js`, plan in `docs/showcase-plan.md`) is a short game for
 a laptop at a stand: **`?showcase`** in the address. **Hrát** in the main menu plays the same story off the stand: the
-Menu and Esc lead back to the main menu (its place kept), nothing starts again by itself, and the
+Menu leads back to the main menu (its place kept), nothing starts again by itself, and the
 closing sheet's button goes to the main menu. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
@@ -192,8 +194,9 @@ its people a line: "č. p. 1 – Jiřina", "? – Milada" (her house not built y
 (nobody named for it yet), "? – ?" (a home the story names later); a house number clicked
 takes the view there. A dot beats on it when a line is written in, till it's read.
 The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`.
-The showcase is told by the clock: its day is eight minutes long, a little clock beside the
-town's name shows the hour, and each scene comes at its hour if what it needs is built; if
+The showcase is told by the clock: its day is eight minutes long, a clock beside the
+town's name shows the hour – a face drawn in the pen, with no figures (the hour in its title,
+pointed at), its hands grey while it stands –, and each scene comes at its hour if what it needs is built; if
 not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
 it's ready (rules `at 10:00 when …`, story/README.md). Scenes that need nothing built come

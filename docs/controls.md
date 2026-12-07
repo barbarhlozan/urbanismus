@@ -5,7 +5,7 @@ the time used: Doprava (transport), Bydlení (housing), Výroba (industry, mines
 Občanská vybavenost (civic amenities: shops, pubs, offices, services, school, culture – none of
 it private, so there's no separate "business"), Prostranství (parks and squares) and Památky
 (landmarks). Along its bottom (under the rail on a computer) stand, in this order, Zpět and
-Znovu (undo, redo), Erase, photo mode and Terrain. Every building is its own thing to build: nothing upgrades into
+Znovu (undo, redo), Erase, photo mode and Terrain, each a drawing alone (its name shows on pointing at it). Every building is its own thing to build: nothing upgrades into
 something else. Open a group to see its tools; click a tool to pick it up and click it
 again (or close its group, or **Esc**) to put it down. A group's drawer shows only its tiles,
 no name over them: the tab's drawing says which group it is. On a computer, its tab clicked
