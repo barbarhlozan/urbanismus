@@ -10,6 +10,16 @@ import { keyOf } from '../ui/keys.js';
 import { UNLOCKS } from '../story/unlocks.js';
 import { t, reasonText } from '../core/text.js';
 import { nameOf, blurbOf } from '../ui/names.js';
+import { settler } from '../ui/motion.js';
+
+// A house taken in hand comes a little askew, up to LEAN either way, so a
+// village laid out away from the roads doesn't stand in ranks; by a road it
+// lines up with it all the same (World.freePlacement).
+const LEAN = (10 * Math.PI) / 180;
+// How much further than the pointer the building may move in one frame
+// before it counts as a jump (onto a road, flush to a wall, to the next
+// dot) and glides there instead (world units).
+const JUMP = 0.06;
 
 
 export function createBuildTool(ctx, structure) {
@@ -34,6 +44,8 @@ export function createBuildTool(ctx, structure) {
   // everything without a rule of its own (stations stay on the dots);
   // parks and squares turn only by quarters (World.freePlacement)
   const free = () => !def().canPlace;
+  const askew = () => (categoryOf(def()) === 'housing' && free() && smooth() ? (Math.random() * 2 - 1) * LEAN : 0);
+  let lean = 0;
   let point = null; // the pointer's world position (snap)
   // The building just put down, while the pointer is still on it: no
   // preview over it (it would only say the ground is taken – by what was
@@ -49,6 +61,29 @@ export function createBuildTool(ctx, structure) {
     if (!s) return;
     justBuilt = s.id;
     seed = newSeed();
+    lean = askew();
+  };
+  // Where the preview is shown: where it stands, except that a jump the
+  // pointer didn't make (World.freePlacement turning it to a road, fitting
+  // it to a wall, the next dot) and every turn glide there over a moment
+  // (motion.js settler) – what's built is where it stands.
+  const glide = settler();
+  let was = null; // the last frame's: where it stood, its angle, the pointer
+  const shown = (x, y, angle = 0) => {
+    if (was && point) {
+      const mx = point[0] - was.px, my = point[1] - was.py;
+      const jx = x - was.x - mx, jy = y - was.y - my;
+      const jumped = Math.hypot(x - was.x, y - was.y) > Math.hypot(mx, my) + JUMP;
+      const ja = norm(angle - was.angle);
+      if (jumped || ja) glide.jump([jumped ? jx : 0, jumped ? jy : 0, ja]);
+    }
+    was = point && { x, y, angle, px: point[0], py: point[1] };
+    const [dx = 0, dy = 0, da = 0] = glide.left();
+    return [x + dx, y + dy, angle + da];
+  };
+  const settled = () => {
+    glide.clear();
+    was = null;
   };
   // A building placed freely faces its road (or, with none near, the
   // viewer) and is turned from there by `twist` (radians): the scroll
@@ -58,7 +93,7 @@ export function createBuildTool(ctx, structure) {
   const WHEEL_TURN = 0.004; // radians per wheel pixel
   const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const freeAt = () => point && (smooth()
-    ? world.freePlacement(def().id, point[0], point[1], { rotation: placed(), seed, twist })
+    ? world.freePlacement(def().id, point[0], point[1], { rotation: placed(), seed, twist, lean })
     : world.freePlacement(def().id, point[0], point[1], { rotation: placed(), turn: turn(), seed }));
   const rotate = () => {
     if (!turnable()) return;
@@ -94,6 +129,8 @@ export function createBuildTool(ctx, structure) {
     // (right-click on it)
     enter(params) {
       justBuilt = null;
+      settled();
+      lean = params.rotation == null ? askew() : 0; // (a copy picked up: as it stood)
       if (params.rotation != null) rotation = (params.rotation - camera.facingViewer() + 4) % 4;
       if (params.turn != null && single()) rotation = params.turn;
       kind = kindsOf(def()).includes(params.kind) ? params.kind : null;
@@ -138,11 +175,16 @@ export function createBuildTool(ctx, structure) {
     ],
 
     overlay(kit, hover) {
-      if (hover < 0 || onJustBuilt()) return '';
+      if (hover < 0 || onJustBuilt()) {
+        settled();
+        return '';
+      }
       const d = def();
       if (free()) {
-        const p = freeAt();
-        if (!p) return '';
+        const at = freeAt();
+        if (!at) return '';
+        const [x, y, angle] = shown(at.x, at.y, at.angle);
+        const p = { ...at, x, y, angle };
         // the story allows no more of it (UNLOCKS.left): faded, crossed,
         // wherever it's held
         if (UNLOCKS.left(d.id) <= 0) return kit.ghostAt(d, p.x, p.y, p.angle, seed, { blocked: true, data: freeData() }) + kit.crossAt(p.x, p.y) + kit.noteAt(p.x, p.y, reasonText('None left'));
@@ -154,8 +196,17 @@ export function createBuildTool(ctx, structure) {
         return bends + kit.ghostAt(d, p.x, p.y, p.angle, seed, { blocked: !p.check.ok, data: freeData() }) + mark;
       }
       const at = world.placementFor(d.id, hover, placed());
+      // on the dots: it hops from one to the next, so slid there (in the picture only)
+      const slid = (svg, node) => {
+        const [x, y] = world.grid.xy(node);
+        const [gx, gy] = shown(x, y);
+        if (gx === x && gy === y) return svg;
+        const z = world.terrain.heightAt(x, y);
+        const [ax, ay] = camera.project(x, y, z), [bx, by] = camera.project(gx, gy, z);
+        return `<g transform="translate(${(bx - ax).toFixed(2)} ${(by - ay).toFixed(2)})">${svg}</g>`;
+      };
       if (at.check.ok) {
-        let out = kit.ghost(d, at.node, world.facingRotation(d.id, at.node, at.rotation, turn()), seed, { data: data() });
+        let out = slid(kit.ghost(d, at.node, world.facingRotation(d.id, at.node, at.rotation, turn()), seed, { data: data() }), at.node);
         // the track a station will lay
         if (at.check.lay) out += kit.path(at.check.lay.map((f) => world.networks.rail.dot(f)), 'preview rail', null);
         return out;
@@ -164,7 +215,7 @@ export function createBuildTool(ctx, structure) {
       // a cross on each of its dots – or, where the ground is too steep to
       // build on, a steep-hill sign
       const nodes = world.footprintNodes(d.id, hover, placed());
-      const ghost = nodes.includes(-1) ? '' : kit.ghost(d, hover, world.facingRotation(d.id, hover, placed(), turn()), seed, { blocked: true, data: data() });
+      const ghost = nodes.includes(-1) ? '' : slid(kit.ghost(d, hover, world.facingRotation(d.id, hover, placed(), turn()), seed, { blocked: true, data: data() }), hover);
       return ghost + nodes.map((n) => (n >= 0 && world.tooSteepToBuild(n, d.id) ? kit.steep(n) : kit.cross(n))).join('');
     },
   };

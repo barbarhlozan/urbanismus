@@ -287,7 +287,8 @@ export class OverlayKit {
     painter.roadGap = (def.footprint ?? [[0, 0]]).length === 1 ? roadFront(this.world, instance).gap : 1;
     def.draw(painter, instance);
     const [sx, sy] = this.camera.project(...painter.rigid, this.world.terrain.heightAt(...painter.rigid)).map(r2);
-    const key = `ghost:${def.id}:${node}:${rotation}:${seed}:${data.kind ?? ''}:${blocked ? 1 : 0}`;
+    // (not keyed by the dot: the build tool slides it from one to the next)
+    const key = `ghost:${def.id}:${rotation}:${seed}:${data.kind ?? ''}:${blocked ? 1 : 0}`;
     return `<g transform="translate(${sx} ${sy})"><g class="ghost-anim" data-anim="${key}">`
       + `<g class="ghost${blocked ? ' blocked' : ''}" transform="translate(${-sx} ${-sy})">${painter.toGroundSVG()}${painter.toSVG()}</g></g></g>`;
   }

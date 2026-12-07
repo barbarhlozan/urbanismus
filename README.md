@@ -63,6 +63,11 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   Clicking a building opens nothing for now (its card is put away, `CARD` in
   `src/tools/inspect.js`); a building being talked in goes on with the talk. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
   removes them, and ⌘Z brings back what was removed.
+- A house taken in hand comes a little askew – each one a few degrees another way – so a
+  village laid out in the fields doesn't stand in ranks; brought near a road it turns to face
+  it all the same. Nothing being placed jumps: turning to a road, fitting to a neighbour's
+  wall, a turn with **Tab**, a station hopping to the next dot, it glides there in a moment,
+  while it still keeps right under the pointer (`settler` in `src/ui/motion.js`).
 - Not everything needs a road. Homes, shops and offices, services, landmarks and the
   cemetery do fine with just a footpath within a dot and a half: their people walk or
   cycle, and they face the footpath; so do a statek and a stodola. Industry, mines, the big
@@ -283,7 +288,10 @@ unit = a house's plot); terrain (water, height, rock, slope) stays a raster read
   its front within `CONFIG.access.reach`; facing is set once when built.
 - Same-`join` buildings side by side (angles within a few degrees, gap under ~0.1) share a wall.
 - Ways (`src/roads/ways.js`, `curves.js`) are drawn point by point; people walk them via
-  `src/sim/wayGraph.js`. Parks and squares are rectangles fitted to the roads by `lots.js`.
+  `src/sim/wayGraph.js`. What's drawn is laid as near as it can be rather than refused
+  (`src/roads/nearest.js`): bends too tight for the kind are driven wider, as a cart would turn,
+  a building in the way is gone round, and a stroke into what it can't cross is laid up to there;
+  the map marks where and why for a few seconds. Parks and squares are rectangles fitted to the roads by `lots.js`.
 - What happens where something new meets something there (refuse, join, gap, cut, go round) is one
   table, `src/roads/rules.js`: a new kind of way or field is a new row there, not a change in every file.
 - Saves from before free placement aren't converted: the game says so and opens New map.
