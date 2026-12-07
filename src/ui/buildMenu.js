@@ -129,7 +129,7 @@ export class BuildMenu {
         <span class="key">${esc(t.hotkey ? keyLabel(t.hotkey) : '')}</span>
       </button>`;
     // Zpět, Znovu, the camera (photo mode, P) and Terrain beside Erase: a
-    // drawing and its name
+    // drawing, its name in the title (styles.css .bm-loose)
     const act = (name, icon, label, attrs = '', more = '') => `
       <button class="bm-act ${more}" data-act="${name}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">
         <span class="bm-icon">${option(icon)}</span>

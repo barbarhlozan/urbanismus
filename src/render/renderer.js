@@ -564,7 +564,8 @@ export class Renderer {
   keepAnimating() {
     const now = document.timeline.currentTime;
     const starts = new Map();
-    for (const el of this.layers.overlay.querySelectorAll('[data-anim]')) {
+    // (the notes too, moved out of the overlay into their own group)
+    for (const el of [...this.layers.overlay.querySelectorAll('[data-anim]'), ...this.overlayNotes.querySelectorAll('[data-anim]')]) {
       const key = el.dataset.anim;
       const start = this.animStarts?.get(key) ?? starts.get(key) ?? now;
       starts.set(key, start);

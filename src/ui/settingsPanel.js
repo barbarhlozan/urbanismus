@@ -15,7 +15,8 @@
 //
 // Built of the shared pieces: a .panel with .setting-row rows, .choice
 // words ticked when picked and a .toggle boxed while on (styles.css,
-// penMarks.js); it comes and goes with motion.js.
+// penMarks.js); it comes and goes with motion.js. No foot: what's picked
+// holds at once, so there's nothing to confirm – the × closes it.
 //
 //   new SettingsPanel(root, { ambience, actions, fullscreen })
 //     actions      { language(code), scheme(choice), fullscreen() }
@@ -68,20 +69,19 @@ export class SettingsPanel {
         </div>
         <div class="panel-group">
           <span class="group-name">${t('control.colors')}</span>
-          <div class="choices st-schemes"></div>
+          <div class="choices stacked st-schemes"></div>
         </div>
         <div class="panel-group st-screen">
           <span class="group-name">${t('mainmenu.screen')}</span>
           <button class="toggle" data-st="fullscreen" aria-pressed="false">${t('fullscreen')}</button>
         </div>
-      </div>
-      <div class="panel-foot"><button class="done main">${t('done')}</button></div>`;
+      </div>`;
     root.appendChild(this.el);
 
     this.el.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
-      if (btn.matches('.close, .done')) return this.hide();
+      if (btn.matches('.close')) return this.hide();
       if (btn.dataset.st === 'fullscreen') return this.actions.fullscreen();
       if (btn.dataset.lang) {
         if (btn.dataset.lang !== language()) this.actions.language(btn.dataset.lang);

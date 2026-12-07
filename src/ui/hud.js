@@ -10,7 +10,7 @@
 // screen, as a line of drawings along the top edge, left of the button
 // (clear of the Build menu's rail below); narrower, as a column of them
 // down from it – either way in a pen-drawn frame like the other boxes
-// (main.js sketchFrames), only while open. It folds again once one is used
+// (main.js sketchFrames), folded or open. It folds again once one is used
 // or on a click elsewhere. Each item is a drawing alone, read from its own
 // file in icons/ui/ (uiIcons.js), as are the ≡ and its cross,
 // the book and the pencil by the name; an item's name is its title and, written

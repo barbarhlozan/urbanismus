@@ -17,8 +17,10 @@ up; its people go about as ever), or on a first visit a little village with a ch
 the picture (never saved). **Pokračovat** (once it's begun) goes on with the story, **Hrát** starts it from its beginning (the
 showcase, below), **Sandbox** is the free game: the saved town (its name written under it), or the
 first time a map rolled at random (another is made with New map in the Menu), **Otevřít ze souboru** opens a town from a file, **Nastavení** opens the Settings in the column's place, **Ukončit hru** (only in the desktop app) closes the game, and **Poděkování** the credits. **↑ ↓**
-go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡), or
-**Esc** with nothing left to put away, goes back to it. A new map, a town opened from a file and
+go from word to word, **Enter** picks one. From the town, **Hlavní menu** in the Menu (≡) goes
+back to it (Esc only puts things away, it never leaves the town); come from the sandbox, the
+column starts with **Pokračovat** back into it, in Sandbox's place, and the story's own is
+**Pokračovat v příběhu**. A new map, a town opened from a file and
 another language picked in the town go straight into the town; another language picked in the
 main menu comes back to its Settings. With **`?dev&testing`** in the address
 (http://localhost:8173/?dev&testing) the main menu is skipped altogether and the game opens straight
@@ -42,7 +44,7 @@ waits in Settings.
 
 The UI's boxes and controls are built from shared pieces, so a change in one place reaches them
 all: boxes come and go with `src/ui/motion.js`, have pen frames from `sketchFrame.js` and marks
-on their controls from `penMarks.js` (underlined when pointed at, crop marks in keyboard focus,
+on their controls from `penMarks.js` (underlined when pointed at or in keyboard focus,
 `.choice` ticked when picked, `.toggle` boxed and crossed while on); a box of settings is a
 `.panel` with a `.panel-head`, `.setting-row`s and a `.panel-foot` (`styles.css`, Panels), its
 sliders `sketchSlider.js`.
@@ -61,6 +63,11 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   Clicking a building opens nothing for now (its card is put away, `CARD` in
   `src/tools/inspect.js`); a building being talked in goes on with the talk. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
   removes them, and ⌘Z brings back what was removed.
+- A house taken in hand comes a little askew – each one a few degrees another way – so a
+  village laid out in the fields doesn't stand in ranks; brought near a road it turns to face
+  it all the same. Nothing being placed jumps: turning to a road, fitting to a neighbour's
+  wall, a turn with **Tab**, a station hopping to the next dot, it glides there in a moment,
+  while it still keeps right under the pointer (`settler` in `src/ui/motion.js`).
 - Not everything needs a road. Homes, shops and offices, services, landmarks and the
   cemetery do fine with just a footpath within a dot and a half: their people walk or
   cycle, and they face the footpath; so do a statek and a stodola. Industry, mines, the big
@@ -158,7 +165,12 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
   dead end and leave the map. See `buses` in `src/config.js`.
 - Cars slow down on crowded roads (`traffic` in `src/config.js`). Pedestrians and cyclists
-  aren't affected. The stats panel shows how well traffic flows.
+  aren't held up by them: a car stops for someone crossing the road in front of it, and goes by
+  someone walking along it or standing in it a little over to the side (on a lane, two cars
+  meeting each keep over the same way). At a junction a car turns in one curve, and out of a
+  driveway onto the road. A car (a bus, a lorry, a cyclist) comes round to a new direction only
+  as its outline is drawn anew, in the same beats as everything moving on the map. The stats
+  panel shows how well traffic flows.
 - The look is fixed, modelled on instrument approach charts: thin white lines that keep
   their width at every zoom. The map warp and annotations are set in `src/render/style.js`.
 
@@ -181,7 +193,7 @@ How to write it, and everything a rule can count, is in [`story/README.md`](stor
 
 **The showcase** (`src/story/showcase.js`, plan in `docs/showcase-plan.md`) is a short game for
 a laptop at a stand: **`?showcase`** in the address. **Hrát** in the main menu plays the same story off the stand: the
-Menu and Esc lead back to the main menu (its place kept), nothing starts again by itself, and the
+Menu leads back to the main menu (its place kept), nothing starts again by itself, and the
 closing sheet's button goes to the main menu. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
@@ -192,8 +204,9 @@ its people a line: "č. p. 1 – Jiřina", "? – Milada" (her house not built y
 (nobody named for it yet), "? – ?" (a home the story names later); a house number clicked
 takes the view there. A dot beats on it when a line is written in, till it's read.
 The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`.
-The showcase is told by the clock: its day is eight minutes long, a little clock beside the
-town's name shows the hour, and each scene comes at its hour if what it needs is built; if
+The showcase is told by the clock: its day is eight minutes long, a clock beside the
+town's name shows the hour – a face drawn in the pen, with no figures (the hour in its title,
+pointed at), its hands grey while it stands –, and each scene comes at its hour if what it needs is built; if
 not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
 it's ready (rules `at 10:00 when …`, story/README.md). Scenes that need nothing built come
@@ -202,9 +215,15 @@ and it goes on when the talk is over. The story's people come out of their house
 walk to where each scene is (the dots come once they're there), and home again after; for a
 scene told by the clock they set off early enough to be there at its hour, so the player sees
 where it'll be (not while the clock waits for a building); by day they now and then stand about
-in front of their houses. They keep to the paths where those lead there, and off them don't
-walk quite straight. In the
-night (Noc) Bohouš goes down to the pond with a torch, and there it goes out. Nobody
+in front of their houses. They keep to a footpath or lane that runs their way, even when it's
+a good deal longer than across, and go over the grass only to it and from it (or all the way,
+with no path that way); off it they don't walk quite straight. They stand a moment out of the
+door and at it before going in, get going and slow down as people do, and round the corners.
+From far off they go out of sight a moment and come into it further along the way, rather
+than leaping along it; home they walk all the way.
+After the pub (Vecer) Bohouš walks drunk – from one side of the way to the other, by fits and
+starts, now and then stopping – and in the
+night (Noc) he goes down to the pond like that with a torch, and there it goes out. Nobody
 narrates: three dots come up over a cottage (the story's `dots`; at the screen's edge while it's
 off it), and clicked, the villagers talk there, their lines written down one sheet over the house (each line MARIE: "…", as in a script, the older lines faint; the oldest lines left out where it would reach past the top of the screen; when the talk ends, the sheet fades away); each talk clicked through opens the rest: `allow house 3` lets three stand, and rules can count fields (`largest_field`).
 Nothing on screen says what to do next; the Build menu shows it in the pen: a dot of ink beats
@@ -280,7 +299,10 @@ unit = a house's plot); terrain (water, height, rock, slope) stays a raster read
   its front within `CONFIG.access.reach`; facing is set once when built.
 - Same-`join` buildings side by side (angles within a few degrees, gap under ~0.1) share a wall.
 - Ways (`src/roads/ways.js`, `curves.js`) are drawn point by point; people walk them via
-  `src/sim/wayGraph.js`. Parks and squares are rectangles fitted to the roads by `lots.js`.
+  `src/sim/wayGraph.js`. What's drawn is laid as near as it can be rather than refused
+  (`src/roads/nearest.js`): bends too tight for the kind are driven wider, as a cart would turn,
+  a building in the way is gone round, and a stroke into what it can't cross is laid up to there;
+  the map marks where and why for a few seconds. Parks and squares are rectangles fitted to the roads by `lots.js`.
 - What happens where something new meets something there (refuse, join, gap, cut, go round) is one
   table, `src/roads/rules.js`: a new kind of way or field is a new row there, not a change in every file.
 - Saves from before free placement aren't converted: the game says so and opens New map.

@@ -1,6 +1,8 @@
 // The clock beside the town's name, in a story told by the clock (rules
-// `at 10:00`, storyteller.js): a little face drawn in the pen, its hands
-// at the hour, and the hour written beside it. When the next scene's hour
+// `at 10:00`, storyteller.js): a face drawn in the pen, its hands at the
+// hour, four strokes for 12, 3, 6 and 9 – no figures: the story goes by
+// the hour, not the minute, and the hour is written in its title for
+// whoever points at it. When the next scene's hour
 // is still to come and what it needs is built, the clock can be clicked to
 // turn it on to that hour (Přetočit na 10:00) – for a player who has done
 // what they wanted to meanwhile. While a scene waits for a building the
@@ -17,15 +19,17 @@ export class StoryClock {
   constructor(root, { story, hours }) {
     this.story = story;
     this.hours = hours;
-    const face = sketchEllipse(8, 8, 6.2, 6.1, 11, { turns: 1.08, lump: 0.05 });
+    const face = sketchEllipse(8, 8, 6.6, 6.5, 11, { turns: 1.08, lump: 0.05 });
+    const ticks = [0, 1, 2, 3].map((i) => {
+      const a = (i * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a);
+      return `M${(8 + c * 5.4).toFixed(2)} ${(8 + s * 5.4).toFixed(2)}L${(8 + c * 4.4).toFixed(2)} ${(8 + s * 4.4).toFixed(2)}`;
+    }).join('');
     root.querySelector('.hud .name-label').insertAdjacentHTML('afterend', `
       <button class="close story-clock hidden">
-        <svg class="icon stat-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${face}"/><path class="hands"/></svg>
-        <span class="clock-time"></span>
+        <svg class="icon stat-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${face}"/><path class="ticks" d="${ticks}"/><path class="hands"/></svg>
       </button>`);
     this.el = root.querySelector('.hud .story-clock');
     this.hands = this.el.querySelector('.hands');
-    this.text = this.el.querySelector('.clock-time');
     this.el.addEventListener('click', () => { if (story.windOn()) this.draw(); });
     setInterval(() => this.draw(), 500);
   }
@@ -42,8 +46,7 @@ export class StoryClock {
         const a = turn * Math.PI * 2 - Math.PI / 2;
         return sketchLine([8, 8], [8 + Math.cos(a) * r, 8 + Math.sin(a) * r], seed, { bow: 0.3 });
       };
-      this.hands.setAttribute('d', hand((h % 12) / 12, 3.4, 3) + hand(m / 60, 5, 5));
-      this.text.textContent = time(h);
+      this.hands.setAttribute('d', hand((h % 12) / 12, 3.2, 3) + hand(m / 60, 4.8, 5));
     }
     const n = this.story.next, stopped = !!this.story.state?.stopped;
     const wind = !stopped && !this.story.telling && n?.ready && n.at != null && this.story.state.due !== n.branch;

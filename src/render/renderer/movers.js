@@ -420,7 +420,7 @@ export class MoverDrawing {
     const moved = el.at ? Math.hypot(a.x - el.at[0], a.y - el.at[1]) : 0;
     el.walked = (el.walked ?? 0) + moved; // (driven: it puffs by it)
     el.at = [a.x, a.y];
-    if (Math.hypot(front[0] - back[0], front[1] - back[1]) > 1e-4) el.heading = headingIndex(Math.atan2(front[1] - back[1], front[0] - back[0]));
+    if (Math.hypot(front[0] - back[0], front[1] - back[1]) > 1e-4) el.aim = headingIndex(Math.atan2(front[1] - back[1], front[0] - back[0]));
     const [sx, sy] = this.projectDeck((front[0] + back[0]) / 2, (front[1] + back[1]) / 2, 0.04);
     el.shear = this.slopeShear(back, front);
     el.squash = 1;
@@ -434,8 +434,8 @@ export class MoverDrawing {
       el.path = outline([[ax + ux - uy, ay + uy + ux], [ax + ux + uy, ay + uy - ux], [bx - ux + uy, by - uy - ux], [bx - ux - uy, by - uy + ux]]);
       return;
     }
-    const heading = el.heading ?? 0;
     const hand = this.boil(el, (el.model ??= modelFor(a.id)), moved > 1e-4);
+    const heading = this.turnTo(el, hand, moved > 1e-4);
     const key = `${cam.angle}|${heading}|${name}|${hand}`;
     if (el.key !== key) {
       el.key = key;
@@ -457,19 +457,19 @@ export class MoverDrawing {
     if (el.at) {
       const dx = a.x - el.at[0], dy = a.y - el.at[1];
       moving = dx * dx + dy * dy > 1e-8;
-      if (dx * dx + dy * dy > 1e-8) el.heading = headingIndex(Math.atan2(dy, dx));
+      if (dx * dx + dy * dy > 1e-8) el.aim = headingIndex(Math.atan2(dy, dx));
       if (Math.abs(sx - el.sx) > 1e-3) el.left = sx < el.sx;
     }
     el.at = [a.x, a.y];
     el.squash = 1; // (not bobbing as it walks: its outline boiling is enough)
     const close = cam.zoom >= VEHICLES.minZoom;
-    const heading = el.heading ?? 0;
     // in the rain most walkers (this.umbrellas, from config.weather.people)
     // put up an umbrella; who does is fixed per walker, so worked out once
     const share = this.umbrellas;
     const brolly = kind === 'walker' && share > 0 && ((el.brolly ??= bodyFor(`${a.id}u`)) + 0.5) / PEOPLE.bodies <= share;
     const carry = kind === 'walker' ? a.carry : null; // (at a fire: a bucket, the hose)
     const hand = close ? this.boil(el, (el.model ??= modelFor(a.id)), moving) : 0;
+    const heading = this.turnTo(el, hand, moving);
     const key = !close ? 'dot' : kind === 'cyclist' ? `c${body}|${heading}|${cam.angle}|${hand}` : `w${body}${brolly ? 'u' : ''}${carry ?? ''}|${hand}`;
     if (el.key !== key) {
       el.key = key;
@@ -496,7 +496,7 @@ export class MoverDrawing {
         const to = Math.atan2(dy, dx);
         if (el.angle === undefined) el.angle = to;
         else el.angle += (Math.atan2(Math.sin(to - el.angle), Math.cos(to - el.angle))) * (1 - Math.exp(-d / VEHICLES.turn));
-        el.heading = headingIndex(el.angle);
+        el.aim = headingIndex(el.angle);
       }
       el.walked = (el.walked ?? 0) + d; // (driven: it puffs by it)
       moving = d > 1e-4;
@@ -504,12 +504,24 @@ export class MoverDrawing {
     el.at = [a.x, a.y];
     const close = this.camera.zoom >= VEHICLES.minZoom;
     const model = (el.model ??= modelFor(id));
-    const heading = el.heading ?? 0;
     const hand = this.boil(el, model, moving);
+    const heading = this.turnTo(el, hand, moving);
     const key = close ? `${model.name}|${heading}|${this.camera.angle}|${hand}` : 'dot';
     if (el.key === key) return;
     el.key = key;
     el.shapes = close ? shapesOf(vehicleSVG(this.camera, model.name, heading, hand)) : (CAR_MARK ??= [shape('car', carMark())]);
+  }
+
+  // The way a vehicle is drawn facing (el.heading): turned to the way it
+  // goes (el.aim) only as its outline is drawn anew (boil, `hand`), so it
+  // comes round in the same beats as everything moving is redrawn – not
+  // in steps of its own between them. Standing, at once.
+  turnTo(el, hand, moving) {
+    if (el.heading === undefined || !moving || hand !== el.turnHand) {
+      el.heading = el.aim ?? el.heading ?? 0;
+      el.turnHand = hand;
+    }
+    return el.heading;
   }
 
   // The hand anything that moves is drawn in this frame – a vehicle, a

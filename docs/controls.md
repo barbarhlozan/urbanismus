@@ -5,7 +5,7 @@ the time used: Doprava (transport), Bydlení (housing), Výroba (industry, mines
 Občanská vybavenost (civic amenities: shops, pubs, offices, services, school, culture – none of
 it private, so there's no separate "business"), Prostranství (parks and squares) and Památky
 (landmarks). Along its bottom (under the rail on a computer) stand, in this order, Zpět and
-Znovu (undo, redo), Erase, photo mode and Terrain. Every building is its own thing to build: nothing upgrades into
+Znovu (undo, redo), Erase, photo mode and Terrain, each a drawing alone (its name shows on pointing at it). Every building is its own thing to build: nothing upgrades into
 something else. Open a group to see its tools; click a tool to pick it up and click it
 again (or close its group, or **Esc**) to put it down. A group's drawer shows only its tiles,
 no name over them: the tab's drawing says which group it is. On a computer, its tab clicked
@@ -54,12 +54,22 @@ hand puts it down. A few keys are always the same: **P** photo, **Backspace** er
 look. They go by where the key sits (a US keyboard), so they work the same on
 a Czech or German layout.
 
+- **Where something can't go**, a sign says why where it would stand: three waves on water, a
+  little house where something's built already, the steep-hill sign on a slope too steep; anything
+  else is a cross, with a pen arrow drawn in to it from a few words saying why
 - **Click the map** – menu for the nearest dot (build, road from here, remove); the dots
   themselves only show while building
 - **Roads**, **footpaths** (Doprava: **1 Q**, **1 E**) – click start, click end; **Tab** flips the bend
+- A way is always laid **as near as it can be to what you drew**, rather than refused. A bend too
+  tight for it (a zigzag, a narrow U-turn) is laid as wide as it can turn – a road wider than a
+  footpath – and a little ring with *Ostřeji zatočit nejde* marks where it's furthest off; a house in
+  the way is gone round (a ring round it, no words). Drawn into something it can't cross (too steep, a lake,
+  off a bank into the river), it is laid up to there: the rest stays struck through, with a cross (or
+  the steep sign) and why. For a few seconds your stroke stays faintly beside the way, so you see
+  where they part. Clicking point by point, the line shows the same before you click.
 - Drawn **over a river**, a way gets a bridge: it crosses straight, in the direction nearest to the
-  stroke, and bends back to the line on the far bank. It only fails if the way ends in the water or the
-  river is too wide.
+  stroke, and bends back to the line on the far bank. Where the river is too wide, or the way would
+  end in the water, it stops on the bank.
 - Drag a way **off the map** and it stops where it crossed the edge: nothing is drawn beyond it,
   and the way runs on off the map there (an exit for cars, buses and trains).
 - Draw a footpath **along a road** (on it or right beside it) to make it a street with sidewalks (kerb lines on both

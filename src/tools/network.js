@@ -5,17 +5,25 @@
 // bends eased to what the kind can take (curves.js easeBends). Each click
 // takes back the way laid at the one before (its own undo step, nothing
 // else) and lays the longer curve in its place, so the whole way is one
-// step for ⌘Z. A point it can't take is refused (a cross marks where) and
-// the way stays as it was. Clicking the last point again, Esc or
-// right-click ends the way; the next click starts a new one. Points snap
-// onto a junction or a way near them, and a little to the way's own line
-// and square off it. Roads
-// come as three tools: streets with sidewalks and lamps (`street`), roads
-// and single-track lanes (`lane`); drawing one over another converts it.
+// step for ⌘Z. Clicking the last point again, Esc or right-click ends the
+// way; the next click starts a new one. Points snap onto a junction or a
+// way near them, and a little to the way's own line and square off it.
+// Roads come as three tools: streets with sidewalks and lamps (`street`),
+// roads and single-track lanes (`lane`); drawing one over another
+// converts it.
+//
+// What's drawn is laid as near as it can be (roads/nearest.js): bends too
+// tight for the kind are driven wider, a building in the way is gone
+// round, and a stroke that runs into something it can't cross is laid up
+// to there. Where the way had to leave the line, and where and why it
+// stopped, is marked on the map for a few seconds. Only a click whose
+// way can't be laid at all is refused (a cross marks where).
 
-import { easeBends } from '../roads/curves.js';
-import { measurePolyline, pointAt } from '../roads/geometry.js';
+import { easeBends, curveThrough } from '../roads/curves.js';
+import { measurePolyline, pointAt, subPolyline } from '../roads/geometry.js';
 import { traceLine } from '../roads/dotView.js';
+import { followBends, departures, clearStretch } from '../roads/nearest.js';
+import { detourAround } from '../roads/detour.js';
 import { t, reasonText } from '../core/text.js';
 import { EXIT_REACH } from '../core/world/access.js';
 
@@ -27,6 +35,9 @@ const ANGLE_SNAP = Math.PI / 30; // 6°: onto the last leg's line, or square to 
 const SAME = 0.3;                // a click this near the last point lays the way
 const MARK_STEP = 0.4;           // a refused stretch gets a cross this often along the line
 const MARK_NEAR = 0.55;          // …where the line passes this near a dot the check refused
+const AWAY = 0.3;                // the laid way this far off the drawn line is marked (in the kind's units)
+const SHOWN = 6000;              // ms the marks stay after a way is laid; the last of it fading
+const CUTS = 6;                  // tries at a shorter stretch, when one still won't go
 
 // options: { kind, id (default: kind), lane / street (roads: build lanes / streets), crop (field edges: what the field grows), group (Build menu group), fineGrid, curve (config key), hoverRadius }
 // Its words are tool.<id>, tool.<id>.blurb and network.*.<id> (text/ui.txt).
@@ -37,10 +48,13 @@ export function createNetworkTool(ctx, options) {
   const layer = world.networks[kind];
   const radius = lane ? LANE_RADIUS : RADIUS[kind] ?? 0.5;
   const cls = `preview ${kind}${lane ? ' lane' : street ? ' street' : ''}`;
+  const attrs = { lane, street };
+  const unit = Math.max(layer.scale, 0.5);
 
   let points = [];   // clicked so far
   let at = null;     // the pointer, snapped
   let refused = null; // the last point it couldn't take, for a moment: { at, reason }
+  let shown = null;  // what the last way laid left out, for a few seconds: { t, drawn, rest, marks }
 
   // The pointer snapped: a junction, else a way, else square to the last
   // leg, else as it is.
@@ -94,8 +108,9 @@ export function createNetworkTool(ctx, options) {
   const same = (p, q) => p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) < SAME * Math.max(layer.scale, 0.5);
   // an end set on a way (snapPoint) stays there
   const onWay = (p) => !!(world.ways.nodeNear(...p, 1e-3) || world.ways.edgeNear(...p, 1e-3));
-  const lineThrough = (pts) => {
-    if (pts.length < 2) return null;
+  // The curve through `pts` with its bends eased to the kind's, bridges
+  // set straight – or null where a bend is too tight for that.
+  const eased = (pts) => {
     const line = easeBends(pts, radius);
     if (!line || !layer.bridge) return line;
     // (longer straight runs on the banks if the bends won't ease into a short one)
@@ -110,51 +125,195 @@ export function createNetworkTool(ctx, options) {
     }
     return line;
   };
+  // The way through `pts`: eased as above, or – where the bends are too
+  // tight for that – driven as near the drawn line as the kind can turn,
+  // its bridges set straight first. { line, bends: where it left the
+  // drawn line } or null.
+  const lineThrough = (pts) => {
+    if (pts.length < 2) return null;
+    const line = eased(pts);
+    if (line) return { line, bends: [] };
+    const drawn = curveThrough(pts, 0.1);
+    const fixed = layer.bridge ? straightCrossings(pts, drawn, layer, { run: Math.max(radius * 1.2, 0.6), keep: onWay }) : pts;
+    const driven = followBends(fixed === pts ? drawn : curveThrough(fixed, 0.1), radius);
+    if (!driven) return null;
+    return { line: driven, bends: departures(drawn, driven, AWAY * unit) };
+  };
 
-  // The way as it would be with the pointer's point added: { line, check }.
+  // The way to lay for `pts` (clicked, or a stroke thinned), as near as
+  // it can be: through lineThrough, round any building in its way, and –
+  // `cut` – the stretch of it that can be laid, if not all of it.
+  // { line, check, marks: [{ at, why, sign }], rest: [the lines it leaves out] }.
+  const fit = (pts, { cut = false } = {}) => {
+    const through = lineThrough(pts);
+    if (!through) return { line: pts, check: { ok: false, blocked: [], reason: 'Too sharp a bend' }, marks: [], rest: [], sharp: true };
+    let line = through.line;
+    // (one mark, where it's furthest off: the faint line as drawn shows the rest)
+    const marks = through.bends.slice(0, 1).map((p) => ({ at: p, why: 'It cannot turn any tighter' }));
+    let check = world.checkWay(kind, line, attrs);
+    if (!check.ok && check.at?.length) {
+      const round = goRound(line);
+      if (round.marks.length) {
+        line = round.line;
+        marks.push(...round.marks);
+        check = world.checkWay(kind, line, attrs);
+      }
+    }
+    if (check.ok || !cut) return { line, check, marks, rest: [] };
+    const part = clearPart(line, check);
+    if (!part) return { line, check, marks, rest: [] };
+    return { ...part, marks: [...marks.filter((m) => near(m.at, part.line)), ...part.marks] };
+  };
+  const near = ([x, y], line) => line.some(([px, py]) => Math.hypot(px - x, py - y) < unit * 1.5);
+
+  // The line bent round the buildings it runs into (roads/detour.js, as a
+  // way is bent round a building put down across it): the shorter way
+  // round first, a little wider each time, whichever leaves least in the
+  // way. { line, marks }.
+  const goRound = (line) => {
+    const marks = [], gone = new Set();
+    for (let round = 0; round < 4; round++) {
+      const hit = world.buildingsOnLine(kind, line, attrs).find((h) => !gone.has(h.id));
+      if (!hit) break;
+      gone.add(hit.id);
+      const s = world.structures.get(hit.id);
+      const [x0, y0, x1, y1] = world.bodyBox(s.type);
+      const box = { x: s.x, y: s.y, angle: s.angle ?? 0, x0, y0, x1, y1 };
+      const clear = world.wayClear(kind, attrs);
+      let best = null;
+      for (const [grow, pad] of [[0.06, 0.35], [0.14, 0.55], [0.25, 0.8]]) {
+        for (const side of [0, 1, -1]) {
+          const pts = detourAround(line, box, clear + grow, { pad: pad * unit, side });
+          if (!pts || world.buildingsOnLine(kind, pts, attrs).some((h) => h.id === hit.id)) continue;
+          const c = world.checkWay(kind, pts, attrs);
+          const left = c.ok ? 0 : (c.blocked?.length || 1);
+          if (!best || left < best.left) best = { pts, left };
+          if (!left) break;
+        }
+        if (best && !best.left) break;
+      }
+      if (!best) continue;
+      line = best.pts;
+      marks.push({ at: [s.x, s.y], why: 'Goes round a building' });
+    }
+    return { line, marks };
+  };
+
+  // Where a line can't go (check: World.checkWay, or a lay that failed
+  // with `at`): [{ at, why }] – each dot by its own reason where it has
+  // one (the slope, a building), else the check's.
+  const badPlaces = (check) => {
+    const steep = new Set(check.steep ?? []);
+    const why = (n) => (steep.has(n) ? 'Too steep' : check.reason === 'Too steep' ? 'Something is in the way' : check.reason);
+    // (checkWay's are the buildings it runs into; a lay's, the one place it failed)
+    const hits = Array.isArray(check.at?.[0]);
+    const at = check.at ? (hits ? check.at : [check.at]) : [];
+    return [...[...new Set(check.blocked ?? [])].map((n) => ({ at: layer.pos(n), why: why(n) })), ...at.map((p) => ({ at: p, why: hits ? 'A building is in the way' : check.reason }))];
+  };
+  // The stretch of `line` that can be laid, `check` saying where it
+  // can't: up to the first place it can't go (or the longest clear
+  // stretch), tried again shorter until it holds. { line, check, rest,
+  // marks } or null.
+  const clearPart = (line, check) => {
+    let part = line, why = check, first = null;
+    for (let k = 0; k < CUTS; k++) {
+      const bad = badPlaces(why);
+      if (!bad.length) return null;
+      const poly = measurePolyline(part);
+      const span = clearStretch(part, bad.map((b) => b.at), { margin: 0.6 * unit, least: Math.max(0.6, radius * 0.6) });
+      if (!span) return null;
+      // why it stops: the place nearest where it's cut
+      if (!first) {
+        const cutAt = pointAt(poly, span.to < poly.total - 1e-6 ? span.to : span.from);
+        first = bad.reduce((p, q) => (Math.hypot(q.at[0] - cutAt[0], q.at[1] - cutAt[1]) < Math.hypot(p.at[0] - cutAt[0], p.at[1] - cutAt[1]) ? q : p));
+      }
+      part = subPolyline(poly, span.from, span.to).map((p) => [...p]);
+      why = world.checkWay(kind, part, attrs);
+      if (why.ok) break;
+    }
+    if (!why.ok) return null;
+    return { line: part, check: why, ...leftOut(line, part, first) };
+  };
+  // What of `line` isn't in `part`, and the mark for why.
+  const leftOut = (line, part, first) => {
+    const poly = measurePolyline(line);
+    const along = (p) => {
+      let best = Infinity, s = 0;
+      line.forEach(([x, y], i) => { const d = Math.hypot(x - p[0], y - p[1]); if (d < best) [best, s] = [d, poly.cum[i]]; });
+      return s;
+    };
+    const [a, b] = [along(part[0]), along(part.at(-1))].sort((p, q) => p - q);
+    const rest = [];
+    if (a > 0.05) rest.push(subPolyline(poly, 0, a));
+    if (poly.total - b > 0.05) rest.push(subPolyline(poly, b, poly.total));
+    // (the mark on the line, where it meets the place, not on the dot)
+    const mark = first && pointAt(poly, along(first.at));
+    const marks = first ? [{ at: mark, why: first.why, sign: first.why === 'Too steep' ? 'steep' : 'cross' }] : [];
+    return { rest, marks };
+  };
+
+  // The way as it would be with the pointer's point added: { line, check,
+  // marks }.
+  let planned = null;
   const plan = () => {
     if (!points.length || !at || same(at, points[points.length - 1])) return null;
-    const line = lineThrough([...points, at]);
-    if (!line) return { line: [...points, at], check: { ok: false, blocked: [], reason: 'Too sharp a bend' }, sharp: true };
+    const key = `${points.flat().join()},${at.join()},${laidStep ? 1 : 0},${world.ways.version}`;
+    if (planned?.key === key) return planned;
     // part of it laid already: just the stretch beyond the last point (the
     // world holds the rest, so a check would find it in its own way – the
     // click says whether it can go)
     if (laidStep) {
-      const [lx, ly] = points[points.length - 1];
-      let k = 0, best = Infinity;
-      line.forEach(([x, y], i) => { const d = Math.hypot(x - lx, y - ly); if (d < best) [k, best] = [i, d]; });
-      return { line: line.slice(k), check: { ok: true, blocked: [] } };
-    }
-    return { line, check: world.checkWay(kind, line, { lane, street }) };
+      const through = lineThrough([...points, at]);
+      if (!through) planned = { line: [...points, at], check: { ok: false, blocked: [], reason: 'Too sharp a bend' }, marks: [], sharp: true };
+      else {
+        const [lx, ly] = points[points.length - 1];
+        let k = 0, best = Infinity;
+        through.line.forEach(([x, y], i) => { const d = Math.hypot(x - lx, y - ly); if (d < best) [k, best] = [i, d]; });
+        planned = { line: through.line.slice(k), check: { ok: true, blocked: [] }, marks: through.bends.slice(0, 1).map((p) => ({ at: p, why: 'It cannot turn any tighter' })) };
+      }
+    } else planned = fit([...points, at]);
+    planned.key = key;
+    return planned;
   };
 
   // the undo step of the way laid so far (null: nothing laid yet)
   let laidStep = null;
   const history = world.history;
-  // Lays the way through `pts`, in place of the one laid at the last click.
-  // { ok, reason }.
-  const relay = (pts) => {
-    const line = lineThrough(pts);
-    if (!line) return { ok: false, reason: 'Too sharp a bend' };
+  // Lays the way through `pts`, in place of the one laid at the last
+  // click: fitted (with `cut`, the stretch that can go). { ok, reason,
+  // fitted }.
+  const relay = (pts, { cut = false } = {}) => {
     history.commit();
     const mine = laidStep && history.done[history.done.length - 1] === laidStep;
     if (mine && !history.undo().ok) return { ok: false };
-    const result = world.layWay(kind, line, { lane, street, crop });
+    let fitted = fit(pts, { cut });
+    let result = fitted.check.ok ? world.layWay(kind, fitted.line, { lane, street, crop }) : fitted.check;
+    // (laying finds what the check can't: two ways along each other, a
+    // crossing too shallow – the stretch before that, then)
+    for (let k = 0; cut && !result?.ok && (result?.at || result?.blocked?.length) && k < CUTS; k++) {
+      const part = clearPart(fitted.line, result);
+      if (!part) break;
+      fitted = { ...part, marks: [...fitted.marks, ...part.marks], rest: [...fitted.rest, ...part.rest] };
+      result = world.layWay(kind, fitted.line, { lane, street, crop });
+    }
     if (result?.ok) {
       history.commit();
       laidStep = history.done[history.done.length - 1] ?? null;
-      return { ok: true };
+      return { ok: true, fitted };
     }
     if (mine) history.redo(); // (the way as it was)
-    return { ok: false, reason: result?.reason };
+    return { ok: false, reason: result?.reason ?? fitted.check.reason, fitted };
   };
-  const stop = () => { points = []; laidStep = null; };
+  const stop = () => { points = []; laidStep = null; planned = null; };
+  // the marks of a way just laid, for a few seconds (nothing to show: none)
+  const show = (fitted, drawn) => {
+    shown = fitted && (fitted.marks.length || fitted.rest.length) ? { t: performance.now(), drawn, rest: fitted.rest, marks: fitted.marks } : null;
+  };
 
   // Drawn freehand (a drag, one finger on a phone): the stroke as the
   // pointer went, laid on release – thinned to its turning points and
   // eased into the kind's bends, so a wobbly hand gives a gentle curve.
   let stroke = null;
-  const unit = Math.max(layer.scale, 0.5);
   const thin = (pts, tol) => {
     const keep = simplify(pts, tol * unit);
     // (no two points closer than a road's bend can use)
@@ -169,6 +328,7 @@ export function createNetworkTool(ctx, options) {
     start(x, y) {
       stop();
       refused = null;
+      shown = null;
       stroke = [snapPoint(x, y)];
     },
     move(x, y) {
@@ -190,16 +350,23 @@ export function createNetworkTool(ctx, options) {
       stroke = null;
       if (raw.length < 2) return;
       raw[raw.length - 1] = snapPoint(...raw.at(-1));
-      // looser and looser, until the bends are ones the kind can take
-      let reason = 'Too sharp a bend';
+      // as drawn, looser and looser, if the bends are ones the kind can take…
       for (const tol of [0.12, 0.25, 0.5]) {
         const pts = thin(raw, tol);
-        if (pts.length < 2 || !lineThrough(pts)) continue;
+        if (pts.length < 2 || !eased(pts)) continue;
         const done = relay(pts);
-        if (done.ok) { stop(); return; }
-        reason = done.reason ?? reason;
+        if (done.ok) { show(done.fitted, curveThrough(pts, 0.1)); stop(); return; }
       }
-      refused = { at: raw.at(-1), reason };
+      // …else as near it as it can be, as much of it as can go
+      const pts = thin(raw, 0.12);
+      const done = pts.length < 2 ? { ok: false } : relay(pts, { cut: true });
+      if (done.ok) show(done.fitted, curveThrough(pts, 0.1));
+      else {
+        const f = done.fitted;
+        const bad = badPlaces(f?.check ?? {})[0];
+        refused = { at: bad?.at ?? raw.at(-1), reason: bad?.why ?? done.reason ?? 'Too sharp a bend' };
+        shown = f ? { t: performance.now(), drawn: null, rest: [f.line], marks: [] } : null;
+      }
       stop();
     },
     cancel() { stroke = null; },
@@ -226,6 +393,7 @@ export function createNetworkTool(ctx, options) {
 
     exit() {
       stop();
+      shown = null;
     },
 
     hover() {},
@@ -233,6 +401,7 @@ export function createNetworkTool(ctx, options) {
     click() {
       if (!at) return;
       refused = null;
+      shown = null;
       const last = points[points.length - 1];
       if (same(at, last)) { stop(); return; } // the last point again: done
       if (!points.length) {
@@ -244,6 +413,7 @@ export function createNetworkTool(ctx, options) {
       }
       const done = relay([...points, at]);
       if (!done.ok) { refused = { at, reason: done.reason }; return; }
+      show(done.fitted, null);
       points = [...points, at];
     },
 
@@ -263,8 +433,11 @@ export function createNetworkTool(ctx, options) {
       for (const p of points) out += kit.ringAt(...p, 0.18 * layer.scale, 'anchor');
       if (refused) out += kit.crossAt(...refused.at, size) + (refused.reason ? kit.noteAt(...refused.at, reasonText(refused.reason)) : '');
       const p = plan();
-      if (!p) return out;
+      // (while the next stretch is planned, its own marks say it)
+      if (!p) return out + shownMarks(kit, size);
       out += kit.sketchPath(p.line, `${cls}${p.check.ok ? '' : ' invalid'}`);
+      // where it leaves the line as clicked, and why
+      if (p.check.ok) for (const m of p.marks ?? []) out += markAt(kit, m, size);
       // why it can't go, by the first cross on it (not again after a click: that cross says it)
       const note = (x, y) => (refused || !p.check.reason ? '' : kit.noteAt(x, y, reasonText(p.check.reason)));
       if (p.sharp) return out + kit.crossAt(...at, size) + note(...at);
@@ -283,6 +456,34 @@ export function createNetworkTool(ctx, options) {
       return out + note(...(first ?? at));
     },
   };
+
+  // A mark of why the way left the line: a ring where it eased a bend or
+  // went round a building, the cross (or the steep sign) where it
+  // stopped – each with its note.
+  function markAt(kit, m, size) {
+    const sign = m.sign === 'steep' ? kit.steepAt(...m.at, size) : m.sign ? kit.crossAt(...m.at, size) : kit.ringAt(...m.at, 0.3 * unit, 'anchor');
+    // (going round a building says so by its line and the ring: no words)
+    return sign + (m.why === 'Goes round a building' ? '' : kit.noteAt(...m.at, reasonText(m.why)));
+  }
+
+  // The last way laid, for a few seconds: the line as drawn, faint, where
+  // the way left it; what wasn't laid, struck; and why.
+  function shownMarks(kit, size) {
+    if (!shown) return '';
+    const age = performance.now() - shown.t;
+    if (age > SHOWN) { shown = null; return ''; }
+    let out = '';
+    if (shown.drawn) out += kit.sketchPath(shown.drawn, `${cls} drawn`);
+    for (const r of shown.rest) if (r.length > 1) out += kit.sketchPath(r, `${cls} invalid`);
+    // (one note for each reason: the rest only their sign)
+    const said = new Set();
+    for (const m of shown.marks) {
+      out += said.has(m.why) ? markAt(kit, { ...m, why: null }, size) : markAt(kit, m, size);
+      said.add(m.why);
+    }
+    const fade = Math.min(1, (SHOWN - age) / 1000);
+    return `<g opacity="${fade.toFixed(2)}">${out}</g>`;
+  }
 }
 
 // A bridge goes straight from dot to dot, so a hand-drawn line over a river

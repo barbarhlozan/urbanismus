@@ -239,7 +239,7 @@ export class AgentSystem {
 
   *visible() {
     for (const a of this.agents.values()) if (VISIBLE.has(a.state)) yield a;
-    yield* this.actors.values();
+    for (const a of this.actors.values()) if (!(a.hidden > 0)) yield a; // (the story's: hidden a moment, storyteller goTo)
   }
 
   profile(s) {
@@ -345,6 +345,11 @@ export class AgentSystem {
           a.s = Math.min(a.s + Math.min(step, a.room), Math.max(a.s, this.crossingStop(a, leg)));
           [a.x, a.y] = pointAt(leg, a.s);
           if (a.truck) [a.tx, a.ty] = backPoint(leg, a.s, this.config.trucks.trailer);
+          if (a.sw) { // (over to the side, getting by: follow, makeWay)
+            const [ox, oy] = [a.hy * a.sw, -a.hx * a.sw];
+            [a.x, a.y] = [a.x + ox, a.y + oy];
+            if (a.truck) [a.tx, a.ty] = [a.tx + ox, a.ty + oy];
+          }
           if (a.s < leg.total) break;
           const car = this.cars.get(a.car);
           if (car) this.carArrives(a, leg);

@@ -7,9 +7,12 @@
 // mark shows when:
 //
 //   pointed at       a line drawn under its word, or under its drawing if
-//                    it has no word, from the left; down the side of a
-//                    word written upright, from the top (never on a touch
-//                    screen, which has no pointer to hover)
+//   or in keyboard   it has no word, from the left; down the side of a
+//   focus            word written upright, from the top (never pointed at
+//                    on a touch screen, which has no pointer to hover).
+//                    One mark for both: the button the game puts the focus
+//                    on as a box opens (a language, Hrát znovu) looks as
+//                    one pointed at, not marked in a way of its own
 //   pressed          it grows a little and settles back (motion.js press),
 //                    and its marks – and its own pen frame, if it has one –
 //                    are drawn afresh
@@ -25,9 +28,6 @@
 //   new              a dot of ink in its corner, beating slowly (.is-new:
 //                    a Build menu tile just unlocked, its tab, the Build
 //                    button while the panel is folded, the camera)
-//   keyboard focus   crop marks at the four corners, as a printer marks
-//                    where a sheet is cut (only on :focus-visible, so a
-//                    click doesn't leave them)
 //
 // At rest nothing is added: what can be pressed already says so by where
 // it stands – a cell ruled off by a pen frame, a drawing with its word, a
@@ -41,9 +41,9 @@ import { press } from './motion.js';
 const NS = 'http://www.w3.org/2000/svg';
 const CONTROLS = 'button, [role="slider"]';
 // cells packed against their neighbours and the frame (tabs, tiles, the
-// dock's buttons, the × in a heading): their marks sit just inside, not
-// over the next cell
-const CELLS = '.close, .bm-tab, .bm-tool, .bm-act, .bm-toggle, .bm-opts button, .bm-drop, .hud-photo, .chron-tab';
+// dock's buttons, the × in a heading, a panel's foot): their marks sit
+// just inside, not over the next cell or out past the frame
+const CELLS = '.close, .bm-tab, .bm-tool, .bm-act, .bm-toggle, .bm-opts button, .bm-drop, .hud-photo, .chron-tab, .panel-foot button';
 // what can be picked or set, by the mark it gets (styles.css shows it;
 // a tab, a tile and the like show they're chosen by their line, .pm-u)
 const TICKED = '.scheme, .choice';
@@ -54,12 +54,9 @@ const DOTTED = '.bm-tool, .bm-tab, .bm-toggle, .hud-photo, .register-open';
 // not part of the word that's underlined (a key, a value, a number, a Menu
 // item's name written beside its drawing)
 const ASIDE = '.pm, .key, .note, .cap-n, .controls .label';
-const OUT = 3;  // px the crop marks stand off a control…
-const IN = -3;  // …or inside a cell, or a box that would clip them
-const ARM = 6;  // px: each arm of a crop mark
 
 let count = 0;
-const parts = ['crop', 'u', 'tick', 'box', 'x', 'strike', 'dot'];
+const parts = ['u', 'tick', 'box', 'x', 'strike', 'dot'];
 
 export function penMarks(root) {
   const resized = new ResizeObserver((entries) => {
@@ -120,15 +117,6 @@ function pressed(el) {
   press(el);
 }
 
-// Does a box between the control and the panel cut off what pokes out?
-function clipped(el) {
-  for (let a = el.parentElement; a && a.id !== 'ui'; a = a.parentElement) {
-    if (a.classList.contains('sketched')) return false; // (a framed box lets its strokes out)
-    if (getComputedStyle(a).overflow !== 'visible') return true;
-  }
-  return false;
-}
-
 // The box round what's in it, in the control's own px: its words (the
 // key, a value at the right, a choice's number left out), or failing
 // that its drawing, or its padding box. (Measured on screen, then scaled
@@ -170,16 +158,7 @@ function draw(el) {
     for (const [k, v] of Object.entries(attrs)) path.setAttribute(k, v);
   };
   const cell = el.matches(CELLS);
-
-  // keyboard focus
-  const o = cell || clipped(el) ? IN : OUT;
-  let d = '';
-  [[-o, -o, 1, 1], [w + o, -o, -1, 1], [w + o, h + o, -1, -1], [-o, h + o, 1, -1]].forEach(([x, y, sx, sy], i) => {
-    d += sketchLine([x - sx * 0.6, y], [x + sx * ARM, y], s + i * 2, { over: 0.6, bow: 0.4 });
-    d += sketchLine([x, y - sy * 0.6], [x, y + sy * ARM], s + i * 2 + 1, { over: 0.6, bow: 0.4 });
-  });
-  set('crop', d);
-  if (el.matches('[role="slider"]')) return; // (its knob shows the rest)
+  if (el.matches('[role="slider"]')) return; // (its knob, filled, shows the focus)
 
   // the line under its word: a little past each end, never quite level;
   // down the side of a word written upright (a book's thumb tab), on the
@@ -199,9 +178,12 @@ function draw(el) {
     set('tick', sketchLine([x, y], [x + 4, y + 5], s, { over: 0.5 }) + sketchLine([x + 4, y + 5], [x + 13, y - 7], s + 1, { over: 1.5, bow: 1.5 }));
   }
   if (el.matches(SETTING)) {
-    // (clear of the dock's frame along the edge; level with a toggle's word)
-    const z = 7, x = 6, y = el.matches('.toggle') ? Math.round((h - z) / 2) : 6;
-    set('box', sketchRoundBox(x, y, z, z, s, { radius: 2, waver: 0.2, slip: 0.4, lap: 2 }));
+    // (clear of the dock's frame along the edge; level with a toggle's word
+    // and as tall as its letters. Square-cornered: rounder, it reads as a
+    // ring, a choice of one)
+    const toggle = el.matches('.toggle');
+    const z = toggle ? 10 : 7, x = 6, y = toggle ? Math.round((h - z) / 2) : 6;
+    set('box', sketchRoundBox(x, y, z, z, s, { radius: 1, waver: 0.2, slip: 0.4, lap: 2 }));
     set('x', sketchLine([x - 1, y - 1], [x + z + 1.5, y + z + 1], s, { over: 0.8 }) + sketchLine([x + z + 1, y - 1.5], [x - 1, y + z + 1], s + 3, { over: 0.8 }));
   }
   if (el.matches(STRUCK)) {
@@ -210,9 +192,9 @@ function draw(el) {
     set('strike', sketchLine([b.x - 3, b.y + b.h * 0.6], [b.x + b.w + 3, b.y + b.h * 0.47], s, { over: 1, bow: 1.2 }));
   }
   if (el.matches(DOTTED)) {
-    // in a cell's top corner, just inside its rule (opposite a tile's
-    // tally); after the Build button's word
-    const [x, y] = cell ? [w - 7, 7] : [c.x + c.w + 6, c.y + 2];
+    // in a cell's top corner, clear of the frame's wavering line (opposite
+    // a tile's tally); after the Build button's word
+    const [x, y] = cell ? [w - 9, 9] : [c.x + c.w + 6, c.y + 2];
     set('dot', sketchEllipse(x, y, 2.6, 2.4, s + 7, { lump: 0.12, turns: 1.6 }));
   }
 }

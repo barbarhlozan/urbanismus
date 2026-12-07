@@ -7,8 +7,9 @@
 // clips what's in it, so the strokes can run out past its edge (.sketched
 // in styles.css).
 //
-// The frame lies on the box's border, so inner dividers that run to the
-// edge end on it.
+// The frame lies on the box's border. Its paper is drawn by the same
+// stroke, filled, under what's in the box (.sk-paper): a box's own square
+// background would show its corners past the rounded, wavering line.
 //
 // Not every box in the same hand (HANDS): the town's panel is drawn
 // steadily, a menu that comes and goes quickly and loosely, the rest in
@@ -69,6 +70,11 @@ export function sketchFrame(el, hand = {}) {
   const path = document.createElementNS(NS, 'path');
   path.setAttribute('pathLength', '1'); // for the pen drawing it on (motion.js)
   svg.appendChild(path);
+  const paperSvg = document.createElementNS(NS, 'svg');
+  paperSvg.setAttribute('class', 'sk-frame sk-paper');
+  paperSvg.setAttribute('aria-hidden', 'true');
+  const paper = document.createElementNS(NS, 'path');
+  paperSvg.appendChild(paper);
   el.classList.add('sketched');
 
   const draw = () => {
@@ -77,15 +83,19 @@ export function sketchFrame(el, hand = {}) {
     const width = el.offsetWidth, height = el.offsetHeight;
     if (!width || !height) return;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    paperSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     // (small boxes – a button, the dock – round less and bend less)
     const small = Math.min(width, height);
     const radius = Math.min(RADIUS, 2 + small * 0.12);
     const waver = Math.min(hand.waver ?? 1.4, small * 0.03);
-    path.setAttribute('d', sketchRoundBox(INSET, INSET, width - INSET * 2, height - INSET * 2, seed, { ...hand, radius, waver }));
+    const d = sketchRoundBox(INSET, INSET, width - INSET * 2, height - INSET * 2, seed, { ...hand, radius, waver });
+    path.setAttribute('d', d);
+    paper.setAttribute('d', d);
   };
   // boxes that rebuild their content (innerHTML) drop the frame: put it back
   const attach = () => {
     if (svg.parentNode !== el) el.appendChild(svg);
+    if (paperSvg.parentNode !== el) el.prepend(paperSvg);
   };
   attach();
   el.resketch = () => {

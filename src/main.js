@@ -889,7 +889,7 @@ function enterTown() {
   showPanels();
 }
 
-// Back to the main menu from the town (the Menu's Hlavní menu, or Esc):
+// Back to the main menu from the town (the Menu's Hlavní menu):
 // the town saved, whatever was open put away, the panels gone, the menu
 // over the map with this town to go back into.
 function backToMenu({ always = false } = {}) {
@@ -961,7 +961,7 @@ followUnlocks();
 // pen-drawn frames on every UI box, to match the sketched map
 // (the corner menu has none: words on the paper)
 sketchFrames(uiRoot, '.hud', HANDS.steady);
-sketchFrames(uiRoot, '.controls, .bm-panel, .bm-dock, .bm-rail-box, .color-panel, .panel, .newmap-confirm');
+sketchFrames(uiRoot, '.controls, .bm-panel, .bm-dock, .bm-rail-box, .color-panel, .panel, .newmap-confirm, .story-cap');
 sketchFrames(uiRoot, '.popup', HANDS.loose);
 // what a control is doing drawn on it in the pen: pressed, in keyboard focus
 penMarks(uiRoot);
@@ -1110,10 +1110,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     if (popup.open) popup.hide();
-    // nothing in hand: Esc folds the open Build menu away
-    else if (tools.active?.id === tools.defaultId && !hud.buildMenu.folded) hud.buildMenu.fold(true);
-    // nothing left to put away: back to the main menu
-    else if (tools.active?.id === tools.defaultId) backToMenu();
+    // nothing in hand: Esc folds the open Build menu away – and no further:
+    // pressed once too often it isn't to leave the town (the Menu's Hlavní
+    // menu does that)
+    else if (tools.active?.id === tools.defaultId) { if (!hud.buildMenu.folded) hud.buildMenu.fold(true); }
     else tools.cancel();
     return;
   }
@@ -1334,7 +1334,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // Handy for debugging, with ?dev from the browser's console: cmd.help() (src/dev/commands.js).
-const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
+const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, tools, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab, without ?dev held (dev/console.js)
 const devConsole = new DevConsole(uiRoot, cmd, { hold: () => !dev });
 // TEMPORARY: the time and the fires from two drawings beside the chronicle

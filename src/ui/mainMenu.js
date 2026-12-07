@@ -5,8 +5,11 @@
 // visit, a little village put up for the picture, main.js demoVillage),
 // drifting slowly. On a narrow screen the column stands at the bottom.
 //
+//   Pokračovat           back into the town it was opened from (its name
+//                        written small under it), first, in Sandbox's place
 //   Pokračovat           back into the story where it was left (the village's
 //                        name written small under it); only once it's begun
+//                        (named "v příběhu" under the town's Pokračovat)
 //   Hrát                 the story from its beginning (story/showcase.js)
 //   Sandbox              the free game: the saved town (its name under it),
 //                        or the first time a map rolled at random; another
@@ -23,8 +26,8 @@
 // into the town it was opened from (or out of Settings).
 //
 // Nothing here is drawn its own way: the words are plain buttons, so the
-// pen marks (penMarks.js) underline the one pointed at, put crop marks on
-// the one in keyboard focus and press them as everywhere else; boxes come
+// pen marks (penMarks.js) underline the one pointed at or in keyboard
+// focus and press them as everywhere else; boxes come
 // and go with motion.js. Change any of those and this follows.
 //
 //   new MainMenu(root, { begun, town, settings, actions })
@@ -48,10 +51,13 @@ const PEN = '<span class="intro-pen" aria-hidden="true"><span class="intro-pen-r
 
 // the column's words, what one goes back to written small under it
 const note = (name) => (name ? `<span class="note">${esc(name)}</span>` : '');
-const listHTML = (begun, town) => `
-  ${begun ? `<button data-mm="resume"><span>${t('mainmenu.continue')}</span>${note(begun)}</button>` : ''}
+// (back from the sandbox's town: back into it first, as Pokračovat, and
+// the story's own Pokračovat named for the story)
+const listHTML = (begun, town, back = false) => `
+  ${back ? `<button data-mm="sandbox"><span>${t('mainmenu.continue')}</span>${note(town)}</button>` : ''}
+  ${begun ? `<button data-mm="resume"><span>${t(back ? 'mainmenu.continueStory' : 'mainmenu.continue')}</span>${note(begun)}</button>` : ''}
   <button data-mm="play">${t('mainmenu.play')}</button>
-  <button data-mm="sandbox"><span>${t('mainmenu.sandbox')}</span>${note(town)}</button>
+  ${back ? '' : `<button data-mm="sandbox"><span>${t('mainmenu.sandbox')}</span>${note(town)}</button>`}
   <button data-mm="open">${t('control.import')}</button>
   <button data-mm="settings">${t('mainmenu.settings')}</button>
   ${DESKTOP ? `<button data-mm="quit">${t('mainmenu.quit')}</button>` : ''}
@@ -92,7 +98,7 @@ export class MainMenu {
   // Back from the sandbox: its town (it may be a new one).
   setTown(town) {
     this.back = true;
-    this.list.innerHTML = listHTML(this.begun, town);
+    this.list.innerHTML = listHTML(this.begun, town, true);
   }
 
   get shown() {

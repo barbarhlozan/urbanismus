@@ -348,13 +348,14 @@ export class WorldPlacement {
   // placed freely: near a road, its front turned to the road and stood
   // back from its edge (SETBACK, plus a seeded bit more), then `turn`
   // quarter turns more (side or back to the road); with no road near, at
-  // the pointer, facing quarter turn `rotation`.
+  // the pointer, facing quarter turn `rotation` and `lean` more (a house
+  // picked up comes a little askew, build.js: by a road it lines up).
   // { x, y, angle, road (the nearestRoadPoint or null), check }.
-  freePlacement(type, x, y, { rotation = 0, turn = 0, twist = 0, seed = 1 } = {}) {
+  freePlacement(type, x, y, { rotation = 0, turn = 0, twist = 0, lean = 0, seed = 1 } = {}) {
     twist += (turn * Math.PI) / 2; // (quarter turns: the dev command's, a park's)
     const near = this.nearestDrawnRoad(x, y);
     const road = near && near.dist - near.half <= SNAP_REACH ? near : null;
-    let angle = (rotation * Math.PI) / 2 + twist;
+    let angle = (rotation * Math.PI) / 2 + twist + lean;
     if (road) {
       const [px, py] = road.point;
       // from the road towards the pointer (straight off it if it's on the line)

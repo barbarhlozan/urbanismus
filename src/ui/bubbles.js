@@ -36,6 +36,10 @@ import { smooth } from '../render/people.js';
 import { mulberry32 } from '../core/random.js';
 import { brushPathData } from '../render/brush.js';
 import { toothMaskURL } from '../render/tooth.js';
+import { language } from '../core/text.js';
+
+// the quotes round what's said, as the language prints them
+const QUOTES = { cs: ['„', '“'], en: ['“', '”'] };
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -315,7 +319,8 @@ export class Bubbles {
     if (!sheet) sheet = this.sheet(over, crowd);
     const row = document.createElement('div');
     row.className = 'bb-line';
-    row.innerHTML = `<span class="bb-name">${esc(who)}:</span> "<span class="bb-text"><span class="un">${esc(text)}</span></span>"`;
+    const [open, close] = QUOTES[language()] ?? QUOTES.en;
+    row.innerHTML = `<span class="bb-name">${esc(who)}:</span> ${open}<span class="bb-text"><span class="un">${esc(text)}</span></span>${close}`;
     sheet.rows.appendChild(row);
     const b = { who, at, place, crowd, sheet, el: row };
     if (crowd) b.line = { start: -1e9, text, bubble: b };
