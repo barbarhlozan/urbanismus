@@ -100,6 +100,7 @@ test('with no stall, a car stands at the roadside, a length apart, and drives of
   // the next one stands behind it, not on it
   const b = agents.spawn({ id: `${home.id}:1`, home: home.id });
   agents.begin(b, agents.driveRoute(home, shop), shop.id);
+  b.state = 'out'; // (else the day may send them off again)
   const other = agents.cars.get(b.car);
   assert.ok(other.curb && Math.hypot(other.x - car.x, other.y - car.y) >= CONFIG.sim.curbGap * 0.9);
   // home again: it sets off from where it stands, and stands by the house
