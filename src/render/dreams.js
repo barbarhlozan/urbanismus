@@ -7,10 +7,10 @@
 //   blur      the edges go out of focus and darker, as eyes do when
 //             something is wrong – a heavy blur at the rim and a lighter
 //             one reaching further in, both beating with the dark like a
-//             pulse, its edge swimming – blurred patches coming and going
-//             in a drifting noise – and grain over it, as an old film's (two
-//             boxes over the map, .dream-blur, their middles let through
-//             by masks drawn anew a few times a second)
+//             pulse, its edge swimming – blurred patches coming and going,
+//             drifting round the rim – and grain over it, as an old film's
+//             (two boxes over the map, .dream-blur, their middles let
+//             through by masks set anew a few times a second)
 //   scribble  from the edges in, a crowd of pen scribbles, tangled and
 //             thick at the rim and thinner further in, never still: they
 //             boil (a few drawings a second, each a little off the last)
@@ -30,7 +30,6 @@
 import { THEME } from '../theme.js';
 import { canvasDpr } from './dpr.js';
 import { hash } from './particles.js';
-import { valueNoise2D } from '../core/random.js';
 
 export const DREAM_FRAME = {
   style: 'blur scribble', // (see above)
@@ -45,8 +44,9 @@ export const DREAM_FRAME = {
   // the shade over it: from how far out it starts, and 'dark' (the pen's
   // colour) or 'light' (the paper's: washed out, as a faded dream)
   shade: 0.4, tone: 'dark',
-  // …its edge swimming: masks a second, how far the noise pushes it, how
-  // fast the noise drifts; and the grain over it, specks a drawing
+  // …its edge swimming: masks a second, how big the drifting blots are
+  // (against the window's shorter side), how fast they drift; and the
+  // grain over it, specks a drawing
   swim: 12, swimBy: 0.35, drift: 0.6, grain: 3000,
   // scribble: how many; how far in at most (share of the shorter side);
   // drawings a second
@@ -152,40 +152,41 @@ export class DreamFrame {
       }
       const [px, clear, full] = layers[i];
       const from = 100 - (100 - clear * 100) * k, to = Math.max(from + 5, full * 100);
-      h.style.display = '';
+      h.style.display = 'block'; // (not '': the stylesheet hides it)
       h.style.backdropFilter = h.style.webkitBackdropFilter = `blur(${(px * k * beat).toFixed(2)}px)`;
-      // (the mask a picture of its own, made anew a few times a second)
+      // (the mask a few times a second: gradients only, which need no
+      // loading – a picture made anew each time would show as nothing
+      // until it was read)
       const tick = Math.floor(this.time * F.swim);
       if (h.tick !== tick || Math.abs((h.maskK ?? -1) - k) > 0.02) {
         h.tick = tick;
         h.maskK = k;
-        const url = this.swimMask(from / 100, to / 100, i);
-        h.style.maskImage = h.style.webkitMaskImage = `url(${url})`;
-        h.style.maskSize = h.style.webkitMaskSize = '100% 100%';
+        const mask = this.swimMask(from, to, i, k);
+        h.style.maskImage = h.style.webkitMaskImage = mask;
       }
     });
   }
 
   // A blur box's mask, swimming: clear in the middle, the blur from
-  // `from` to `to` of the way out (as an ellipse the window's shape) – its
-  // edge pushed in and out by a cloudy noise drifting two ways at once, so
-  // the blurred places come and go like something swimming in the eyes.
-  swimMask(from, to, layer) {
-    const F = DREAM_FRAME, w = 96, h = 64;
-    const c = (this.maskCanvas ??= [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: w, height: h })))[layer];
-    const g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
-    const n1 = (this.noise1 ??= valueNoise2D(11, 9)), n2 = (this.noise2 ??= valueNoise2D(29, 5));
-    const t = this.time * F.drift, wob = F.swimBy * (to - from + 0.2);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const ex = (x / (w - 1)) * 2 - 1, ey = (y / (h - 1)) * 2 - 1, r = Math.hypot(ex, ey) / Math.SQRT2;
-        const n = n1(x + t * 7, y - t * 3 + layer * 40) * 0.65 + n2(x - t * 11, y + t * 5) * 0.35;
-        const v = Math.max(0, Math.min(1, (r - from + (n - 0.5) * 2 * wob) / Math.max(0.05, to - from)));
-        d[(y * w + x) * 4 + 3] = Math.round(v * v * (3 - 2 * v) * 255);
+  // `from` to `to` % of the way out (an ellipse the window's shape), and
+  // over it soft blots drifting round the rim and in and out, swelling
+  // and shrinking – so the blurred places come and go, reaching in now
+  // here, now there, like something swimming in the eyes.
+  swimMask(from, to, layer, k) {
+    const F = DREAM_FRAME, t = this.time * F.drift, n = 7;
+    const size = Math.min(innerWidth, innerHeight) * F.swimBy * k;
+    const masks = [`radial-gradient(ellipse at center, transparent ${from.toFixed(1)}%, black ${to.toFixed(1)}%)`];
+    if (size > 1) {
+      for (let j = 0; j < n; j++) {
+        const seed = j * 7.3 + layer * 3.1;
+        const a = (j / n) * Math.PI * 2 + 0.7 * Math.sin(t * 0.21 + seed) + 0.3 * Math.sin(t * 0.47 + seed * 2);
+        const d = 0.78 + 0.18 * Math.sin(t * 0.33 + seed * 1.7);
+        const x = 50 + 50 * d * Math.cos(a), y = 50 + 50 * d * Math.sin(a);
+        const r = size * (0.55 + 0.45 * Math.sin(t * 0.4 + seed * 2.3));
+        masks.push(`radial-gradient(circle ${Math.max(1, r).toFixed(0)}px at ${x.toFixed(1)}% ${y.toFixed(1)}%, black 20%, transparent 100%)`);
       }
     }
-    g.putImageData(img, 0, 0);
-    return c.toDataURL();
+    return masks.join(', ');
   }
 
   // The pulse, 0 … 1: two beats close together, then a rest.
