@@ -145,8 +145,8 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - The countryside sounds different through the day: in the morning a waking village, from noon
   the June forest, at night crickets and the open fields, each passing slowly into the next
   (`src/audio/birds.js`, `src/audio/night.js`).
-- While a church stands, its bells ring at noon and at six in the evening, a minute and a half
-  of the peal (`src/audio/bells.js`, under the nature's level; `cmd.bells()` rings them now).
+- While a church stands, its bells ring at noon and at six in the evening, about forty seconds
+  of the peal, then dying away (`src/audio/bells.js`, under the nature's level; `cmd.bells()` rings them now).
 - Now and then a song plays from a radio in a house – heard only near it, from its side of
   the screen – or, rarely, from the village loudspeakers, everywhere with their echo
   (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the

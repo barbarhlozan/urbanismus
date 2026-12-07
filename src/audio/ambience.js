@@ -187,7 +187,8 @@ export class Ambience {
 
   // The story's say over the sound (story/README.md): `silence` – the
   // birds, the night, the rain, the wind and the radio go quiet, and nothing rings or
-  // plays by itself; `sound` – it all comes back; `bells` – a peal now,
+  // plays by itself; `sound` – it all comes back; `bells` – a peal now
+  // (`bells off`: dying away over `on` seconds),
   // `hooves` – a herd tramples by: both
   // heard in a silence too; `songs` – whether a radio plays now and then
   // by itself (on: true / false).
@@ -200,6 +201,7 @@ export class Ambience {
     } else if (what === 'sound') this.hushed = false;
     else if (what === 'songs') this.songs = on;
     else if (what === 'bells') this.ring();
+    else if (what === 'bells off') this.bells?.hush(on);
     else if (what === 'hooves') this.trample();
     if (what === 'silence' || what === 'sound') {
       const ease = this.hushed ? SOUND.hush.out : SOUND.hush.back;

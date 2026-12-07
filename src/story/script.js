@@ -78,6 +78,7 @@
 //   silence / sound     everything out there goes quiet (the birds, the
 //                       rain, the wind, the radio; nothing by itself) / back
 //   bells               the church bells now (heard in a silence too)
+//   bells off / bells off 10   the bells die away (over 5 s, or as many)
 //   hooves              a herd tramples by, unseen (heard in a silence too)
 //   rooks over <place>  a flock of rooks wheels over it (a building or a
 //                       spot); `rooks on <place>`: and comes down to sit,
@@ -302,6 +303,7 @@ const IN_LANGUAGE = /^(en|cs):\s*(.+)$/;
 const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
 const SOUND = /^(silence|sound|bells|hooves)\s*$/i;
+const BELLS_OFF = /^bells\s+off(?:\s+(\d+(?:[.,]\d+)?))?\s*$/i;
 const ROOKS = /^rooks\s+(?:(over|on)\s+([^\s,]+)|(off))\s*$/i;
 const DREAM = /^dream\s+([a-z]+)\s*$/i;
 const WAKE = /^wake\s*$/i;
@@ -462,6 +464,8 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'wait', seconds: Number(m[1].replace(',', '.')), line });
     } else if (ANNOUNCE.test(t)) {
       branch.steps.push({ kind: 'announce', line });
+    } else if ((m = BELLS_OFF.exec(t))) {
+      branch.steps.push({ kind: 'sound', what: 'bells off', on: m[1] ? Number(m[1].replace(',', '.')) : 5, line });
     } else if ((m = SOUND.exec(t))) {
       branch.steps.push({ kind: 'sound', what: m[1].toLowerCase(), line });
     } else if ((m = SONGS.exec(t))) {

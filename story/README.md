@@ -132,7 +132,7 @@ The wind blows over the meadow.
 | `radio place` / `radio` / `radio off` | a song from a radio in that building, heard near it (`radio`: in a home at random; `off`: quiet again) |
 | `bark place` / `bark` / `bark off` | a dog barks at that building, about 17 seconds, heard from its side of the screen and in a silence too (`bark`: nowhere in particular; `off`: hushed) |
 | `silence` / `sound` | everything out there goes quiet – the birds, the rain, the wind, the radio, and nothing rings or plays by itself – over a moment / it all comes back; the voices are still heard. A silence lasts till `sound`, from one branch into the next |
-| `bells` | the church bells now, a whole peal (heard in a silence too) |
+| `bells` / `bells off` / `bells off 10` | the church bells now, a peal of about forty seconds dying away (heard in a silence too); `off`: whatever is ringing dies away over 5 seconds, or as many as given – say at the start of the next scene, so they don't ring on through it |
 | `hooves` | a herd tramples by, unseen, about 9 seconds (heard in a silence too) |
 | `rooks over place` / `rooks on place` / `rooks off` | a flock of rooks comes and wheels slowly over a building or a spot until `rooks off`; `on`: after a few rounds they come down and sit – along the roof's ridge and on its chimney (a spot: on the ground, pecking), one now and then up for a round and back |
 | `vision 0.4` / `vision off` | the edges of the picture blur and darken, as eyes do when something is wrong – `0` none, `1` as strong as in a dream; it creeps in (or back) over a few seconds, and a later `vision` changes it from where it is |

@@ -391,6 +391,7 @@ Václav: Tak du s tebou
 
 # 8. Večer v hospodě – straight after the sheep – opens: footpaths
 ::Vecer::
+bells off
 at hospoda
 hour 21
 weather fair hold
@@ -664,6 +665,7 @@ Farář: Budiž mu země lehká
 # 15. Zase u Jiřiny – straight after the funeral – opens: the camera; the
 # photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
+bells off
 at jirina
 hour 14
 weather fair hold
