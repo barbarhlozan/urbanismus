@@ -451,3 +451,15 @@ test('who speaks at a place: on through choices and jumps, till another at', asy
   const steps = story.script.branches.get('a').steps;
   assert.deepEqual(story.speakersAt(steps[0].place, steps.slice(1)), ['milada', 'vaclav', 'farar', 'jirina']);
 });
+
+test('a car stuck at a lane\'s end, and one driving off', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  road(w, [2, 5], [10, 5]);
+  const s = w.placeStructure('house', w.grid.index(3, 6));
+  const calls = [];
+  story.onCar = (where, opts) => calls.push(['car', opts.stuck]);
+  story.onDrive = (from, opts) => calls.push(['drive', from.id, opts.lights]);
+  await story.run(`drive from ${s.no} with lights\ncar at ${s.no} stuck`);
+  assert.deepEqual(calls, [['drive', s.id, true], ['car', true]]);
+});

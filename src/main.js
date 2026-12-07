@@ -498,7 +498,8 @@ if (showcase.on) ambience.songs = false;
 story.onBark = (off, house) => (off ? ambience.hushDog() : ambience.bark(house));
 // rooks wheeling over a building or a spot, or sitting there (sim/dreams.js)
 story.onTracks = (from, to) => dreams.tracks(from, to);
-story.onCar = (where) => dreams.car(where);
+story.onCar = (where, opts) => dreams.car(where, opts);
+story.onDrive = (from, opts) => dreams.driveOff(from, opts);
 story.onDream = (kind) => dreams.start(kind);
 story.onWake = () => dreams.wake();
 // days on, at once: the hour the same, the picture pale a moment

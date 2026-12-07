@@ -292,8 +292,11 @@ export class MoverDrawing {
       el.squash = 1;
       if (this.camera.zoom >= VEHICLES.minZoom) {
         const ux = Math.cos(c.angle) * 0.08, uy = Math.sin(c.angle) * 0.08;
-        el.shear = this.slopeShear([c.x - ux, c.y - uy], [c.x + ux, c.y + uy]);
-        if (el.puffs?.length) this.exhaust(el, c.x - ux, c.y - uy, now); // (the last of it, as it pulled in)
+        // (the story's, sunk in a ditch: leaning, `tilt`)
+        el.shear = this.slopeShear([c.x - ux, c.y - uy], [c.x + ux, c.y + uy]) + (c.tilt ?? 0);
+        if (c.driven != null) el.walked = c.driven; // (puffing as it goes)
+        if (c.driven != null) this.exhaust(el, c.x - ux, c.y - uy, now);
+        else if (el.puffs?.length) this.exhaust(el, c.x - ux, c.y - uy, now); // (the last of it, as it pulled in)
       } else el.shear = 0;
       this.drawAgent(el, growScale(now - el.born));
     }

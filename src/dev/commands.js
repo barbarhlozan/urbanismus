@@ -384,7 +384,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     wake: () => dreams?.wake(),
     // rooks wheeling over č. p. `no` (none: the middle of the view); false: off
     tracks: (from, to) => dreams?.tracks(typeof from === 'number' ? world.structureByNo(from) : from, typeof to === 'number' ? world.structureByNo(to) : to),
-    car: (where) => dreams?.car(typeof where === 'number' ? world.structureByNo(where) : where),
+    car: (where, opts) => dreams?.car(typeof where === 'number' ? world.structureByNo(where) : where, opts),
+    drive: (from, opts) => dreams?.driveOff(typeof from === 'number' ? world.structureByNo(from) : from, opts),
     vision: (much = null) => dreams?.setVision(much),
     rooks: (no = null, opts = {}) => (no === false ? dreams?.rooksOff() : dreams?.rooks(no, opts)),
     hooves: () => ambience?.trample() || fail('No hooves', 'the sound is off or not started by a click yet'), // a herd tramples by (audio/hooves.js)

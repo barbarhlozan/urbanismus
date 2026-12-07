@@ -213,16 +213,87 @@ export class Dreams {
   }
 
   // A car left standing at `where` (a building's side or [x, y]) – at the
-  // tracks' end, nosed their way, if they end there; null: gone.
-  car(where) {
+  // tracks' end, nosed their way, if they end there; null: gone. `stuck`:
+  // sunk in a ditch, leaning, its door open and nobody in it.
+  car(where, { stuck = false } = {}) {
     if (this.storyCar) this.cars?.remove(this.storyCar);
     this.storyCar = null;
+    this.drive = null;
+    this.edge.doors = [];
+    this.edge.printsNew = true;
     if (!where || !this.cars) return false;
     let [x, y] = this.pointOf(where), angle = Math.random() * Math.PI * 2;
     const end = this.edge.ruts.at(-1);
     if (end && Math.hypot(end[0] - x, end[1] - y) < 0.5) [x, y, angle] = end;
-    this.storyCar = this.cars.add({ story: true, curb: true, x, y, angle });
+    // (at the end of a lane: nosed along it, on into the field)
+    else if (Array.isArray(where)) angle = this.laneWay(x, y) ?? angle;
+    this.storyCar = this.cars.add({ story: true, curb: true, x, y, angle, tilt: stuck ? 0.35 : 0 });
+    if (stuck) this.edge.doors = [[x, y, angle]];
     return true;
+  }
+
+  // The way a lane runs into its end at (x, y), or null: from the dot
+  // before it.
+  laneWay(x, y) {
+    const w = this.world, layer = w.networks?.road;
+    if (!layer) return null;
+    const scale = layer.scale ?? 1;
+    for (const [a, b] of layer.graph.edges()) {
+      if (!w.isLane(a, b)) continue;
+      for (const [f, t] of [[a, b], [b, a]]) {
+        const [tx, ty] = layer.grid.xy(t).map((v) => v * scale);
+        if (Math.hypot(tx - x, ty - y) > 0.01) continue;
+        const [fx, fy] = layer.grid.xy(f).map((v) => v * scale);
+        return Math.atan2(ty - fy, tx - fx);
+      }
+    }
+    return null;
+  }
+
+  // A car drives off from `from` (a building), away from the village and
+  // out into the dark – its lights on, with `lights` – and some way out
+  // they go out, and it's gone.
+  driveOff(from, { lights = true } = {}) {
+    this.car(null);
+    if (!from || !this.cars) return false;
+    const [ax, ay] = this.pointOf(from);
+    // (away from the village's middle)
+    const all = [...this.world.structures.values()].filter((s) => !s.ruin).map((s) => this.middleOf(s));
+    const mx = all.reduce((n, p) => n + p[0], 0) / (all.length || 1), my = all.reduce((n, p) => n + p[1], 0) / (all.length || 1);
+    let a = Math.atan2(ay - my, ax - mx);
+    if (!all.length || Math.hypot(ax - mx, ay - my) < 0.1) a = Math.random() * Math.PI * 2;
+    const { width, height } = this.world.grid;
+    const to = [Math.max(1, Math.min(width - 2, ax + Math.cos(a) * 6)), Math.max(1, Math.min(height - 2, ay + Math.sin(a) * 6))];
+    const sx = ax + Math.cos(a) * 0.9, sy = ay + Math.sin(a) * 0.9;
+    const mid = [(sx + to[0]) / 2 - Math.sin(a) * 1.2, (sy + to[1]) / 2 + Math.cos(a) * 1.2];
+    this.storyCar = this.cars.add({ story: true, curb: true, x: sx, y: sy, angle: a, lights, driven: 0 });
+    this.drive = { from: [sx, sy], mid, to, t: 0, len: Math.hypot(to[0] - sx, to[1] - sy) * 1.1, speed: 0.5 };
+    // its tracks, out of the yard and on a little, till they're lost in the grass
+    const ruts = [];
+    for (let t = 0; t <= 0.3; t += 0.008) ruts.push(this.along(t));
+    this.edge.setRuts(ruts);
+    return true;
+  }
+
+  // [x, y, angle] at `t` along the drive's bend.
+  along(t) {
+    const d = this.drive, u = 1 - t, [ax, ay] = d.from, [cx, cy] = d.mid, [bx, by] = d.to;
+    return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by, Math.atan2(2 * u * (cy - ay) + 2 * t * (by - cy), 2 * u * (cx - ax) + 2 * t * (bx - cx))];
+  }
+
+  // The driving car, along its bend; at the end its lights out, then gone.
+  driving(dt) {
+    const d = this.drive, c = this.storyCar;
+    if (!d || !c) return;
+    d.t += (dt * d.speed) / d.len;
+    if (d.t >= 1) {
+      c.lights = false;
+      if (d.t >= 1.15) this.car(null);
+      return;
+    }
+    const [x, y, angle] = this.along(d.t);
+    c.driven += Math.hypot(x - c.x, y - c.y);
+    [c.x, c.y, c.angle] = [x, y, angle];
   }
 
   // The rooks off, all together.
@@ -241,7 +312,8 @@ export class Dreams {
   update(dt, simDt) {
     const on = this.on;
     const r = this.renderer;
-    this.edge.frame(this.vision ?? (on ? 1 : 0), dt, { camera: r.camera, project: (x, y) => r.project(x, y) });
+    this.edge.frame(this.vision ?? (on ? 1 : 0), dt, { camera: r.camera, project: (x, y, z) => r.project(x, y, z) });
+    this.driving(dt);
     if (!on) return;
     if (on.herd) {
       // the prints they leave, one every so far each runs

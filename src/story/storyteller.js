@@ -30,7 +30,7 @@ import { townVariables } from './variables.js';
 import { UNLOCKS, loadUnlocks, resolveScheme, applyScheme } from './unlocks.js';
 import { STRUCTURE_TYPES, REVIEWED, isNumbered } from '../../structures/index.js';
 import { fieldsOf } from '../sim/fields.js';
-import { pathsToWater } from './variables.js';
+import { pathsToWater, laneEnds } from './variables.js';
 import { language } from '../core/text.js';
 
 // The people of a scene out on the map stand this far (grid units) from
@@ -339,6 +339,7 @@ export class Storyteller {
   // `by` a building: the open dot nearest it, outside it (none standing:
   // null); `byType`, the newest of that type or tag standing, numbered or not.
   // `toPath` (water near footpath): the bank where a footpath comes down to it.
+  // A lane: where one ends, the end furthest from `near`.
   spotAt(what, near, byType, toPath = false) {
     const w = this.world;
     const newest = byType && [...w.structures.values()].filter((s) => !s.ruin && [STRUCTURE_TYPES[s.type]?.id, ...(STRUCTURE_TYPES[s.type]?.tags ?? [])].some((n) => normalName(n) === byType)).at(-1);
@@ -356,6 +357,11 @@ export class Storyteller {
         if (!best || far(p) < far(best) || far(p) === far(best) && !g.neighbors(n).some(taken)) best = p;
       }
       return best;
+    }
+    // the end of a lane, the one furthest from `near` (out in the fields)
+    if (what === 'lane') {
+      const ends = laneEnds(w);
+      return ends.length ? ends.reduce((a, b) => (far(b) > far(a) ? b : a)) : null;
     }
     if (what === 'water') {
       const t = w.terrain, g = w.grid;
@@ -1084,7 +1090,12 @@ export class Storyteller {
         case 'car': {
           if (step.off) { this.onCar?.(null); break; }
           const where = this.whereOf(step.place);
-          if (where) this.onCar?.(where);
+          if (where) this.onCar?.(where, { stuck: step.stuck });
+          break;
+        }
+        case 'drive': {
+          const from = this.whereOf(step.place);
+          if (from) this.onDrive?.(from, { lights: step.lights });
           break;
         }
         case 'rooks': {

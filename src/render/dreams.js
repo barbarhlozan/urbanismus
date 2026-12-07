@@ -73,6 +73,7 @@ export class DreamFrame {
     this.time = 0;
     this.prints = []; // [x, y, angle] on the map
     this.ruts = []; // the same, a tyre track's
+    this.doors = []; // [x, y, angle] a car's left with its door open
     // the blur: two boxes under the canvas, their middles let through
     if (canvas) {
       this.hazes = [0, 1].map(() => {
@@ -122,7 +123,7 @@ export class DreamFrame {
     this.blurFrame(style.has('blur') ? ease(this.k) : 0);
     // (the prints are fixed to the map: drawn again as the view moves)
     const cam = view?.camera, at = cam ? `${cam.panX}|${cam.panY}|${cam.zoom}|${cam.angle}` : '';
-    const marks = this.prints.length + this.ruts.length;
+    const marks = this.prints.length + this.ruts.length + this.doors.length;
     const moved = (marks || this.printsNew) && (at !== this.viewAt || this.printsNew);
     this.viewAt = at;
     this.printsNew = false;
@@ -147,6 +148,7 @@ export class DreamFrame {
     this.printsDrawn = marks > 0;
     if (this.prints.length && view) this.hooves(ctx, view, dpr, pal);
     if (this.ruts.length && view) this.tyres(ctx, view, dpr, pal);
+    if (this.doors.length && view) this.openDoors(ctx, view, dpr, pal);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.paleDrawn = this.pale > 0;
     if (this.pale > 0) {
@@ -343,6 +345,33 @@ export class DreamFrame {
     });
     ctx.stroke();
     ctx.globalAlpha = 1;
+  }
+
+  // A car's door left open: swung out from its left side, a little
+  // parallelogram of a door standing off the body.
+  openDoors(ctx, { camera, project }, dpr, pal) {
+    const z = camera.zoom;
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * camera.panX, dpr * camera.panY);
+    ctx.strokeStyle = pal.main;
+    ctx.fillStyle = pal.bg;
+    ctx.lineWidth = camera.tile * 0.006;
+    ctx.lineJoin = 'round';
+    for (const [x, y, a] of this.doors) {
+      // the hinge a third of the way back from the nose, on the side facing
+      // the view; the door a metre long, swung out some 65° from it
+      const fx = Math.cos(a), fy = Math.sin(a);
+      const sides = [[-fy, fx], [fy, -fx]].map(([sx, sy]) => [sx, sy, project(x + sx * 0.1, y + sy * 0.1)[1]]);
+      const [sx, sy] = sides[0][2] > sides[1][2] ? sides[0] : sides[1];
+      const hx = x + fx * 0.03 + sx * 0.036, hy = y + fy * 0.03 + sy * 0.036;
+      const t = 1.13, dx = -fx * Math.cos(t) + sx * Math.sin(t), dy = -fy * Math.cos(t) + sy * Math.sin(t);
+      const ex = hx + dx * 0.045, ey = hy + dy * 0.045;
+      const pts = [project(hx, hy, 0.012), project(ex, ey, 0.014), project(ex, ey, 0.05), project(hx, hy, 0.056)];
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   // The paper cut-out's border.
