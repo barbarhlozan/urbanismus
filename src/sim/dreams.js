@@ -4,7 +4,8 @@
 // cmd.omen('cross').
 //
 // A dream takes the whole village. Its edge closes in from the screen's
-// as a paper cut-out (render/dreams.js), the people and cars are gone –
+// – blurred and dark, beating, or scribbled over (render/dreams.js) –, the
+// people and cars are gone –
 // nobody is about, only the animals – and then:
 //
 //   herd     a great herd of deer runs wild straight across the land,
@@ -23,11 +24,11 @@
 // all is as it was.
 //
 // An omen is smaller and comes in the waking day: the birds gather from
-// all round into a figure in the sky – a cross, antlers, an eye, a coffin
-// – hold it a while and break (BirdSystem.form).
+// all round into a figure in the sky – a cross, antlers, a wreath, a
+// coffin – hold it a while and break (BirdSystem.form).
 
 import { FireCanvas } from '../render/fire.js';
-import { DreamFrame } from '../render/dreams.js';
+import { DreamFrame, DREAM_FRAME } from '../render/dreams.js';
 import { fieldsOf } from './fields.js';
 
 export const DREAMS = ['herd', 'fire', 'fields', 'flood'];
@@ -40,11 +41,8 @@ const FIGURES = {
     [[-0.3, -1.6], [-0.9, -0.2], [-1.4, 1], [-1.6, 2.4]], [[-0.95, -0.1], [-2, 0.4]], [[-1.3, 0.9], [-2.3, 1.6]], [[-1.45, 1.6], [-0.9, 2.5]],
     [[0.3, -1.6], [0.9, -0.2], [1.4, 1], [1.6, 2.4]], [[0.95, -0.1], [2, 0.4]], [[1.3, 0.9], [2.3, 1.6]], [[1.45, 1.6], [0.9, 2.5]],
   ],
-  eye: [
-    arc(0, -1.4, 2.6, Math.PI * 0.2, Math.PI * 0.8, 9),
-    arc(0, 1.4, 2.6, -Math.PI * 0.8, -Math.PI * 0.2, 9),
-    arc(0, 0, 0.55, 0, Math.PI * 2, 8),
-  ],
+  // (a funeral wreath, its two ribbons hanging)
+  wreath: [arc(0, 0.6, 1.7, 0, Math.PI * 2, 24), [[-0.2, -1.1], [-0.6, -2.4]], [[0.2, -1.1], [0.7, -2.3]]],
   coffin: [[[-0.5, -2.4], [0.5, -2.4], [0.9, 1.2], [0.6, 2.4], [-0.6, 2.4], [-0.9, 1.2], [-0.5, -2.4]]],
 };
 export const OMENS = Object.keys(FIGURES);
@@ -96,7 +94,10 @@ export class Dreams {
   //   flood  { height, step, every }  how high it comes (share of the way
   //          from the lowest ground to the highest), in steps of `step`
   //          every `every` seconds
+  //   any    { edge }  how its edge looks: 'blur', 'scribble', 'cutout',
+  //          or more of them ('blur scribble')
   start(kind, opts = {}) {
+    if (opts.edge) DREAM_FRAME.style = opts.edge;
     if (!DREAMS.includes(kind)) throw new Error(`Unknown dream '${kind}' (${DREAMS.join(', ')})`);
     const { world, renderer } = this;
     this.on ??= { kinds: new Set(), fire: {} };

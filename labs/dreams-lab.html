@@ -36,7 +36,12 @@
     <button id="far">Dál</button>
 
     <h2>Sen</h2>
-    <p class="note">Nikdo není venku, okraj se zavře jako vystřihovánka. Víc snů naráz jde.</p>
+    <p class="note">Nikdo není venku, okraj se zavře. Víc snů naráz jde.</p>
+    <div>Okraj:
+      <button class="edge on" data-edge="blur">Rozmazání</button>
+      <button class="edge on" data-edge="scribble">Čmáranice</button>
+      <button class="edge" data-edge="cutout">Vystřihovánka</button>
+    </div>
     <div>
       <button data-dream="herd">Stádo</button>
       <button data-dream="fire">Oheň</button>
@@ -69,7 +74,7 @@
     <div>
       <button data-omen="cross">Kříž</button>
       <button data-omen="antlers">Paroží</button>
-      <button data-omen="eye">Oko</button>
+      <button data-omen="wreath">Věnec</button>
       <button data-omen="coffin">Rakev</button>
     </div>
     <label class="k">velikost <input type="range" id="omen.size" min="0.5" max="2.5" step="0.1" value="1"><span></span></label>
@@ -129,11 +134,14 @@
     for (const b of document.querySelectorAll('[data-dream]')) {
       b.onclick = () => {
         const kind = b.dataset.dream;
-        const ok = cmd()?.dream(kind, knobs(kind));
+        const ok = cmd()?.dream(kind, { ...knobs(kind), edge: edge() });
         b.classList.toggle('on', !!ok);
         say(ok ? `cmd.dream('${kind}', ${JSON.stringify(knobs(kind))})` : 'Nejde (hra se načítá?)');
       };
     }
+    // how the edge looks: any of them together (a change shows from the next dream)
+    const edge = () => [...document.querySelectorAll('.edge.on')].map((b) => b.dataset.edge).join(' ') || 'blur';
+    for (const b of document.querySelectorAll('.edge')) b.onclick = () => b.classList.toggle('on');
     document.getElementById('wake').onclick = () => {
       cmd()?.wake();
       for (const b of document.querySelectorAll('[data-dream]')) b.classList.remove('on');

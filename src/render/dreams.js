@@ -1,13 +1,22 @@
 // The edge of a dream (sim/dreams.js), on a canvas of its own (#dream)
-// over the map and the weather, under the game's own boxes: while the
-// village is dreamt, the screen is framed as a paper cut-out
-// (vystřihovánka) – from the edges in, a border of paper hatched over in
-// the pen as a woodcut is, its inner edge cut in little round scallops,
-// a row of holes punched along it, and in each corner a heart. It closes
-// in from the edges as the dream begins; waking, it draws back and the
-// whole picture goes pale a moment, as eyes opening on a bright room.
+// over the map and the weather, under the game's own boxes. It closes in
+// from the screen's edges as the dream begins; waking, it draws back and
+// the whole picture goes pale a moment, as eyes opening on a bright room.
+// How it looks (`style`, any of these together):
 //
-// And under the border, what a dream leaves on the ground: the prints of
+//   blur      the edges go out of focus and darker, as eyes do when
+//             something is wrong, the darkness slowly beating like a pulse
+//             (the blur: a box over the map, #dream-blur, its middle let
+//             through by a mask)
+//   scribble  from the edges in, a crowd of pen scribbles, tangled and
+//             thick at the rim and thinner further in, never still: they
+//             boil (a few drawings a second, each a little off the last)
+//             and creep in and back as if breathing
+//   cutout    a paper cut-out (vystřihovánka): a border of paper hatched
+//             over as a woodcut is, its inner edge cut in scallops, a row of
+//             holes punched along it and a heart in each corner
+//
+// And under the edge, what a dream leaves on the ground: the prints of
 // a herd's hooves (cloven, two little drops side by side), in a broad
 // trodden band where it ran.
 //
@@ -20,12 +29,19 @@ import { canvasDpr } from './dpr.js';
 import { hash } from './particles.js';
 
 export const DREAM_FRAME = {
-  inset: 0.075, // the border's width, against the window's shorter side
-  scallop: 11,  // px: a scallop's radius
-  gap: 6,       // px between hatching strokes
+  style: 'blur scribble', // (see above)
   close: 2.6,   // s it takes to close in
   open: 1.1,    // s it takes to draw back, waking
   pale: 1.6,    // s the picture stays pale after waking, fading
+  // blur: how much, px; how far in it reaches (share of the way to the
+  // middle where it starts); the dark, at its edge and how much it beats
+  blur: 10, clear: 0.35, dark: 0.5, beat: 0.45, pulse: 1.4,
+  // scribble: how many; how far in at most (share of the shorter side);
+  // drawings a second
+  scribbles: 260, reach: 0.17, boil: 8,
+  // cutout: the border's width (share of the shorter side), a scallop's
+  // radius and the gap between its hatching (px)
+  inset: 0.075, scallop: 11, gap: 6,
 };
 
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -38,7 +54,14 @@ export class DreamFrame {
     this.pale = 0;       // how pale the picture is, waking
     this.size = '';
     this.drawnK = -1;
+    this.time = 0;
     this.prints = []; // [x, y, angle] on the map
+    // the blur: a box under the canvas, its middle let through
+    if (canvas) {
+      this.haze = document.createElement('div');
+      this.haze.id = 'dream-blur';
+      canvas.before(this.haze);
+    }
   }
 
   // A hoof's print at (x, y), the animal going along `angle`.
@@ -52,18 +75,24 @@ export class DreamFrame {
     if (!this.ctx) return;
     const was = this.k;
     const F = DREAM_FRAME;
+    const style = new Set(String(F.style).split(/\s+/));
+    this.time += dt;
     this.k = Math.max(0, Math.min(1, this.k + (open ? dt / F.close : -dt / F.open)));
     if (was > 0 && !open && this.k < was && this.wasOpen) this.pale = 1;
     this.wasOpen = open;
     if (!open && this.pale > 0) this.pale = Math.max(0, this.pale - dt / F.pale);
     if (!open && this.k === 0) this.prints = [];
+    this.blurFrame(style.has('blur') ? ease(this.k) : 0);
     // (the prints are fixed to the map: drawn again as the view moves)
     const cam = view?.camera, at = cam ? `${cam.panX}|${cam.panY}|${cam.zoom}|${cam.angle}` : '';
     const moved = this.prints.length && (at !== this.viewAt || this.printsNew);
     this.viewAt = at;
     this.printsNew = false;
-    const dpr = canvasDpr(), W = innerWidth, H = innerHeight, size = `${W}x${H}x${dpr}`;
-    if (size === this.size && Math.abs(this.k - this.drawnK) < 1e-4 && !this.pale && !this.paleDrawn && !moved && !(this.printsDrawn && !this.prints.length)) return;
+    // (what moves by itself – the scribbles, the pulse – drawn a few times a second)
+    const tick = this.k > 0 && (style.has('scribble') || style.has('blur')) ? Math.floor(this.time * F.boil) : 0;
+    const dpr = canvasDpr(), W = innerWidth, H = innerHeight, size = `${W}x${H}x${dpr}|${F.style}`;
+    if (size === this.size && Math.abs(this.k - this.drawnK) < 1e-4 && tick === this.tick && !this.pale && !this.paleDrawn && !moved && !(this.printsDrawn && !this.prints.length)) return;
+    this.tick = tick;
     const { canvas, ctx } = this;
     if (size !== this.size) {
       this.size = size;
@@ -87,7 +116,90 @@ export class DreamFrame {
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
-    if (this.k > 0) this.border(ctx, W, H, ease(this.k), pal);
+    if (this.k <= 0) return;
+    const k = ease(this.k);
+    if (style.has('blur')) this.vignette(ctx, W, H, k, pal);
+    if (style.has('scribble')) this.scribbles(ctx, W, H, k, pal, tick);
+    if (style.has('cutout')) this.border(ctx, W, H, k, pal);
+  }
+
+  // The blur box: how far in it reaches with `k`, and how strong.
+  blurFrame(k) {
+    const h = this.haze;
+    if (!h) return;
+    if (k <= 0) {
+      if (h.style.display !== 'none') h.style.display = 'none';
+      return;
+    }
+    const F = DREAM_FRAME, from = 100 - (100 - F.clear * 100) * k;
+    h.style.display = '';
+    h.style.backdropFilter = h.style.webkitBackdropFilter = `blur(${(F.blur * k).toFixed(2)}px)`;
+    const mask = `radial-gradient(ellipse at center, transparent ${from.toFixed(1)}%, black 100%)`;
+    h.style.maskImage = h.style.webkitMaskImage = mask;
+  }
+
+  // Dark at the edges, fading towards the middle, beating as a pulse does:
+  // two beats close together, then a rest.
+  vignette(ctx, W, H, k, pal) {
+    const F = DREAM_FRAME, t = (this.time / F.pulse) % 1;
+    const beat = Math.exp(-((t - 0.1) ** 2) / 0.004) + 0.6 * Math.exp(-((t - 0.3) ** 2) / 0.004);
+    const dark = F.dark * k * (1 + F.beat * beat);
+    const r = Math.hypot(W, H) / 2;
+    const g = ctx.createRadialGradient(W / 2, H / 2, r * (1 - (1 - F.clear) * k), W / 2, H / 2, r);
+    g.addColorStop(0, rgba(pal.main, 0));
+    g.addColorStop(0.6, rgba(pal.main, dark * 0.45));
+    g.addColorStop(1, rgba(pal.main, Math.min(0.9, dark)));
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(1, H / W); // (an ellipse, as the window)
+    ctx.translate(-W / 2, -H / 2);
+    ctx.fillStyle = g;
+    ctx.fillRect(-W, -W, W * 3, W * 3);
+    ctx.restore();
+  }
+
+  // The scribbles: each from a place on the rim, a tangle wandering in no
+  // further than its reach (most of them short, so it is thickest at the
+  // rim), kept from one drawing to the next but each a little off – and
+  // all of them creeping in and back.
+  scribbles(ctx, W, H, k, pal, tick) {
+    const F = DREAM_FRAME, most = Math.min(W, H) * F.reach * k;
+    const per = 2 * (W + H);
+    const breathe = 1 + 0.12 * Math.sin(this.time * 1.7) + 0.05 * Math.sin(this.time * 4.3);
+    ctx.save();
+    ctx.strokeStyle = pal.main;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < F.scribbles; i++) {
+      // where on the rim, and which way is in
+      let p = hash(i, 1) * per, x, y, nx, ny;
+      if (p < W) [x, y, nx, ny] = [p, 0, 0, 1];
+      else if ((p -= W) < H) [x, y, nx, ny] = [W, p, -1, 0];
+      else if ((p -= H) < W) [x, y, nx, ny] = [W - p, H, 0, -1];
+      else [x, y, nx, ny] = [0, (p -= W), 1, 0];
+      const reach = most * breathe * (0.15 + 0.85 * hash(i, 2) ** 2.2);
+      if (reach < 2) continue;
+      const n = 10 + Math.floor(hash(i, 3) * 26), step = 5 + hash(i, 4) * 9;
+      const jitter = 1.6;
+      ctx.beginPath();
+      let a = Math.atan2(ny, nx) + (hash(i, 5) - 0.5) * 2, d = 0;
+      ctx.moveTo(x, y);
+      for (let j = 0; j < n; j++) {
+        // turning hard, as a hand scribbling; turned back at its reach
+        a += (hash(i * 31 + j, 6) - 0.5) * 2.6;
+        x += Math.cos(a) * step;
+        y += Math.sin(a) * step;
+        d = (x - (nx ? (nx > 0 ? 0 : W) : x)) * nx + (y - (ny ? (ny > 0 ? 0 : H) : y)) * ny;
+        if (d > reach) { a = Math.atan2(-ny, -nx) + (hash(i, j) - 0.5) * 1.5; }
+        if (d < -4) { a = Math.atan2(ny, nx) + (hash(j, i) - 0.5) * 1.5; }
+        const jx = (hash(i * 97 + j, tick) - 0.5) * jitter * 2, jy = (hash(j * 89 + i, tick + 7) - 0.5) * jitter * 2;
+        ctx.lineTo(x + jx, y + jy);
+      }
+      ctx.globalAlpha = (0.35 + 0.5 * hash(i, 8)) * Math.min(1, k * 1.5);
+      ctx.lineWidth = 0.7 + hash(i, 9) * 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // The prints, in the map's own scene px (as the fire's canvas).
@@ -113,6 +225,7 @@ export class DreamFrame {
     ctx.globalAlpha = 1;
   }
 
+  // The paper cut-out's border.
   border(ctx, W, H, k, pal) {
     const F = DREAM_FRAME, m = Math.min(W, H) * F.inset * k, r = F.scallop;
     if (m < 1) return;
@@ -200,4 +313,10 @@ function heart(ctx, x, y, s, pal) {
   ctx.beginPath();
   ctx.arc(x, y - s * 0.05, s * 0.12, 0, Math.PI * 2);
   ctx.stroke();
+}
+
+// A colour (#rrggbb) at opacity `a`.
+function rgba(hex, a) {
+  const c = parseInt(hex.slice(1), 16);
+  return `rgba(${c >> 16}, ${(c >> 8) & 255}, ${c & 255}, ${a})`;
 }
