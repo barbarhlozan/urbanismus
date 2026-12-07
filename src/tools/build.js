@@ -188,9 +188,9 @@ export function createBuildTool(ctx, structure) {
         // the story allows no more of it (UNLOCKS.left): faded, crossed,
         // wherever it's held
         if (UNLOCKS.left(d.id) <= 0) return kit.ghostAt(d, p.x, p.y, p.angle, seed, { blocked: true, data: freeData() }) + kit.crossAt(p.x, p.y) + kit.noteAt(p.x, p.y, reasonText('None left'));
-        // where it can't stand: faded, with a cross – or the steep-hill sign
-        // (and why, by the cross)
-        const mark = p.check.ok ? '' : p.check.reason === 'Too steep' ? kit.steepAt(p.x, p.y) : kit.crossAt(p.x, p.y) + kit.noteAt(p.x, p.y, reasonText(p.check.reason));
+        // where it can't stand: faded, with the sign for why (water, a
+        // building, the steep hill) – or a cross, and why in words
+        const mark = p.check.ok ? '' : kit.blockedAt(p.x, p.y, p.check.reason, reasonText(p.check.reason));
         // across a way: the bend it will take round the building, sketched
         const bends = (p.check.detours ?? []).map(({ edge, pts }) => kit.sketchPath(pts, `preview ${world.ways.edges.get(edge)?.kind ?? 'path'}`)).join('');
         return bends + kit.ghostAt(d, p.x, p.y, p.angle, seed, { blocked: !p.check.ok, data: freeData() }) + mark;
@@ -212,11 +212,19 @@ export function createBuildTool(ctx, structure) {
         return out;
       }
       // it can't go here: still show it where it would stand, faded, with
-      // a cross on each of its dots – or, where the ground is too steep to
-      // build on, a steep-hill sign
+      // the sign for why on each of its dots that can't have it (the words
+      // once, by the first cross)
       const nodes = world.footprintNodes(d.id, hover, placed());
       const ghost = nodes.includes(-1) ? '' : slid(kit.ghost(d, hover, world.facingRotation(d.id, hover, placed(), turn()), seed, { blocked: true, data: data() }), hover);
-      return ghost + nodes.map((n) => (n >= 0 && world.tooSteepToBuild(n, d.id) ? kit.steep(n) : kit.cross(n))).join('');
+      let said = false;
+      return ghost + nodes.map((n) => {
+        if (n < 0) return '';
+        const why = world.dotBlocked(n, d.id);
+        if (!why) return '';
+        const words = said || ['Too steep', 'Water', 'Occupied'].includes(why) ? '' : reasonText(why);
+        if (words) said = true;
+        return kit.blockedAt(...world.grid.xy(n), why, words);
+      }).join('') || nodes.map((n) => kit.cross(n)).join('') + (nodes[0] >= 0 ? kit.noteAt(...world.grid.xy(nodes[0]), reasonText(at.check.reason)) : '');
     },
   };
 }

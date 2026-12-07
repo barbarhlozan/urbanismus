@@ -54,13 +54,16 @@ hand puts it down. A few keys are always the same: **P** photo, **Backspace** er
 look. They go by where the key sits (a US keyboard), so they work the same on
 a Czech or German layout.
 
+- **Where something can't go**, a sign says why where it would stand: three waves on water, a
+  little house where something's built already, the steep-hill sign on a slope too steep; anything
+  else is a cross, with a pen arrow drawn in to it from a few words saying why
 - **Click the map** – menu for the nearest dot (build, road from here, remove); the dots
   themselves only show while building
 - **Roads**, **footpaths** (Doprava: **1 Q**, **1 E**) – click start, click end; **Tab** flips the bend
 - A way is always laid **as near as it can be to what you drew**, rather than refused. A bend too
   tight for it (a zigzag, a narrow U-turn) is laid as wide as it can turn – a road wider than a
   footpath – and a little ring with *Ostřeji zatočit nejde* marks where it's furthest off; a house in
-  the way is gone round (*Objíždí stavení*). Drawn into something it can't cross (too steep, a lake,
+  the way is gone round (a ring round it, no words). Drawn into something it can't cross (too steep, a lake,
   off a bank into the river), it is laid up to there: the rest stays struck through, with a cross (or
   the steep sign) and why. For a few seconds your stroke stays faintly beside the way, so you see
   where they part. Clicking point by point, the line shows the same before you click.

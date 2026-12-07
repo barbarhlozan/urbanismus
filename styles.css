@@ -449,10 +449,15 @@ svg.draft .layer-lots .d2 { display: none; }
 .overlay path.preview.invalid { stroke: var(--detail); stroke-dasharray: none; }
 .overlay .cross { fill: none; stroke: var(--fg); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linecap: round; }
 .overlay .cross-halo { fill: none; stroke: var(--bg); stroke-width: calc(5px * var(--stroke, 1)); stroke-linecap: round; }
-/* something built here: the no-entry road sign on its post (OverlayKit.noEntryAt) */
-.overlay .noentry-post { fill: none; stroke: var(--fg); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linecap: round; }
-.overlay .noentry-disc { fill: var(--fg); stroke: var(--fg); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linejoin: round; }
-.overlay .noentry-bar { fill: var(--bg); stroke: none; }
+/* why it can't go there, in words (OverlayKit.noteAt): a pen arrow drawn
+   in towards the spot, then the words written beside its tail – after a
+   moment, so sweeping the pointer about doesn't flicker them */
+.overlay .note-arrow { fill: none; stroke: var(--fg); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); stroke-linecap: round; stroke-dasharray: 1 1; animation: note-arrow 0.25s ease-out 0.15s both; }
+.overlay .note .cross-halo { animation: note-in 0.2s ease-out 0.15s both; }
+.overlay .note .tag { animation: note-in 0.25s ease-out 0.35s both; }
+@keyframes note-arrow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes note-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .overlay .note :is(.note-arrow, .cross-halo, .tag) { animation: none; stroke-dasharray: none; } }
 /* too steep: a warning sign with the slope in it (OverlayKit.steepAt) */
 .overlay .steep-sign { fill: none; stroke: var(--fg); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linecap: round; stroke-linejoin: round; }
 /* Erase: what would go turns to the secondary colour (Renderer.markErasing:

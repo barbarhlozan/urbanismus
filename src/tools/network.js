@@ -462,7 +462,8 @@ export function createNetworkTool(ctx, options) {
   // stopped – each with its note.
   function markAt(kit, m, size) {
     const sign = m.sign === 'steep' ? kit.steepAt(...m.at, size) : m.sign ? kit.crossAt(...m.at, size) : kit.ringAt(...m.at, 0.3 * unit, 'anchor');
-    return sign + kit.noteAt(...m.at, reasonText(m.why));
+    // (going round a building says so by its line and the ring: no words)
+    return sign + (m.why === 'Goes round a building' ? '' : kit.noteAt(...m.at, reasonText(m.why)));
   }
 
   // The last way laid, for a few seconds: the line as drawn, faint, where

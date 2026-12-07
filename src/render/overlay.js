@@ -80,13 +80,70 @@ export class OverlayKit {
     return `<g class="sign"><path class="cross-halo" d="${d}"/><path class="cross" d="${d}"/></g>`;
   }
 
-  // A short note in the UI font beside a point, haloed like the cross
-  // (.tag in styles.css): why a way can't go there. Constant screen size.
+  // A short note in the UI font, why it can't go there: written up and to
+  // the right of the spot, a pen arrow from it pointing at the sign (or the
+  // spot), so it says where as well as what. Drawn in as the pen would –
+  // the arrow first, then the words (.note in styles.css); the same words
+  // keep their entrance while the pointer moves (Renderer.keepAnimating,
+  // data-anim). Haloed like the cross; constant screen size.
   noteAt(x, y, text) {
     if (!text) return '';
-    const [sx, sy] = this.project(x, y), z = this.camera.zoom, size = 13;
-    const esc = String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    return `<text class="tag" x="${r2(sx)}" y="${r2(sy - 14 / z)}" font-size="${r2(size / z)}" text-anchor="middle">${esc}</text>`;
+    const [sx, sy] = this.project(x, y), k = 1 / this.camera.zoom, size = 13;
+    const words = String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // the tip clear of a sign's arms, the tail out where the words begin
+    const clear = 0.16 * this.camera.tile * 1.1;
+    const tip = [sx + clear * 0.75, sy - clear * 0.75], tail = [tip[0] + 22 * k, tip[1] - 20 * k];
+    const seed = seedOf(x, y, 23);
+    const shaft = sketchLine(tail, tip, seed, { k, over: 0.4, bow: 2 });
+    const a = Math.atan2(tip[1] - tail[1], tip[0] - tail[0]), head = 5 * k;
+    const wing = (t) => sketchLine(tip, [tip[0] - Math.cos(a + t) * head, tip[1] - Math.sin(a + t) * head], seed + (t > 0 ? 1 : 2), { k, over: 0.3 });
+    const arrow = shaft + wing(0.5) + wing(-0.5);
+    return `<g class="sign note" data-anim="note-${words}"><path class="cross-halo" d="${arrow}"/><path class="note-arrow" d="${arrow}" pathLength="1"/>`
+      + `<text class="tag" x="${r2(tail[0] + 3 * k)}" y="${r2(tail[1] - 3 * k)}" font-size="${r2(size * k)}">${words}</text></g>`;
+  }
+
+  // What's in the way, drawn rather than written – where a word would say
+  // only what the map already shows. Pen-drawn and haloed like the cross,
+  // the same size.
+  //   water     three short waves
+  //   occupied  a little house, as the Build menu draws one
+  waterAt(x, y, size = 0.16) {
+    const [cx, cy] = this.project(x, y);
+    const s = size * this.camera.tile, seed = seedOf(x, y, 29);
+    const rnd = mulberry32(seed);
+    let d = '';
+    // each wave a line of little crests, a hair uneven, as a hand draws them
+    [-0.7, 0, 0.7].forEach((dy, i) => {
+      const w = s * (i === 1 ? 1.05 : 0.85), x0 = cx - w + (i - 1) * s * 0.12, y0 = cy + dy * s, n = 3;
+      const step = (2 * w) / n, amp = s * 0.28;
+      d += `M${r2(x0)} ${r2(y0)}`;
+      for (let j = 0; j < n; j++) {
+        const xa = x0 + j * step, j1 = (rnd() - 0.5) * amp * 0.3, j2 = (rnd() - 0.5) * amp * 0.3;
+        d += `Q${r2(xa + step * 0.25)} ${r2(y0 - amp + j1)} ${r2(xa + step * 0.5)} ${r2(y0 + j2 * 0.3)}`
+          + `Q${r2(xa + step * 0.75)} ${r2(y0 + amp + j2)} ${r2(xa + step)} ${r2(y0)}`;
+      }
+    });
+    return `<g class="sign"><path class="cross-halo" d="${d}"/><path class="cross" d="${d}"/></g>`;
+  }
+
+  occupiedAt(x, y, size = 0.16) {
+    const [cx, cy] = this.project(x, y);
+    const s = size * this.camera.tile, k = 1 / this.camera.zoom, seed = seedOf(x, y, 31);
+    const L = cx - s * 0.75, R = cx + s * 0.75, B = cy + s * 0.8, E = cy - s * 0.05, T = cy - s * 0.95;
+    const line = (a, b, i) => sketchLine(a, b, seed + i, { k, over: 0.8, bow: 0.4 });
+    const d = line([L, B], [R, B], 0) + line([L, B], [L, E], 1) + line([R, B], [R, E], 2)
+      + line([L - s * 0.15, E + s * 0.05], [cx, T], 3) + line([cx, T], [R + s * 0.15, E + s * 0.05], 4)
+      + line([cx - s * 0.2, B], [cx - s * 0.2, cy + s * 0.3], 5) + line([cx - s * 0.2, cy + s * 0.3], [cx + s * 0.2, cy + s * 0.3], 6) + line([cx + s * 0.2, cy + s * 0.3], [cx + s * 0.2, B], 7);
+    return `<g class="sign"><path class="cross-halo" d="${d}"/><path class="cross" d="${d}"/></g>`;
+  }
+
+  // Why it can't stand here, at (x, y): the sign drawn for it, or the cross
+  // and the note (`words`: the reason in the player's language).
+  blockedAt(x, y, reason, words, size = 0.16) {
+    if (reason === 'Too steep') return this.steepAt(x, y, size);
+    if (reason === 'Water') return this.waterAt(x, y, size);
+    if (reason === 'Occupied') return this.occupiedAt(x, y, size);
+    return this.crossAt(x, y, size) + this.noteAt(x, y, words);
   }
 
   cross(node, size) {
@@ -105,23 +162,6 @@ export class OverlayKit {
       + sketchLine(right, top, seed + 2, { k, over: 1 });
     const wedge = `M${r2(cx - s * 0.5)} ${r2(cy + s * 0.42)}L${r2(cx + s * 0.5)} ${r2(cy + s * 0.42)}L${r2(cx + s * 0.5)} ${r2(cy - s * 0.12)}Z`;
     return `<g class="sign"><path class="cross-halo" d="${sign}"/><path class="steep-sign" d="${sign}"/><path class="steep-wedge" d="${wedge}"/></g>`;
-  }
-
-  // Something's built here: the "Zákaz vjezdu" road sign (no entry: an ink
-  // disc with a paper bar across it) on a short post planted at the dot,
-  // where the road tools would otherwise put their ring. Pen-drawn and
-  // haloed like the steep-hill sign.
-  noEntryAt(x, y, size = 0.16) {
-    const [cx, cy] = this.project(x, y);
-    const s = size * this.camera.tile;
-    const k = 1 / this.camera.zoom, seed = seedOf(x, y, 13);
-    const sy = cy - s * 2.1; // the sign's middle, up its post
-    const post = sketchLine([cx, cy], [cx, sy + s * 0.9], seed, { k, over: 0.5 });
-    const disc = sketchEllipse(cx, sy, s, s, seed + 1, { k, turns: 1.08 });
-    const bw = s * 0.62, bh = s * 0.2;
-    const bar = `M${r2(cx - bw)} ${r2(sy - bh)}L${r2(cx + bw)} ${r2(sy - bh)}L${r2(cx + bw)} ${r2(sy + bh)}L${r2(cx - bw)} ${r2(sy + bh)}Z`;
-    return `<g class="sign"><path class="cross-halo" d="${post}${disc}"/><path class="noentry-post" d="${post}"/>`
-      + `<path class="noentry-disc" d="${disc}"/><path class="noentry-bar" d="${bar}"/></g>`;
   }
 
   // While building, the dots within reach of the pointer, fading out with

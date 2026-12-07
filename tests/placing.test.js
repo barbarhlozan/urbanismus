@@ -17,7 +17,7 @@ function holding(type = 'house') {
   const camera = { facingViewer: () => 0, project: (x, y) => [x * 32, y * 16] };
   const tool = createBuildTool({ world: w, camera }, STRUCTURE_TYPES[type]);
   const drawn = [];
-  const kit = { ghostAt: (d, x, y, angle) => (drawn.push({ x, y, angle }), ''), crossAt: () => '', noteAt: () => '', steepAt: () => '', sketchPath: () => '' };
+  const kit = { ghostAt: (d, x, y, angle) => (drawn.push({ x, y, angle }), ''), crossAt: () => '', noteAt: () => '', steepAt: () => '', blockedAt: () => '', sketchPath: () => '' };
   const at = (x, y) => {
     tool.overlay(kit, tool.snap(x, y));
     return drawn.at(-1);
