@@ -100,6 +100,51 @@ export function offsetPolyline(points, d) {
   });
 }
 
+// A polyline with its corners at `corners` (indices) rounded off by a curve
+// from `radius` before each to `radius` after it, measured along the line
+// (not by its segments, which on a drawn curve are short: a turn there would
+// be all but a point) – less where corners come close or an end is near.
+export function roundCorners(points, corners, radius, samples) {
+  const cum = measurePolyline(points).cum, poly = { points, cum, total: cum.at(-1) };
+  const at = [...new Set(corners)].filter((i) => i > 0 && i < points.length - 1).sort((a, b) => a - b);
+  if (!at.length || !(radius > 0)) return points.slice();
+  const out = [points[0]];
+  let done = 0, next = 1;
+  at.forEach((j, k) => {
+    const before = k ? cum[at[k - 1]] : 0, after = k < at.length - 1 ? cum[at[k + 1]] : poly.total;
+    const r = Math.min(radius, (cum[j] - before) / 2, (after - cum[j]) / 2);
+    const s0 = Math.max(cum[j] - r, done), s1 = cum[j] + r;
+    for (; next < points.length - 1 && cum[next] < s0; next++) if (cum[next] > done) out.push(points[next]);
+    const p0 = pointAt(poly, s0), p2 = pointAt(poly, s1), q = points[j];
+    for (let i = 0; i <= samples; i++) {
+      const u = i / samples, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
+      out.push([a * p0[0] + b * q[0] + c * p2[0], a * p0[1] + b * q[1] + c * p2[1]]);
+    }
+    done = s1;
+    while (next < points.length - 1 && cum[next] <= s1) next++;
+  });
+  for (; next < points.length; next++) out.push(points[next]);
+  return out.filter((p, i) => i === 0 || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 1e-9);
+}
+
+// An offset line (offsetPolyline of `base`) without the loops it makes on
+// the inside of a bend tighter than the offset: a point that would take it
+// backwards against the line it follows is left out.
+export function untangle(offset, base) {
+  if (offset.length < 3) return offset;
+  const out = [offset[0]];
+  let from = 0;
+  for (let i = 1; i < offset.length; i++) {
+    const [px, py] = out.at(-1), [bx, by] = [base[i][0] - base[from][0], base[i][1] - base[from][1]];
+    const forward = (offset[i][0] - px) * bx + (offset[i][1] - py) * by;
+    if (forward > 0 || i === offset.length - 1) {
+      out.push(offset[i]);
+      from = i;
+    }
+  }
+  return out;
+}
+
 // Arc-length parametrised polyline for moving things along.
 export function measurePolyline(points) {
   const cum = [0];

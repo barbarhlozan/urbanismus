@@ -250,3 +250,79 @@ test('a bus comes in, calls at the stops on the way and leaves', () => {
   const calls = bus.legs.flatMap((l) => l.calls);
   assert.equal(calls.length, 2);
 });
+
+// Turning at a crossroads a car goes round in one curve: no corner it
+// takes on the spot, nowhere a step back (the loop the lane's offset made
+// on the inside of a tight turn).
+test('a car turns at a crossroads in one curve', () => {
+  let a, b;
+  const { agents } = town((w) => {
+    road(w, [2, 10], [18, 10]);
+    road(w, [10, 2], [10, 18]);
+    a = w.placeStructure('house', w.grid.index(3, 11));
+    b = w.placeStructure('house', w.grid.index(11, 3));
+  });
+  const car = send(agents, a, b);
+  for (const leg of [car.trip.out, car.trip.back]) {
+    const p = leg.points.filter((q) => Math.hypot(q[0] - 10, q[1] - 10) < 1);
+    let was = null;
+    for (let i = 1; i < p.length; i++) {
+      const h = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]);
+      if (was !== null) assert.ok(Math.abs(Math.atan2(Math.sin(h - was), Math.cos(h - was))) < Math.PI / 4, 'a sharp turn');
+      was = h;
+    }
+  }
+});
+
+// Someone on foot in the road: crossing it, a car stops for them; standing
+// in it, it goes by them a little over to the side.
+function walkerTown(lane = false) {
+  let home, shop;
+  const t = town((w) => {
+    w.buildNetwork('road', runOf(w, [1, 5], [28, 5]), { lane });
+    home = w.placeStructure('house', w.grid.index(2, 6));
+    shop = w.placeStructure('jednota', w.grid.index(14, 6));
+  });
+  return { ...t, home, shop };
+}
+const runOf = (w, [x0, y0], [x1, y1]) => Array.from({ length: x1 - x0 + 1 }, (_, i) => w.grid.index(x0 + i, y0));
+
+test('a car stops for someone crossing the road', () => {
+  const { agents, home, shop } = walkerTown();
+  const car = send(agents, home, shop, 'drive', 2);
+  only(agents, car);
+  const p = { id: 'actor:x', x: 8, y: 4.9 };
+  agents.actors.set(p.id, p);
+  let closest = Infinity;
+  run(agents, 90, () => {
+    if (car.x > p.x - 1.2 && p.y < 5.25) p.y += 0.002; // (steps out as it comes, and slowly across)
+    if (car.state === 'out') closest = Math.min(closest, Math.hypot(car.x - p.x, car.y - p.y));
+  });
+  assert.ok(closest > 0.05, `kept off them (${closest.toFixed(3)})`);
+  assert.notEqual(car.state, 'out', 'and got there after');
+});
+
+test('a car goes by someone standing on a lane, over to the side', () => {
+  const { agents, home, shop } = walkerTown(true);
+  const car = send(agents, home, shop, 'drive', 2);
+  only(agents, car);
+  const at = pointAt(car.trip.out, car.trip.out.total / 2);
+  const p = { id: 'actor:x', x: at[0], y: at[1] };
+  agents.actors.set(p.id, p);
+  let closest = Infinity;
+  run(agents, 90, () => { if (car.state === 'out') closest = Math.min(closest, Math.hypot(car.x - p.x, car.y - p.y)); });
+  assert.notEqual(car.state, 'out', 'got by');
+  assert.ok(closest > 0.045, `not through them (${closest.toFixed(3)})`);
+});
+
+test('two cars meeting on a lane each keep over and pass', () => {
+  const { agents, home, shop } = walkerTown(true);
+  const east = send(agents, home, shop, 'drive', 2);
+  const west = send(agents, shop, home, 'drive', 2);
+  only(agents, east, west);
+  let closest = Infinity;
+  run(agents, 90, () => { if (east.state === 'out' && west.state === 'out') closest = Math.min(closest, Math.hypot(east.x - west.x, east.y - west.y)); });
+  assert.notEqual(east.state, 'out');
+  assert.notEqual(west.state, 'out');
+  assert.ok(closest > 0.07, `side by side, not through each other (${closest.toFixed(3)})`);
+});
