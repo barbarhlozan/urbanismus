@@ -57,7 +57,14 @@
     <label class="k">plavání <input type="range" id="frame.swimBy" min="0" max="1" step="0.05" value="0.45"><span></span></label>
     <label class="k">rychlost <input type="range" id="frame.drift" min="0" max="3" step="0.1" value="0.6"><span></span></label>
     <label class="k">zrno <input type="range" id="frame.grain" min="0" max="20000" step="500" value="5000"><span></span></label>
+    <label class="k">ostře do <input type="range" id="frame.clear" min="0" max="0.8" step="0.05" value="0.12"><span></span></label>
+    <label class="k">kraj od <input type="range" id="frame.rim" min="0.1" max="0.9" step="0.05" value="0.45"><span></span></label>
     <label class="k">tma <input type="range" id="frame.dark" min="0" max="1" step="0.05" value="0.55"><span></span></label>
+    <label class="k">tma od <input type="range" id="frame.shade" min="0" max="0.9" step="0.05" value="0.12"><span></span></label>
+    <div>Tón:
+      <button class="tone on" data-tone="dark">tmavý</button>
+      <button class="tone" data-tone="light">světlý (vybledlý)</button>
+    </div>
     <label class="k">tep <input type="range" id="frame.beat" min="0" max="1.5" step="0.05" value="0.5"><span></span></label>
 
     <h2>Stádo</h2>
@@ -152,7 +159,7 @@
     for (const b of document.querySelectorAll('[data-dream]')) {
       b.onclick = () => {
         const kind = b.dataset.dream;
-        const ok = cmd()?.dream(kind, { ...knobs(kind), edge: edge(), frame: knobs('frame') });
+        const ok = cmd()?.dream(kind, { ...knobs(kind), edge: edge(), frame: frameKnobs() });
         b.classList.toggle('on', !!ok);
         say(ok ? `cmd.dream('${kind}', ${JSON.stringify(knobs(kind))})` : 'Nejde (hra se načítá?)');
       };
@@ -178,7 +185,14 @@
       };
     }
     // the blur's knobs, at once
-    const frameNow = () => cmd()?.dream(null, { frame: knobs('frame'), edge: edge() });
+    const frameKnobs = () => ({ ...knobs('frame'), tone: document.querySelector('.tone.on')?.dataset.tone ?? 'dark' });
+    const frameNow = () => cmd()?.dream(null, { frame: frameKnobs(), edge: edge() });
+    for (const b of document.querySelectorAll('.tone')) {
+      b.onclick = () => {
+        for (const o of document.querySelectorAll('.tone')) o.classList.toggle('on', o === b);
+        frameNow();
+      };
+    }
     for (const input of document.querySelectorAll('input[id^="frame."]')) input.addEventListener('input', frameNow);
     document.getElementById('rooks').onclick = () => {
       const n = cmd()?.rooks(null, rookOpts());

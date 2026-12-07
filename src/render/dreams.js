@@ -39,8 +39,12 @@ export const DREAM_FRAME = {
   pale: 1.6,    // s the picture stays pale after waking, fading
   // blur: how much, px; how far in it reaches (share of the way to the
   // middle where it starts); the dark, at its edge and how much it beats
-  // (the outer box's blur, and the inner's, px)
-  blur: 22, blurIn: 6, clear: 0.12, dark: 0.55, beat: 0.5, pulse: 1.4,
+  // (the outer box's blur and the inner's, px; where each starts, a share
+  // of the way out from the middle)
+  blur: 22, blurIn: 6, clear: 0.12, rim: 0.45, dark: 0.55, beat: 0.5, pulse: 1.4,
+  // the shade over it: from how far out it starts, and 'dark' (the pen's
+  // colour) or 'light' (the paper's: washed out, as a faded dream)
+  shade: 0.12, tone: 'dark',
   // …its edge swimming: masks a second, how far the noise pushes it, how
   // fast the noise drifts; and the grain over it, specks a drawing
   swim: 12, swimBy: 0.45, drift: 0.6, grain: 5000,
@@ -140,7 +144,7 @@ export class DreamFrame {
   blurFrame(k) {
     if (!this.hazes) return;
     const F = DREAM_FRAME, beat = 1 + F.beat * this.pulse();
-    const layers = [[F.blurIn, F.clear, 0.75], [F.blur, 0.45, 0.95]];
+    const layers = [[F.blurIn, F.clear, 0.75], [F.blur, F.rim, 0.95]];
     this.hazes.forEach((h, i) => {
       if (k <= 0) {
         if (h.style.display !== 'none') h.style.display = 'none';
@@ -196,10 +200,12 @@ export class DreamFrame {
     const F = DREAM_FRAME;
     const dark = F.dark * k * (1 + F.beat * this.pulse());
     const r = Math.hypot(W, H) / 2;
-    const g = ctx.createRadialGradient(W / 2, H / 2, r * (1 - (1 - F.clear) * k), W / 2, H / 2, r);
-    g.addColorStop(0, rgba(pal.main, 0));
-    g.addColorStop(0.6, rgba(pal.main, dark * 0.45));
-    g.addColorStop(1, rgba(pal.main, Math.min(0.9, dark)));
+    // (dark: the pen's colour; light: the paper's, the edges washed out)
+    const ink = F.tone === 'light' ? pal.bg : pal.main;
+    const g = ctx.createRadialGradient(W / 2, H / 2, r * (1 - (1 - F.shade) * k), W / 2, H / 2, r);
+    g.addColorStop(0, rgba(ink, 0));
+    g.addColorStop(0.6, rgba(ink, dark * 0.45));
+    g.addColorStop(1, rgba(ink, Math.min(0.95, dark)));
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.scale(1, H / W); // (an ellipse, as the window)
