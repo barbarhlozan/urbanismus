@@ -33,6 +33,22 @@ import { fieldsOf } from './fields.js';
 
 export const DREAMS = ['herd', 'fire', 'fields', 'flood'];
 
+// Where on a roof the rooks sit: the ridge `length` grid steps long, at
+// `under` the chimney's height, turned `turn` from across the front, a
+// rook every `gap` along it.
+export const RIDGE = { length: 0.7, under: 0.86, turn: 0, gap: 0.08 };
+
+// Round (x, y) on the ground, scattered thicker in the middle (from
+// `inner` out).
+function groundPerches(x, y, count, inner = 0.2) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, r = inner + Math.random() ** 0.7 * 1.3;
+    out.push([x + Math.cos(a) * r, y + Math.sin(a) * r, 0, 'ground']);
+  }
+  return out;
+}
+
 export class Dreams {
   constructor({ world, renderer, deer, birds, ambience = null }) {
     this.world = world;
@@ -57,8 +73,12 @@ export class Dreams {
   //          every `every` seconds
   //   any    { edge }  how its edge looks: 'blur', 'scribble', 'cutout',
   //          or more of them ('blur scribble')
+  //   any    { frame }  DREAM_FRAME's numbers to change (the blur, the
+  //          scribbles…); with no `kind` only these and `edge` are set
   start(kind, opts = {}) {
     if (opts.edge) DREAM_FRAME.style = opts.edge;
+    if (opts.frame) Object.assign(DREAM_FRAME, opts.frame);
+    if (!kind) return true;
     if (!DREAMS.includes(kind)) throw new Error(`Unknown dream '${kind}' (${DREAMS.join(', ')})`);
     const { world, renderer } = this;
     this.on ??= { kinds: new Set(), fire: {} };
@@ -93,21 +113,55 @@ export class Dreams {
     return true;
   }
 
-  // Rooks wheeling over house `no` (its number), or over (x, y), or the
-  // middle of the view; opts as BirdSystem.rooks (count, r, z, hold). A
-  // flock already there goes first.
+  // Rooks wheeling over `where` – a house (its number, or the building
+  // itself), a point [x, y], or the middle of the view (null); opts as
+  // BirdSystem.rooks (count, r, z, hold, circle), and `sit`: after a few
+  // rounds they come down and sit – 'roof' (the house's, along its ridge
+  // and on its chimney) or 'ground' (round the place). A flock already
+  // there goes first.
   rooks(where = null, opts = {}) {
-    let x = opts.x, y = opts.y;
-    if (where != null) {
-      const s = this.world.structureByNo?.(where);
+    let x = opts.x, y = opts.y, s = null;
+    if (typeof where === 'number') {
+      s = this.world.structureByNo?.(where);
       if (!s) throw new Error(`No house č. p. ${where}`);
-      const ns = this.world.nodesOf(s).map((n) => this.world.grid.xy(n));
-      x = ns.reduce((m, p) => m + p[0], 0) / ns.length;
-      y = ns.reduce((m, p) => m + p[1], 0) / ns.length;
-    }
+    } else if (where && typeof where === 'object' && !Array.isArray(where)) s = where;
+    else if (Array.isArray(where)) [x, y] = where;
+    if (s) [x, y] = this.middleOf(s);
     if (x == null || y == null) [x, y] = this.viewMiddle(0.55);
+    const count = opts.count ?? 36;
+    const sit = opts.sit === 'roof' && !s ? 'ground' : opts.sit;
+    const perches = sit === 'roof' ? this.roofPerches(s, count) : sit === 'ground' ? groundPerches(x, y, count) : null;
     this.birds.leave();
-    return this.birds.rooks({ ...opts, x, y }).birds.length;
+    return this.birds.rooks({ ...opts, count, x, y, perches }).birds.length;
+  }
+
+  middleOf(s) {
+    if (s.free) return [s.x, s.y];
+    const ns = this.world.nodesOf(s).map((n) => this.world.grid.xy(n));
+    return [ns.reduce((m, p) => m + p[0], 0) / ns.length, ns.reduce((m, p) => m + p[1], 0) / ns.length];
+  }
+
+  // Along a house's ridge – through its chimney, across its front – a
+  // little under the chimney's mouth; and two on the chimney itself.
+  roofPerches(s, count) {
+    const e = this.renderer.objs?.get(`s${s.id}`);
+    const [cx, cy] = this.middleOf(s);
+    const ground = (x, y) => this.world.terrain.heightAt(x, y);
+    const vent = e?.vents?.[0]?.at;
+    const top = vent ? vent[2] - ground(vent[0], vent[1]) : (e?.at?.top ?? 0.5) * 0.85;
+    const [ox, oy] = vent ? [vent[0], vent[1]] : [cx, cy];
+    const a = (s.angle ?? (s.rotation ?? 0) * Math.PI / 2) + Math.PI / 2 + (RIDGE.turn ?? 0);
+    const dx = Math.cos(a), dy = Math.sin(a), out = [];
+    if (vent) out.push([vent[0], vent[1], top + 0.02, 'roof'], [vent[0] + dx * 0.03, vent[1] + dy * 0.03, top + 0.02, 'roof']);
+    // a row along the ridge, a little apart; the rest down round the house
+    const row = Math.min(count - out.length, Math.floor(RIDGE.length / RIDGE.gap));
+    const mid = (cx - ox) * dx + (cy - oy) * dy;
+    for (let i = 0; i < row; i++) {
+      const t = mid + ((i + 0.5) / row - 0.5) * RIDGE.length + (Math.random() - 0.5) * RIDGE.gap * 0.4;
+      out.push([ox + dx * t, oy + dy * t, top * RIDGE.under, 'roof']);
+    }
+    if (out.length < count) out.push(...groundPerches(cx, cy, count - out.length, 0.9));
+    return out;
   }
 
   // The rooks off, all together.

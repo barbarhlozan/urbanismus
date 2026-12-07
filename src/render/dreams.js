@@ -7,8 +7,10 @@
 //   blur      the edges go out of focus and darker, as eyes do when
 //             something is wrong – a heavy blur at the rim and a lighter
 //             one reaching further in, both beating with the dark like a
-//             pulse, the picture swimming a little (two boxes over the
-//             map, #dream-blur, their middles let through by masks)
+//             pulse, its edge swimming – blurred patches coming and going
+//             in a drifting noise – and grain over it, as an old film's (two
+//             boxes over the map, .dream-blur, their middles let through
+//             by masks drawn anew a few times a second)
 //   scribble  from the edges in, a crowd of pen scribbles, tangled and
 //             thick at the rim and thinner further in, never still: they
 //             boil (a few drawings a second, each a little off the last)
@@ -28,6 +30,7 @@
 import { THEME } from '../theme.js';
 import { canvasDpr } from './dpr.js';
 import { hash } from './particles.js';
+import { valueNoise2D } from '../core/random.js';
 
 export const DREAM_FRAME = {
   style: 'blur scribble', // (see above)
@@ -38,6 +41,9 @@ export const DREAM_FRAME = {
   // middle where it starts); the dark, at its edge and how much it beats
   // (the outer box's blur, and the inner's, px)
   blur: 22, blurIn: 6, clear: 0.12, dark: 0.55, beat: 0.5, pulse: 1.4,
+  // …its edge swimming: masks a second, how far the noise pushes it, how
+  // fast the noise drifts; and the grain over it, specks a drawing
+  swim: 12, swimBy: 0.45, drift: 0.6, grain: 5000,
   // scribble: how many; how far in at most (share of the shorter side);
   // drawings a second
   scribbles: 260, reach: 0.17, boil: 8,
@@ -130,12 +136,10 @@ export class DreamFrame {
 
   // The blur boxes: how far in they reach with `k`, and how strong – the
   // inner a light blur from near the middle, the outer a heavy one at the
-  // rim – both swelling with the pulse, and the picture in them drifting a
-  // little, as eyes that can't hold it.
+  // rim – both swelling with the pulse, their edges swimming (swimMask).
   blurFrame(k) {
     if (!this.hazes) return;
     const F = DREAM_FRAME, beat = 1 + F.beat * this.pulse();
-    const sway = [Math.sin(this.time * 0.9) * 3 * k, Math.cos(this.time * 0.7) * 2 * k];
     const layers = [[F.blurIn, F.clear, 0.75], [F.blur, 0.45, 0.95]];
     this.hazes.forEach((h, i) => {
       if (k <= 0) {
@@ -146,10 +150,38 @@ export class DreamFrame {
       const from = 100 - (100 - clear * 100) * k, to = Math.max(from + 5, full * 100);
       h.style.display = '';
       h.style.backdropFilter = h.style.webkitBackdropFilter = `blur(${(px * k * beat).toFixed(2)}px)`;
-      const mask = `radial-gradient(ellipse at center, transparent ${from.toFixed(1)}%, black ${to.toFixed(1)}%)`;
-      h.style.maskImage = h.style.webkitMaskImage = mask;
-      h.style.transform = i ? `translate(${sway[0].toFixed(2)}px, ${sway[1].toFixed(2)}px) scale(1.01)` : '';
+      // (the mask a picture of its own, made anew a few times a second)
+      const tick = Math.floor(this.time * F.swim);
+      if (h.tick !== tick || Math.abs((h.maskK ?? -1) - k) > 0.02) {
+        h.tick = tick;
+        h.maskK = k;
+        const url = this.swimMask(from / 100, to / 100, i);
+        h.style.maskImage = h.style.webkitMaskImage = `url(${url})`;
+        h.style.maskSize = h.style.webkitMaskSize = '100% 100%';
+      }
     });
+  }
+
+  // A blur box's mask, swimming: clear in the middle, the blur from
+  // `from` to `to` of the way out (as an ellipse the window's shape) – its
+  // edge pushed in and out by a cloudy noise drifting two ways at once, so
+  // the blurred places come and go like something swimming in the eyes.
+  swimMask(from, to, layer) {
+    const F = DREAM_FRAME, w = 96, h = 64;
+    const c = (this.maskCanvas ??= [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: w, height: h })))[layer];
+    const g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    const n1 = (this.noise1 ??= valueNoise2D(11, 9)), n2 = (this.noise2 ??= valueNoise2D(29, 5));
+    const t = this.time * F.drift, wob = F.swimBy * (to - from + 0.2);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ex = (x / (w - 1)) * 2 - 1, ey = (y / (h - 1)) * 2 - 1, r = Math.hypot(ex, ey) / Math.SQRT2;
+        const n = n1(x + t * 7, y - t * 3 + layer * 40) * 0.65 + n2(x - t * 11, y + t * 5) * 0.35;
+        const v = Math.max(0, Math.min(1, (r - from + (n - 0.5) * 2 * wob) / Math.max(0.05, to - from)));
+        d[(y * w + x) * 4 + 3] = Math.round(v * v * (3 - 2 * v) * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL();
   }
 
   // The pulse, 0 … 1: two beats close together, then a rest.
@@ -175,6 +207,18 @@ export class DreamFrame {
     ctx.fillStyle = g;
     ctx.fillRect(-W, -W, W * 3, W * 3);
     ctx.restore();
+    // and grain over it, thicker towards the rim, never the same twice
+    const tick = Math.floor(this.time * F.boil), n = Math.round(F.grain * k);
+    ctx.fillStyle = pal.main;
+    for (let i = 0; i < n; i++) {
+      const x = hash(i, tick) * W, y = hash(tick, i + 7) * H;
+      const e = Math.hypot((x / W) * 2 - 1, (y / H) * 2 - 1) / Math.SQRT2;
+      if (hash(i + 3, tick + 1) > e * e * 1.6) continue;
+      ctx.globalAlpha = 0.15 + 0.35 * hash(i, tick + 2);
+      const sz = 0.6 + hash(i + 5, tick) * 1.4;
+      ctx.fillRect(x, y, sz, sz);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // The scribbles: each from a place on the rim, a tangle wandering in no

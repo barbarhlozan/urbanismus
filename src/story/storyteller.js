@@ -1057,6 +1057,14 @@ export class Storyteller {
         case 'bark':
           this.onBark?.(step.off, step.place ? this.standing(step.place) : null); // (main.js: audio/dog.js)
           break;
+        case 'rooks': {
+          // (main.js: sim/dreams.js) over a building, or a spot's place
+          if (step.mode === 'off') { this.onRooks?.('off'); break; }
+          const mark = this.isSpot(step.place) ? this.spotMark(step.place) : null;
+          const where = mark ? [mark.x, mark.y] : this.standing(step.place);
+          if (where) this.onRooks?.(step.mode, where);
+          break;
+        }
         case 'wait':
           await new Promise((r) => setTimeout(r, step.seconds * 1000));
           break;

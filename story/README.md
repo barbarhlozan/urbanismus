@@ -133,6 +133,7 @@ The wind blows over the meadow.
 | `silence` / `sound` | everything out there goes quiet – the birds, the rain, the wind, the radio, and nothing rings or plays by itself – over a moment / it all comes back; the voices are still heard. A silence lasts till `sound`, from one branch into the next |
 | `bells` | the church bells now, a whole peal (heard in a silence too) |
 | `hooves` | a herd tramples by, unseen, about 9 seconds (heard in a silence too) |
+| `rooks over place` / `rooks on place` / `rooks off` | a flock of rooks comes and wheels slowly over a building or a spot until `rooks off`; `on`: after a few rounds they come down and sit – along the roof's ridge and on its chimney (a spot: on the ground, pecking), one now and then up for a round and back |
 | `wait 6` | nothing is said for 6 seconds |
 | `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |
 | `announce` | the song from the village loudspeakers, heard everywhere |

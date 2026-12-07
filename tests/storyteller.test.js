@@ -410,3 +410,14 @@ test('a walk names someone with a home', () => {
   assert.deepEqual(ok.branches.get('a').steps.filter((s) => s.kind === 'go').map((s) => [s.who, s.light]), [['bohous', true]]);
   assert.equal(parseStory('::A::\nspot breh = water\ngo nobody to breh\n::').errors.length, 1);
 });
+
+test('rooks over a house, on it, and off', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  road(w, [2, 5], [10, 5]);
+  const s = w.placeStructure('house', w.grid.index(3, 6));
+  const calls = [];
+  story.onRooks = (mode, where) => calls.push([mode, where?.id ?? where]);
+  await story.run(`rooks over ${s.no}\nrooks on ${s.no}\nrooks off`);
+  assert.deepEqual(calls, [['over', s.id], ['on', s.id], ['off', undefined]]);
+});

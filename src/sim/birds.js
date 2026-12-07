@@ -22,9 +22,12 @@
 // And rooks (rooks()): a flock of big black birds, come in together, wheeling
 // slow rings over one place – a house, the pond, a field – gliding more
 // than beating, for as long as they are let; then off together (leave()).
+// Or they come down and sit: along a roof's ridge and on its chimney, or
+// on the ground, pecking – one now and then up for a round and back.
 //
 // The renderer reads birds.visible() -> { id, x, y, z, vx, vy, flap, k }:
-// `z` how high above the ground, `size` how big against a small bird, `flap` the wings' beat (radians: its sine
+// `z` how high above the ground, `size` how big against a small bird
+// (`sit`: sitting, 'roof' or 'ground', facing `face` ±1, pecking `peck`), `flap` the wings' beat (radians: its sine
 // how far up the wings are, 0 held level in a glide), `k` how far in over the map (0 out beyond its edge, 1 in).
 
 // (cells of the map the trees are kept in, grid steps)
@@ -83,6 +86,8 @@ export class BirdSystem {
   // its own ring and at its own pace, rising and sinking a little.
   wheel(b, dt) {
     const f = b.rook, o = b.orbit;
+    if (b.up > 0) b.up -= dt;
+    else if (f.landing && b.perch) return this.land(b, dt);
     const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1e-6;
     const a = Math.atan2(dy, dx) + f.dir * (0.35 + 0.6 / Math.max(1, d / o.r));
     const r = o.r * (1 + 0.15 * Math.sin(f.age * 0.3 + o.phase));
@@ -94,17 +99,34 @@ export class BirdSystem {
     b.height = o.z + 0.3 * Math.sin(f.age * 0.5 + o.phase * 2);
   }
 
+  // A rook coming down to its perch: slowing as it nears, dropping to its
+  // height, and there it sits.
+  land(b, dt) {
+    const [px, py, pz] = b.perch, dx = px - b.x, dy = py - b.y, d = Math.hypot(dx, dy);
+    if (d < 0.05) {
+      Object.assign(b, { x: px, y: py, z: pz, vx: 0, vy: 0, sit: true, gliding: true, face: Math.random() < 0.5 ? 1 : -1, fidget: 1 + Math.random() * 4 });
+      return;
+    }
+    const v = Math.min(b.cruise * 1.2, d * 1.8 + 0.25), k = Math.min(1, dt * 2.5);
+    b.vx += ((dx / d) * v - b.vx) * k;
+    b.vy += ((dy / d) * v - b.vy) * k;
+    b.height = pz + Math.min(1.5, d * 0.6);
+  }
+
   // Rooks: a flock of `count` big black birds comes in together from one
   // side and wheels over (x, y) – `r` grid steps round, `z` up – slowly,
   // gliding more than beating, the ring drifting a little about its place;
   // after `hold` seconds (Infinity: until leave()) they go off together.
-  rooks({ x, y, count = 36, r = 2.4, z = 2.6, hold = Infinity } = {}) {
+  // Given `perches` ([x, y, z, kind]… – kind 'roof' or 'ground'), after
+  // `circle` seconds they come down and sit there, one each – now and then
+  // one up again for a round or two, then back down.
+  rooks({ x, y, count = 36, r = 2.4, z = 2.6, hold = Infinity, perches = null, circle = 7 } = {}) {
     const c = this.config;
     const { cx, cy, r: far } = this.bounds();
     x ??= cx;
     y ??= cy;
     const from = Math.random() * Math.PI * 2;
-    const f = { x, y, home: [x, y], dir: Math.random() < 0.5 ? 1 : -1, birds: [], hold, age: 0 };
+    const f = { x, y, home: [x, y], dir: Math.random() < 0.5 ? 1 : -1, birds: [], hold, age: 0, circle, landing: false };
     for (let i = 0; i < count; i++) {
       const back = Math.random() * 3, side = (Math.random() - 0.5) * 3, near = Math.min(far, 12);
       const b = {
@@ -118,6 +140,7 @@ export class BirdSystem {
         beat: [0.35, 0.8], glide: [0.9, 2.4], gliding: Math.random() < 0.6, spell: Math.random() * 2,
         rook: f, orbit: { r: r * (0.45 + Math.random() * 0.85), z: z * (0.75 + Math.random() * 0.5), phase: Math.random() * 6.283 },
         size: 2.4, // (big and black: rooks, not tits)
+        perch: perches?.[i % perches.length] ?? null, up: 0,
       };
       this.birds.set(b.id, b);
       f.birds.push(b);
@@ -137,6 +160,18 @@ export class BirdSystem {
     if (!this.flocks?.length) return;
     for (const f of this.flocks) {
       f.age += dt;
+      if (f.age > f.circle) f.landing = true;
+      for (const b of f.birds) {
+        if (!b.sit) continue;
+        // sitting: turning about now and then, a ground one pecking; and
+        // once in a while up again for a round
+        if ((b.fidget -= dt) <= 0) {
+          b.fidget = 1 + Math.random() * 4;
+          if (Math.random() < 0.4) b.face = -b.face;
+          b.peck = b.perch[3] === 'ground' && Math.random() < 0.5;
+        }
+        if (Math.random() < dt / 30) Object.assign(b, { sit: false, peck: false, up: 3 + Math.random() * 6, height: b.orbit.z, vx: (Math.random() - 0.5) * b.cruise, vy: (Math.random() - 0.5) * b.cruise });
+      }
       f.x = f.home[0] + 0.8 * Math.sin(f.age * 0.07 + 1) + 0.3 * Math.sin(f.age * 0.19);
       f.y = f.home[1] + 0.8 * Math.cos(f.age * 0.05) + 0.3 * Math.sin(f.age * 0.23 + 2);
       if (f.age < f.hold || f.gone) continue;
@@ -144,6 +179,8 @@ export class BirdSystem {
       const a = Math.random() * Math.PI * 2;
       for (const b of f.birds) {
         b.rook = null;
+        b.sit = false;
+        b.height = b.orbit.z;
         b.leaving = { a: a + (Math.random() - 0.5) * 0.6, k: 0 };
       }
     }
@@ -153,6 +190,7 @@ export class BirdSystem {
   // On along its velocity; the wings beat for a while, rising, then close
   // for a dip, then beat again – and it keeps near its own height.
   fly(b, dt) {
+    if (b.sit) return;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.spell -= dt;
@@ -393,7 +431,7 @@ export class BirdSystem {
       // (how far outside the map, in grid steps: none inside it)
       const ox = Math.max(0, -b.x, b.x - (width - 1)), oy = Math.max(0, -b.y, b.y - (height - 1));
       const k = 1 - Math.min(1, Math.hypot(ox, oy) / fade);
-      if (k > 0) out.push({ id: b.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, flap: b.flap, k, size: b.size ?? 1 });
+      if (k > 0) out.push({ id: b.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, flap: b.flap, k, size: b.size ?? 1, sit: b.sit ? b.perch[3] : null, face: b.face, peck: !!b.peck });
     }
     return out;
   }
