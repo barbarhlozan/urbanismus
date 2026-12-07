@@ -26,8 +26,8 @@
 // into the town it was opened from (or out of Settings).
 //
 // Nothing here is drawn its own way: the words are plain buttons, so the
-// pen marks (penMarks.js) underline the one pointed at, put crop marks on
-// the one in keyboard focus and press them as everywhere else; boxes come
+// pen marks (penMarks.js) underline the one pointed at or in keyboard
+// focus and press them as everywhere else; boxes come
 // and go with motion.js. Change any of those and this follows.
 //
 //   new MainMenu(root, { begun, town, settings, actions })

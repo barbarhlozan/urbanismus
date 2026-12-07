@@ -44,7 +44,7 @@ waits in Settings.
 
 The UI's boxes and controls are built from shared pieces, so a change in one place reaches them
 all: boxes come and go with `src/ui/motion.js`, have pen frames from `sketchFrame.js` and marks
-on their controls from `penMarks.js` (underlined when pointed at, crop marks in keyboard focus,
+on their controls from `penMarks.js` (underlined when pointed at or in keyboard focus,
 `.choice` ticked when picked, `.toggle` boxed and crossed while on); a box of settings is a
 `.panel` with a `.panel-head`, `.setting-row`s and a `.panel-foot` (`styles.css`, Panels), its
 sliders `sketchSlider.js`.

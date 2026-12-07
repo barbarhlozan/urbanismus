@@ -1859,15 +1859,16 @@ body.touch .sk-slider { height: auto; padding: 4px 0; } /* a bigger target for a
 .pm-rel { position: relative; }
 /* each mark shows only in its state; the line under a word is drawn on
    from the left */
-.pm :is(.pm-crop, .pm-u, .pm-tick, .pm-x, .pm-strike, .pm-dot) { display: none; }
+.pm :is(.pm-u, .pm-tick, .pm-x, .pm-strike, .pm-dot) { display: none; }
 .pm .pm-u { display: inline; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 140ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0s 140ms; }
 .pm .pm-strike { stroke: var(--detail); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); }
 .pm :is(.pm-box, .pm-x) { stroke-width: calc(var(--pen-3) * var(--stroke, 1)); }
-/* pointed at (only where there's a pointer), or picked with the arrow
-   keys; and chosen (a tab, a tile, the camera…): the same line, staying –
+/* pointed at (only where there's a pointer), in keyboard focus (in place
+   of the browser's ring), or picked with the arrow keys; and chosen (a tab, a tile, the camera…): the same line, staying –
    a Build menu tab only while its drawer is open, not left on in the rail
    once it's folded */
 body:not(.touch) .pm-host:hover:not(:disabled) > .pm .pm-u,
+.pm-host:focus-visible > .pm .pm-u,
 #ui .cap-choices button.focus > .pm .pm-u,
 #ui :is(.build-menu:not(.folded) .bm-tab.on, .bm-tool.active, .hud-photo.on, .controls button.on, .chron-tab.on) > .pm .pm-u { stroke-dashoffset: 0; opacity: 1; transition-delay: 0s; }
 /* the line of words picked: ticked */
@@ -1886,9 +1887,7 @@ body:not(.touch) .pm-host:hover:not(:disabled) > .pm .pm-u,
    of ink in the corner, beating slowly, until it's picked */
 #ui .is-new > .pm .pm-dot { display: inline; fill: var(--main); stroke-width: calc(var(--pen-3) * var(--stroke, 1)); transform-box: fill-box; transform-origin: center; animation: pm-dot 1.6s ease-in-out infinite; }
 @keyframes pm-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.65; } }
-/* keyboard focus: crop marks at the corners, in place of the browser's ring */
 .pm-host:focus-visible { outline: none; }
-.pm-host:focus-visible > .pm .pm-crop { display: inline; }
 @media (prefers-reduced-motion: reduce) { .pm .pm-u { transition: none; } #ui .is-new > .pm .pm-dot { animation: none; } }
 
 /* ---------- Sketched frames (src/ui/sketchFrame.js) ---------- */

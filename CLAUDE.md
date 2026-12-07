@@ -30,7 +30,7 @@ its own, so that a change in one place reaches the whole game:
 - `src/ui/motion.js` – how boxes come and go (`reveal`, `slide`, `bump`…).
 - `src/ui/sketchFrame.js` – the pen-drawn frames (main.js `sketchFrames`).
 - `src/ui/penMarks.js` – what a control is doing, drawn in the pen: underlined when pointed
-  at, crop marks in keyboard focus, pressed, `.choice` ticked when picked, `.toggle` boxed
+  at or in keyboard focus, pressed, `.choice` ticked when picked, `.toggle` boxed
   and crossed while on, struck through when it can't be used. Plain `<button>`s get these by
   themselves.
 - `src/ui/sketchSlider.js` – the pen-drawn slider (New map, Settings).
