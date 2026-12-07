@@ -19,6 +19,7 @@ const MOTION = {
   stagger: 22, // ms between one row and the next
   press: 240,  // ms: a press, out and back
   pressScale: 1.04, // how much a pressed button grows
+  settle: 150, // ms: a building in hand gliding where it jumped to (settler)
   easeIn: 'cubic-bezier(0.2, 0.7, 0.3, 1)',      // arrives fast, settles
   land: 'cubic-bezier(0.15, 0.8, 0.25, 1)',      // arrives, slows to a stop, never past it
   easeOut: 'cubic-bezier(0.4, 0, 1, 1)',          // goes, gathering speed (no pull back first)
@@ -306,4 +307,36 @@ export function shrink(el, change, hold = 'folding') {
   };
   a.finished.then(done, done);
   running.set(el, [a]);
+}
+
+// Something on the map that has to be somewhere else all at once – a
+// building in hand turning to face the road it comes near, hopping to the
+// next dot, turned a step: it is put there at once, the jump taken back
+// and let go of over a moment, fast first and slowing as it lands, so it
+// glides there without ever trailing the pointer. jump(gaps) takes up a
+// jump (numbers: how far each value just leapt); left() is how much of
+// all of them hasn't been closed yet, to add to where it now is.
+export function settler(ms = MOTION.settle) {
+  let gaps = null, at = 0;
+  const fade = (now) => {
+    if (!gaps) return;
+    const k = Math.exp((at - now) / (ms / 3)); // (95% closed after ms)
+    gaps = gaps.map((g) => g * k);
+    at = now;
+    if (gaps.every((g) => Math.abs(g) < 1e-4)) gaps = null;
+  };
+  return {
+    jump(leaps) {
+      const now = performance.now();
+      fade(now);
+      if (typeof matchMedia === 'function' && still()) return;
+      gaps = leaps.map((l, i) => (gaps?.[i] ?? 0) - l);
+      at = now;
+    },
+    left() {
+      fade(performance.now());
+      return gaps ?? [];
+    },
+    clear() { gaps = null; },
+  };
 }

@@ -1334,7 +1334,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // Handy for debugging, with ?dev from the browser's console: cmd.help() (src/dev/commands.js).
-const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
+const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, tools, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab, without ?dev held (dev/console.js)
 const devConsole = new DevConsole(uiRoot, cmd, { hold: () => !dev });
 // TEMPORARY: the time and the fires from two drawings beside the chronicle

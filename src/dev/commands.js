@@ -13,7 +13,7 @@ import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/
 
 const STEP = 0.5; // simulated seconds per step while jumping
 
-export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, growth, story, kecy = null, annotations, unlocks, renderer = null, ambience = null, save = exportCity, menu = null, devmode = () => false }) {
+export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, growth, story, kecy = null, annotations, unlocks, tools = null, renderer = null, ambience = null, save = exportCity, menu = null, devmode = () => false }) {
   // What `cmd.spawn(name)` can make; each returns something truthy if it did.
   const SPAWN = {
     deer: () => deer.launch(),
@@ -299,6 +299,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     lock: (name) => unlocks.apply(false, name, null, 'cmd'),
     // what's unlocked as the story has it, the unlock()s and lock()s gone
     relock: () => unlocks.asStory(),
+    // a building taken in hand, as from the Build menu (to try placing it)
+    hold: (type) => (tools?.use(`build:${type}`), tools?.active?.id),
     // ?dev in the address and the tools with it, on or off (main.js setDev)
     devmode: () => (devmode() ? 'dev mode on' : 'dev mode off'),
     storyteller: story, // (for poking at from the console: its next scene, the clock stopped…)
@@ -406,6 +408,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       "cmd.clear('deer' | 'birds' | 'boats' | 'cows' | 'sheep')",
       "cmd.unlock(name) / cmd.lock(name)   as in story/unlocks.txt ('all': everything)",
       'cmd.devmode()             the tools for making the game (?dev) on or off',
+      "cmd.hold('house')         take a building in hand, as from the Build menu",
       'cmd.relock()              back to what the story has unlocked (the unlock()s and lock()s taken back)',
       "cmd.story.play('Branch') / .reset() / .reload()",
       "cmd.story.run('hour 19 hold\\nweather mist')   lines as in a branch, told now (hour, weather, a line…)",
