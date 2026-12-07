@@ -40,7 +40,7 @@ export const DREAM_FRAME = {
   // middle where it starts); the dark, at its edge and how much it beats
   // (the outer box's blur and the inner's, px; where each starts, a share
   // of the way out from the middle)
-  blur: 36, blurIn: 6, clear: 0.22, rim: 0.35, dark: 0.2, beat: 0.5, pulse: 1.4,
+  blur: 36, blurIn: 6, clear: 0.35, rim: 0.5, dark: 0.2, beat: 0.5, pulse: 1.4,
   // the shade over it: from how far out it starts, and 'dark' (the pen's
   // colour) or 'light' (the paper's: washed out, as a faded dream)
   shade: 0.4, tone: 'dark',
@@ -180,7 +180,7 @@ export class DreamFrame {
       for (let j = 0; j < n; j++) {
         const seed = j * 7.3 + layer * 3.1;
         const a = (j / n) * Math.PI * 2 + 0.7 * Math.sin(t * 0.21 + seed) + 0.3 * Math.sin(t * 0.47 + seed * 2);
-        const d = 0.78 + 0.18 * Math.sin(t * 0.33 + seed * 1.7);
+        const d = 0.86 + 0.14 * Math.sin(t * 0.33 + seed * 1.7);
         const x = 50 + 50 * d * Math.cos(a), y = 50 + 50 * d * Math.sin(a);
         const r = size * (0.55 + 0.45 * Math.sin(t * 0.4 + seed * 2.3));
         masks.push(`radial-gradient(circle ${Math.max(1, r).toFixed(0)}px at ${x.toFixed(1)}% ${y.toFixed(1)}%, black 20%, transparent 100%)`);
