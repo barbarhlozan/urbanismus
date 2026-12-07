@@ -218,10 +218,10 @@ export class CarSystem {
   }
 
   // Cars standing in a stall or at the roadside, to draw (none while cars
-  // are locked).
+  // are locked – but the story's own: sim/dreams.js car).
   *parked() {
-    if (!UNLOCKS.allowsVehicle('cars')) return;
-    for (const c of this.world.cars.values()) if (c.state === 'parked' && (c.stall >= 0 || c.curb)) yield c;
+    const all = UNLOCKS.allowsVehicle('cars');
+    for (const c of this.world.cars.values()) if (c.state === 'parked' && (c.stall >= 0 || c.curb) && (all || c.story)) yield c;
   }
 }
 

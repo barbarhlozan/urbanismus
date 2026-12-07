@@ -383,6 +383,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     dream: (kind = 'herd', opts = {}) => dreams?.start(kind, opts),
     wake: () => dreams?.wake(),
     // rooks wheeling over č. p. `no` (none: the middle of the view); false: off
+    tracks: (from, to) => dreams?.tracks(typeof from === 'number' ? world.structureByNo(from) : from, typeof to === 'number' ? world.structureByNo(to) : to),
+    car: (where) => dreams?.car(typeof where === 'number' ? world.structureByNo(where) : where),
     vision: (much = null) => dreams?.setVision(much),
     rooks: (no = null, opts = {}) => (no === false ? dreams?.rooksOff() : dreams?.rooks(no, opts)),
     hooves: () => ambience?.trample() || fail('No hooves', 'the sound is off or not started by a click yet'), // a herd tramples by (audio/hooves.js)
@@ -429,6 +431,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.radio(4)              the song from a radio in č. p. 4 (cmd.radio(): a home at random); cmd.quiet() stops it',
       "cmd.dream('herd' | 'fire' | 'fields' | 'flood', { edge: 'blur scribble' })   a dream: nobody about, the edge closing in; cmd.wake() ends it",
       'cmd.rooks(4, { count, r, z, hold })   rooks wheel over č. p. 4 (cmd.rooks(): the middle of the view); cmd.rooks(false) sends them off',
+      'cmd.tracks(4, [20, 30]) / cmd.tracks(null)   a car’s tyre tracks from č. p. 4 to a point; cmd.car([20, 30]) / cmd.car(null) a car left there',
       'cmd.vision(0.4)   the edge of a dream, blurred, this strong (0 – 1) with or without one; cmd.vision() back to the dream’s own',
       'cmd.hooves()              a herd tramples by, unseen',
       'cmd.bark(4)               a dog barks at č. p. 4 (cmd.bark(): nowhere in particular); cmd.quiet() stops it',

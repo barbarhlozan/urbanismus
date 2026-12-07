@@ -21,7 +21,8 @@
 //
 // And under the edge, what a dream leaves on the ground: the prints of
 // a herd's hooves (cloven, two little drops side by side), in a broad
-// trodden band where it ran.
+// trodden band where it ran. And waking, a car's tyre tracks in the mud
+// (the story's `tracks`), kept till the story takes them away.
 //
 //   DreamFrame.frame(open, dt, view)   open: how far in the edge is to
 //                            come, 0 (gone) to 1 (a dream's whole); `view`
@@ -71,6 +72,7 @@ export class DreamFrame {
     this.drawnK = -1;
     this.time = 0;
     this.prints = []; // [x, y, angle] on the map
+    this.ruts = []; // the same, a tyre track's
     // the blur: two boxes under the canvas, their middles let through
     if (canvas) {
       this.hazes = [0, 1].map(() => {
@@ -85,6 +87,12 @@ export class DreamFrame {
   // A hoof's print at (x, y), the animal going along `angle`.
   print(x, y, angle) {
     if (this.prints.length < 8000) this.prints.push([x, y, angle]);
+    this.printsNew = true;
+  }
+
+  // A car's tracks along `pts` ([x, y, angle] on the map); [] none.
+  setRuts(pts) {
+    this.ruts = pts;
     this.printsNew = true;
   }
 
@@ -114,13 +122,14 @@ export class DreamFrame {
     this.blurFrame(style.has('blur') ? ease(this.k) : 0);
     // (the prints are fixed to the map: drawn again as the view moves)
     const cam = view?.camera, at = cam ? `${cam.panX}|${cam.panY}|${cam.zoom}|${cam.angle}` : '';
-    const moved = this.prints.length && (at !== this.viewAt || this.printsNew);
+    const marks = this.prints.length + this.ruts.length;
+    const moved = (marks || this.printsNew) && (at !== this.viewAt || this.printsNew);
     this.viewAt = at;
     this.printsNew = false;
     // (what moves by itself – the scribbles, the pulse – drawn a few times a second)
     const tick = this.k > 0 && (style.has('scribble') || style.has('blur')) ? Math.floor(this.time * F.boil) : 0;
     const dpr = canvasDpr(), W = innerWidth, H = innerHeight, size = `${W}x${H}x${dpr}|${F.style}`;
-    if (size === this.size && Math.abs(this.k - this.drawnK) < 1e-4 && tick === this.tick && !this.pale && !this.paleDrawn && !moved && !(this.printsDrawn && !this.prints.length)) return;
+    if (size === this.size && Math.abs(this.k - this.drawnK) < 1e-4 && tick === this.tick && !this.pale && !this.paleDrawn && !moved && !(this.printsDrawn && !marks)) return;
     this.tick = tick;
     const { canvas, ctx } = this;
     if (size !== this.size) {
@@ -135,8 +144,9 @@ export class DreamFrame {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const pal = THEME.palette;
-    this.printsDrawn = this.prints.length > 0;
+    this.printsDrawn = marks > 0;
     if (this.prints.length && view) this.hooves(ctx, view, dpr, pal);
+    if (this.ruts.length && view) this.tyres(ctx, view, dpr, pal);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.paleDrawn = this.pale > 0;
     if (this.pale > 0) {
@@ -306,6 +316,32 @@ export class DreamFrame {
       }
     }
     ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // A tyre track: two ruts a car's width apart, each a row of short
+  // strokes across it – the tread pressed in the mud – never quite even.
+  tyres(ctx, { camera, project }, dpr, pal) {
+    const z = camera.zoom;
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * camera.panX, dpr * camera.panY);
+    ctx.strokeStyle = pal.main;
+    ctx.lineWidth = camera.tile * 0.009;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    const half = 0.055, tread = 0.018;
+    this.ruts.forEach(([x, y, a], i) => {
+      const ox = -Math.sin(a), oy = Math.cos(a);
+      for (const side of [-1, 1]) {
+        const j = (hash(i, side + 5) - 0.5) * 0.012;
+        const cx = x + ox * (half + j) * side, cy = y + oy * (half + j) * side;
+        const [x0, y0] = project(cx - ox * tread, cy - oy * tread);
+        const [x1, y1] = project(cx + ox * tread, cy + oy * tread);
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+      }
+    });
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 

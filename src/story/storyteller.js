@@ -398,6 +398,13 @@ export class Storyteller {
   }
 
   // What the dots over a spot hang from, and the view looks at.
+  // A building standing, or a spot's place [x, y]: where a thing out on
+  // the map is (rooks, tracks, a car), or null.
+  whereOf(ref) {
+    const mark = this.isSpot(ref) ? this.spotMark(ref) : null;
+    return mark ? [mark.x, mark.y] : this.standing(ref);
+  }
+
   spotMark(ref) {
     const p = this.state.spots?.[ref.name];
     return p ? { id: `spot:${ref.name}`, actor: true, spot: true, x: p[0], y: p[1] } : null;
@@ -418,12 +425,22 @@ export class Storyteller {
   }
 
   // Who speaks at `ref`, from here to the next `at` (the narrator not).
-  speakersAt(ref, steps) {
+  speakersAt(ref, steps, who = [], been = new Set()) {
     const here = (s) => !s.place || s.place.name === ref.name;
-    const who = [];
+    // (on into the branches it may go to – a choice's, a jump's – as the
+    // scene goes on there till another `at`)
+    const into = (to) => {
+      const b = this.script?.branches.get(to);
+      if (b && !been.has(to)) {
+        been.add(to);
+        this.speakersAt(ref, b.steps, who, been);
+      }
+    };
     for (const s of steps) {
       if (s.kind === 'at') break;
       if (s.kind === 'say' && s.speaker && !this.narrates(s.speaker) && here(s) && !who.includes(normalName(s.speaker))) who.push(normalName(s.speaker));
+      if (s.kind === 'jump') into(s.to);
+      if (s.kind === 'choice') for (const o of s.options) into(o.to);
     }
     return who;
   }
@@ -1057,6 +1074,19 @@ export class Storyteller {
         case 'bark':
           this.onBark?.(step.off, step.place ? this.standing(step.place) : null); // (main.js: audio/dog.js)
           break;
+        case 'tracks': {
+          // (main.js: sim/dreams.js) from a building or a spot's place to another
+          if (step.off) { this.onTracks?.(null); break; }
+          const a = this.whereOf(step.from), b = this.whereOf(step.to);
+          if (a && b) this.onTracks?.(a, b);
+          break;
+        }
+        case 'car': {
+          if (step.off) { this.onCar?.(null); break; }
+          const where = this.whereOf(step.place);
+          if (where) this.onCar?.(where);
+          break;
+        }
         case 'rooks': {
           // (main.js: sim/dreams.js) over a building, or a spot's place
           if (step.mode === 'off') { this.onRooks?.('off'); break; }

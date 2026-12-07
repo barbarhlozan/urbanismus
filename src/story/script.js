@@ -89,6 +89,10 @@
 //   dream herd          a dream: nobody about, the edge closing in, and a
 //                       herd running (fire, fields, flood: as sim/dreams.js);
 //                       another `dream` joins it; `wake`: all as it was
+//   tracks from <place> to <place>   a car's tyre tracks in the mud, from
+//                       the one to the other (`tracks off`: gone)
+//   car at <place>      a car left standing there, at the tracks' end if
+//                       they end there (`car off`: gone)
 //   days 3              three days on, at once (the hour kept): the
 //                       picture goes pale a moment, as a page turned
 //   wait 6              nothing is said for 6 seconds
@@ -297,6 +301,8 @@ const SOUND = /^(silence|sound|bells|hooves)\s*$/i;
 const ROOKS = /^rooks\s+(?:(over|on)\s+([^\s,]+)|(off))\s*$/i;
 const DREAM = /^dream\s+([a-z]+)\s*$/i;
 const WAKE = /^wake\s*$/i;
+const TRACKS = /^tracks\s+(?:from\s+([^\s,]+)\s+to\s+([^\s,]+)|(off))\s*$/i;
+const CAR = /^car\s+(?:at\s+([^\s,]+)|(off))\s*$/i;
 const DAYS = /^days\s+(\d+)\s*$/i;
 const VISION = /^vision\s+(off|\d+(?:[.,]\d+)?)\s*$/i;
 const WAIT = /^wait\s+(\d+(?:[.,]\d+)?)\s*$/i;
@@ -433,6 +439,10 @@ export function parseStory(text) {
       else branch.steps.push({ kind: 'dream', dream, line });
     } else if (WAKE.test(t)) {
       branch.steps.push({ kind: 'wake', line });
+    } else if ((m = TRACKS.exec(t))) {
+      branch.steps.push(m[3] ? { kind: 'tracks', off: true, line } : { kind: 'tracks', from: placeRef(m[1]), to: placeRef(m[2]), text: [m[1], m[2]], line });
+    } else if ((m = CAR.exec(t))) {
+      branch.steps.push(m[2] ? { kind: 'car', off: true, line } : { kind: 'car', place: placeRef(m[1]), text: m[1], line });
     } else if ((m = DAYS.exec(t))) {
       branch.steps.push({ kind: 'days', days: Number(m[1]), line });
     } else if ((m = VISION.exec(t))) {
@@ -530,6 +540,8 @@ export function parseStory(text) {
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
       if ((s.kind === 'radio' || s.kind === 'bark') && s.place) placeOk(s.place, s.text, s.line);
       if (s.kind === 'rooks' && s.place) whereOk(s.place, s.text, s.line);
+      if (s.kind === 'car' && s.place) whereOk(s.place, s.text, s.line);
+      if (s.kind === 'tracks' && !s.off) { whereOk(s.from, s.text[0], s.line); whereOk(s.to, s.text[1], s.line); }
       if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);
       if (s.kind === 'say' && s.place) whereOk(s.place, s.placeText, s.line);
       // (`by pond`: not a name picked, so a type – the storyteller checks it)

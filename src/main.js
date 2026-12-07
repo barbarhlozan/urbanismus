@@ -497,6 +497,8 @@ if (showcase.on) ambience.songs = false;
 // (a dog at that building, or with none standing just heard)
 story.onBark = (off, house) => (off ? ambience.hushDog() : ambience.bark(house));
 // rooks wheeling over a building or a spot, or sitting there (sim/dreams.js)
+story.onTracks = (from, to) => dreams.tracks(from, to);
+story.onCar = (where) => dreams.car(where);
 story.onDream = (kind) => dreams.start(kind);
 story.onWake = () => dreams.wake();
 // days on, at once: the hour the same, the picture pale a moment
@@ -1345,7 +1347,7 @@ function loop(now) {
   }
 }
 // dreams and omens (sim/dreams.js), for the story's uncanny turns
-const dreams = new Dreams({ world, renderer, deer, birds, ambience });
+const dreams = new Dreams({ world, renderer, deer, birds, cars: agents.cars, ambience });
 requestAnimationFrame(loop);
 
 // Handy for debugging, with ?dev from the browser's console: cmd.help() (src/dev/commands.js).

@@ -26,6 +26,9 @@
 // wake() ends it: the edge draws back, the picture goes pale a moment and
 // all is as it was.
 //
+// And what isn't a dream: a car's tracks in the mud and the car at their
+// end, left there (tracks, car), for the story's search.
+//
 // An omen is smaller and comes in the waking day: rooks, a flock of them
 // wheeling slow over one house, the pond, a field, as long as they are let
 // (BirdSystem.rooks).
@@ -53,8 +56,10 @@ function groundPerches(x, y, count, inner = 0.2) {
 }
 
 export class Dreams {
-  constructor({ world, renderer, deer, birds, ambience = null }) {
+  constructor({ world, renderer, deer, birds, cars = null, ambience = null }) {
     this.world = world;
+    this.cars = cars;
+    this.storyCar = null;
     this.renderer = renderer;
     this.deer = deer;
     this.birds = birds;
@@ -178,6 +183,46 @@ export class Dreams {
     }
     if (out.length < count) out.push(...groundPerches(cx, cy, count - out.length, 0.9));
     return out;
+  }
+
+  // Where a thing is: a building (its middle) or [x, y].
+  pointOf(where) {
+    return Array.isArray(where) ? where : this.middleOf(where);
+  }
+
+  // A car's tracks from `from` to `to` (buildings or [x, y]), a gentle bend
+  // in them, setting off from beside the building; null: gone.
+  tracks(from, to) {
+    if (!from) return this.edge.setRuts([]);
+    let [ax, ay] = this.pointOf(from);
+    const [bx, by] = this.pointOf(to);
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    // (out of the yard, not through the house)
+    if (!Array.isArray(from)) [ax, ay] = [ax + ((bx - ax) / len) * 0.9, ay + ((by - ay) / len) * 0.9];
+    const L = Math.hypot(bx - ax, by - ay) || 1, bend = 0.18 * L * (Math.random() < 0.5 ? -1 : 1);
+    const cx = (ax + bx) / 2 - ((by - ay) / L) * bend, cy = (ay + by) / 2 + ((bx - ax) / L) * bend;
+    const n = Math.max(2, Math.round(L / 0.05)), pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      const x = u * u * ax + 2 * u * t * cx + t * t * bx, y = u * u * ay + 2 * u * t * cy + t * t * by;
+      const dx = 2 * u * (cx - ax) + 2 * t * (bx - cx), dy = 2 * u * (cy - ay) + 2 * t * (by - cy);
+      pts.push([x, y, Math.atan2(dy, dx)]);
+    }
+    this.edge.setRuts(pts);
+    return pts.length;
+  }
+
+  // A car left standing at `where` (a building's side or [x, y]) – at the
+  // tracks' end, nosed their way, if they end there; null: gone.
+  car(where) {
+    if (this.storyCar) this.cars?.remove(this.storyCar);
+    this.storyCar = null;
+    if (!where || !this.cars) return false;
+    let [x, y] = this.pointOf(where), angle = Math.random() * Math.PI * 2;
+    const end = this.edge.ruts.at(-1);
+    if (end && Math.hypot(end[0] - x, end[1] - y) < 0.5) [x, y, angle] = end;
+    this.storyCar = this.cars.add({ story: true, curb: true, x, y, angle });
+    return true;
   }
 
   // The rooks off, all together.

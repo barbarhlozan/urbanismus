@@ -443,3 +443,11 @@ test('dream, wake and days', async () => {
   assert.deepEqual(calls, [['dream', 'herd'], ['dream', 'flood'], ['wake'], ['days', 3]]);
   assert.equal(parseStory('::A::\ndream nightmare\n::').errors.length, 1);
 });
+
+test('who speaks at a place: on through choices and jumps, till another at', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  story.script = parseStory('::A::\nat 1\nMilada: a\n> x -> B\n> y -> C\n::\n::B::\nVáclav: b\n-> D\n::\n::C::\nJiřina: c\nat 2\nHynek: d\n::\n::D::\nFarář: e\n::');
+  const steps = story.script.branches.get('a').steps;
+  assert.deepEqual(story.speakersAt(steps[0].place, steps.slice(1)), ['milada', 'vaclav', 'farar', 'jirina']);
+});
