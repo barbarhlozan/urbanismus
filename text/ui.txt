@@ -918,6 +918,14 @@ reason.too-sharp-a-bend
   cs: Příliš ostrý oblouk
   en: Too sharp a bend
 
+reason.it-cannot-turn-any-tighter
+  cs: Ostřeji zatočit nejde
+  en: It can't turn any tighter
+
+reason.goes-round-a-building
+  cs: Objíždí stavení
+  en: Goes round a building
+
 reason.a-junction-is-in-the-way
   cs: V cestě je křižovatka
   en: A junction is in the way
