@@ -1,7 +1,7 @@
 // Dreams, visions and omens: for the story's uncanny turns (a dream the
 // night before, a sign nobody mentions). Tried out live in
 // labs/dreams-lab.html; from the console cmd.dream('flood'), cmd.wake(),
-// cmd.omen('cross').
+// cmd.rooks(4).
 //
 // A dream takes the whole village. Its edge closes in from the screen's
 // – blurred and dark, beating, or scribbled over (render/dreams.js) –, the
@@ -23,54 +23,15 @@
 // wake() ends it: the edge draws back, the picture goes pale a moment and
 // all is as it was.
 //
-// An omen is smaller and comes in the waking day: the birds gather from
-// all round into a figure in the sky – a cross, antlers, a wreath, a
-// coffin – hold it a while and break (BirdSystem.form).
+// An omen is smaller and comes in the waking day: rooks, a flock of them
+// wheeling slow over one house, the pond, a field, as long as they are let
+// (BirdSystem.rooks).
 
 import { FireCanvas } from '../render/fire.js';
 import { DreamFrame, DREAM_FRAME } from '../render/dreams.js';
 import { fieldsOf } from './fields.js';
 
 export const DREAMS = ['herd', 'fire', 'fields', 'flood'];
-
-// The omens' figures: strokes as [across, up] points (grid steps, about
-// the middle), a bird every `gap` along them.
-const FIGURES = {
-  cross: [[[0, -2.6], [0, 2.4]], [[-1.5, 1], [1.5, 1]]],
-  antlers: [
-    [[-0.3, -1.6], [-0.9, -0.2], [-1.4, 1], [-1.6, 2.4]], [[-0.95, -0.1], [-2, 0.4]], [[-1.3, 0.9], [-2.3, 1.6]], [[-1.45, 1.6], [-0.9, 2.5]],
-    [[0.3, -1.6], [0.9, -0.2], [1.4, 1], [1.6, 2.4]], [[0.95, -0.1], [2, 0.4]], [[1.3, 0.9], [2.3, 1.6]], [[1.45, 1.6], [0.9, 2.5]],
-  ],
-  // (a funeral wreath, its two ribbons hanging)
-  wreath: [arc(0, 0.6, 1.7, 0, Math.PI * 2, 24), [[-0.2, -1.1], [-0.6, -2.4]], [[0.2, -1.1], [0.7, -2.3]]],
-  coffin: [[[-0.5, -2.4], [0.5, -2.4], [0.9, 1.2], [0.6, 2.4], [-0.6, 2.4], [-0.9, 1.2], [-0.5, -2.4]]],
-};
-export const OMENS = Object.keys(FIGURES);
-
-function arc(cx, cy, r, a0, a1, n) {
-  const pts = [];
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + ((a1 - a0) * i) / n;
-    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  return pts;
-}
-
-// A figure's points, a bird every `gap` along its strokes, `size` times.
-export function figurePoints(name, { gap = 0.24, size = 1 } = {}) {
-  const strokes = FIGURES[name];
-  if (!strokes) throw new Error(`Unknown omen '${name}' (${OMENS.join(', ')})`);
-  const out = [];
-  for (const line of strokes) {
-    let left = 0;
-    for (let i = 0; i < line.length - 1; i++) {
-      const [ax, ay] = line[i], [bx, by] = line[i + 1], len = Math.hypot(bx - ax, by - ay);
-      for (let s = left; s <= len; s += gap / size) out.push([(ax + ((bx - ax) * s) / len) * size, (ay + ((by - ay) * s) / len) * size]);
-      left = (gap / size - ((len - left) % (gap / size))) % (gap / size);
-    }
-  }
-  return out;
-}
 
 export class Dreams {
   constructor({ world, renderer, deer, birds, ambience = null }) {
@@ -132,19 +93,27 @@ export class Dreams {
     return true;
   }
 
-  // An omen: the birds into figure `name` (OMENS) over (x, y) – the middle
-  // of the view if not given – `z` grid steps up, `size` times, held `hold`
-  // seconds.
-  omen(name, { x, y, z = 3.2, size = 1, hold = 9 } = {}) {
-    const pts = figurePoints(name, { size });
-    const cam = this.renderer.camera;
-    if (x == null || y == null) [x, y] = this.viewMiddle(0.6);
-    // (the map's way that runs across the screen, left to right)
-    let [rx, ry] = cam.toWorld(1, -1);
-    const l = Math.hypot(rx, ry);
-    [rx, ry] = [rx / l, ry / l];
-    if (this.renderer.project(x + rx, y + ry)[0] < this.renderer.project(x, y)[0]) [rx, ry] = [-rx, -ry];
-    return this.birds.form(pts, { x, y, z, right: [rx, ry], hold }).birds.length;
+  // Rooks wheeling over house `no` (its number), or over (x, y), or the
+  // middle of the view; opts as BirdSystem.rooks (count, r, z, hold). A
+  // flock already there goes first.
+  rooks(where = null, opts = {}) {
+    let x = opts.x, y = opts.y;
+    if (where != null) {
+      const s = this.world.structureByNo?.(where);
+      if (!s) throw new Error(`No house č. p. ${where}`);
+      const ns = this.world.nodesOf(s).map((n) => this.world.grid.xy(n));
+      x = ns.reduce((m, p) => m + p[0], 0) / ns.length;
+      y = ns.reduce((m, p) => m + p[1], 0) / ns.length;
+    }
+    if (x == null || y == null) [x, y] = this.viewMiddle(0.55);
+    this.birds.leave();
+    return this.birds.rooks({ ...opts, x, y }).birds.length;
+  }
+
+  // The rooks off, all together.
+  rooksOff() {
+    this.birds.leave();
+    return true;
   }
 
   // The ground in the middle of the view (`down` of the way down it).

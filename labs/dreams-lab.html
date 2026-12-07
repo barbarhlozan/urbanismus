@@ -27,9 +27,9 @@
   <aside>
     <!-- Dev page: the dreams and omens (src/sim/dreams.js) tried live in the
          real game, in the frame on the left: the showcase's map, a village
-         built on it with one click, and every dream and omen with its knobs.
-         The same as cmd.dream(), cmd.wake() and cmd.omen() in its console. -->
-    <h1>Sny a znamení</h1>
+         built on it with one click, every dream and the rooks with their knobs.
+         The same as cmd.dream(), cmd.wake() and cmd.rooks() in its console. -->
+    <h1>Sny a havrani</h1>
     <p class="note">Hra vlevo je skutečná (ukázkový příběh, <code>?dev</code>). Nejdřív postav vesnici, pak sni.</p>
     <button id="village">Postavit vesnici</button>
     <button id="near">Blíž</button>
@@ -70,16 +70,18 @@
     <label class="k">krok <input type="range" id="flood.step" min="0.02" max="0.3" step="0.01" value="0.07"><span></span></label>
     <label class="k">po (s) <input type="range" id="flood.every" min="0.5" max="10" step="0.5" value="3"><span></span></label>
 
-    <h2>Znamení: ptáci v obrazci</h2>
+    <h2>Znamení: havrani</h2>
+    <p class="note">Hejno havranů krouží nad jedním místem, dokud je nerozeženeš (nebo po „drží“, když není 0).</p>
     <div>
-      <button data-omen="cross">Kříž</button>
-      <button data-omen="antlers">Paroží</button>
-      <button data-omen="wreath">Věnec</button>
-      <button data-omen="coffin">Rakev</button>
+      <button id="rooks">Nad středem</button>
+      <button id="rooksHouse">Nad č. p.</button>
+      <input type="number" id="rooksNo" value="1" min="1" style="width:46px">
+      <button id="rooksOff">Rozehnat</button>
     </div>
-    <label class="k">velikost <input type="range" id="omen.size" min="0.5" max="2.5" step="0.1" value="1"><span></span></label>
-    <label class="k">výška <input type="range" id="omen.z" min="1" max="6" step="0.2" value="3.2"><span></span></label>
-    <label class="k">drží (s) <input type="range" id="omen.hold" min="2" max="30" step="1" value="9"><span></span></label>
+    <label class="k">kusů <input type="range" id="rooks.count" min="6" max="120" step="2" value="36"><span></span></label>
+    <label class="k">kruh <input type="range" id="rooks.r" min="0.6" max="6" step="0.2" value="2.4"><span></span></label>
+    <label class="k">výška <input type="range" id="rooks.z" min="0.8" max="6" step="0.2" value="2.6"><span></span></label>
+    <label class="k">drží (s) <input type="range" id="rooks.hold" min="0" max="120" step="5" value="0"><span></span></label>
 
     <div id="status"></div>
   </aside>
@@ -147,12 +149,26 @@
       for (const b of document.querySelectorAll('[data-dream]')) b.classList.remove('on');
       say('cmd.wake()');
     };
-    for (const b of document.querySelectorAll('[data-omen]')) {
-      b.onclick = () => {
-        const n = cmd()?.omen(b.dataset.omen, knobs('omen'));
-        say(`cmd.omen('${b.dataset.omen}', ${JSON.stringify(knobs('omen'))}) – ptáků: ${n}`);
-      };
-    }
+    const rookOpts = () => {
+      const o = knobs('rooks');
+      if (!o.hold) delete o.hold; // (0: until sent off)
+      return o;
+    };
+    document.getElementById('rooks').onclick = () => {
+      const n = cmd()?.rooks(null, rookOpts());
+      say(`cmd.rooks(null, ${JSON.stringify(rookOpts())}) – havranů: ${n}`);
+    };
+    document.getElementById('rooksHouse').onclick = () => {
+      const no = +document.getElementById('rooksNo').value;
+      try {
+        const n = cmd()?.rooks(no, rookOpts());
+        say(`cmd.rooks(${no}, ${JSON.stringify(rookOpts())}) – havranů: ${n}`);
+      } catch (e) { say(e.message); }
+    };
+    document.getElementById('rooksOff').onclick = () => {
+      cmd()?.rooks(false);
+      say('cmd.rooks(false)');
+    };
   </script>
 </body>
 </html>

@@ -19,10 +19,9 @@
 // sit). They are birds as the others are – a position and a velocity each,
 // flown by fly() – so a flock's rules would reach them too.
 //
-// And an omen (form()): a big flock comes in from all sides, and for a
-// while holds still in the sky in a figure – a cross, antlers, an eye –
-// standing up facing whoever looks, its shadow on the ground a mere line;
-// then it breaks and they fly off as any birds do.
+// And rooks (rooks()): a flock of big black birds, come in together, wheeling
+// slow rings over one place – a house, the pond, a field – gliding more
+// than beating, for as long as they are let; then off together (leave()).
 //
 // The renderer reads birds.visible() -> { id, x, y, z, vx, vy, flap, k }:
 // `z` how high above the ground, `size` how big against a small bird, `flap` the wings' beat (radians: its sine
@@ -52,11 +51,11 @@ export class BirdSystem {
   update(dt, amount = 1) {
     if (!dt) return;
     this.updateTrees(dt, amount);
-    this.updateFigures(dt);
+    this.updateFlocks(dt);
     for (const [id, b] of this.birds) {
       this.steer(b, dt);
       this.fly(b, dt);
-      if (!b.slot && this.left(b)) this.birds.delete(id);
+      if (!b.rook && this.left(b)) this.birds.delete(id);
     }
     // (fewer birds: longer between them; none, and the timer waits)
     if (!(amount > 0)) return;
@@ -71,7 +70,7 @@ export class BirdSystem {
   // turning drifting at random; a flock's rules would change b.vx, b.vy
   // here from the birds around it.
   steer(b, dt) {
-    if (b.slot) return this.toSlot(b, dt);
+    if (b.rook) return this.wheel(b, dt);
     const w = this.config.wander;
     b.turn += (Math.random() * 2 - 1) * w * 4 * dt;
     b.turn = Math.max(-w, Math.min(w, b.turn * (1 - dt)));
@@ -79,72 +78,76 @@ export class BirdSystem {
     [b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c];
   }
 
-  // A bird in a figure: it makes for its place in it, slowing as it gets
-  // there, and holds there, wings going, until the figure breaks.
-  toSlot(b, dt) {
-    const [sx, sy, sz] = b.slot, dx = sx - b.x, dy = sy - b.y, d = Math.hypot(dx, dy);
-    const want = Math.min(b.cruise, d * 1.6);
-    const tx = d > 1e-4 ? (dx / d) * want : 0, ty = d > 1e-4 ? (dy / d) * want : 0;
-    const k = Math.min(1, dt * 2.5);
-    b.vx += (tx - b.vx) * k;
-    b.vy += (ty - b.vy) * k;
-    b.height = sz;
-    b.settled = d < 0.15;
+  // A rook wheeling: it makes for a point a little ahead of it on its own
+  // circle round the flock's middle, so it comes round and round, each on
+  // its own ring and at its own pace, rising and sinking a little.
+  wheel(b, dt) {
+    const f = b.rook, o = b.orbit;
+    const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1e-6;
+    const a = Math.atan2(dy, dx) + f.dir * (0.35 + 0.6 / Math.max(1, d / o.r));
+    const r = o.r * (1 + 0.15 * Math.sin(f.age * 0.3 + o.phase));
+    const tx = f.x + Math.cos(a) * r - b.x, ty = f.y + Math.sin(a) * r - b.y, t = Math.hypot(tx, ty) || 1;
+    // (still on the way there: faster)
+    const v = b.cruise * (1 + Math.min(1.5, Math.max(0, d - 2 * o.r) / 3)), k = Math.min(1, dt * 1.6);
+    b.vx += ((tx / t) * v - b.vx) * k;
+    b.vy += ((ty / t) * v - b.vy) * k;
+    b.height = o.z + 0.3 * Math.sin(f.age * 0.5 + o.phase * 2);
   }
 
-  // An omen: `pts` the figure, as [across, up] in grid steps about its
-  // middle (on a plane standing up facing the view: `right` the map's way
-  // that runs across the screen), at (x, y) and `z` above the ground. A
-  // bird for every point, coming from all round; after `hold` seconds
-  // (counted from when they are all in place) it breaks.
-  form(pts, { x, y, z = 3, right = [Math.SQRT1_2, -Math.SQRT1_2], hold = 8 } = {}) {
+  // Rooks: a flock of `count` big black birds comes in together from one
+  // side and wheels over (x, y) – `r` grid steps round, `z` up – slowly,
+  // gliding more than beating, the ring drifting a little about its place;
+  // after `hold` seconds (Infinity: until leave()) they go off together.
+  rooks({ x, y, count = 36, r = 2.4, z = 2.6, hold = Infinity } = {}) {
     const c = this.config;
-    const { cx, cy, r } = this.bounds();
+    const { cx, cy, r: far } = this.bounds();
     x ??= cx;
     y ??= cy;
-    const figure = { birds: [], hold, held: 0 };
-    for (const [u, v] of pts) {
-      const a = Math.random() * Math.PI * 2, far = r * (0.8 + Math.random() * 0.4);
-      const speed = c.speed[1] * (1.1 + Math.random() * 0.5);
+    const from = Math.random() * Math.PI * 2;
+    const f = { x, y, home: [x, y], dir: Math.random() < 0.5 ? 1 : -1, birds: [], hold, age: 0 };
+    for (let i = 0; i < count; i++) {
+      const back = Math.random() * 3, side = (Math.random() - 0.5) * 3, near = Math.min(far, 12);
       const b = {
-        id: `b${++this.seq}`, x: cx + Math.cos(a) * far, y: cy + Math.sin(a) * far, z: z + v,
-        height: z + v, turn: 0, vx: 0, vy: 0, cruise: speed,
-        flap: Math.random() * Math.PI * 2, rate: c.rate * (0.9 + Math.random() * 0.2),
-        gliding: false, spell: Math.random() * c.beat[1],
-        slot: [x + right[0] * u, y + right[1] * u, z + v], still: true,
-        size: 2.4, // (rooks, not tits: big and black)
+        id: `b${++this.seq}`,
+        x: x + Math.cos(from) * (near + back) - Math.sin(from) * side,
+        y: y + Math.sin(from) * (near + back) + Math.cos(from) * side,
+        z, height: z, turn: 0, vx: -Math.cos(from), vy: -Math.sin(from),
+        cruise: 1.1 + Math.random() * 0.6,
+        flap: Math.random() * Math.PI * 2, rate: 4 + Math.random() * 1.2,
+        // (long glides, a few slow beats between)
+        beat: [0.35, 0.8], glide: [0.9, 2.4], gliding: Math.random() < 0.6, spell: Math.random() * 2,
+        rook: f, orbit: { r: r * (0.45 + Math.random() * 0.85), z: z * (0.75 + Math.random() * 0.5), phase: Math.random() * 6.283 },
+        size: 2.4, // (big and black: rooks, not tits)
       };
       this.birds.set(b.id, b);
-      figure.birds.push(b);
+      f.birds.push(b);
     }
-    (this.figures ??= []).push(figure);
-    return figure;
+    (this.flocks ??= []).push(f);
+    return f;
   }
 
-  // The figures holding, and those breaking: each bird off on a line of its
-  // own, out and away from the figure's middle.
-  updateFigures(dt) {
-    if (!this.figures?.length) return;
-    for (const f of this.figures) {
-      const live = f.birds.filter((b) => this.birds.has(b.id));
-      if (!live.length) { f.done = true; continue; }
-      if (live.every((b) => b.settled) || f.held > 0) f.held += dt;
-      if (f.held < f.hold && !f.broken) continue;
-      if (f.broken) continue;
-      f.broken = true;
-      let mx = 0, my = 0;
-      for (const b of live) { mx += b.slot[0] / live.length; my += b.slot[1] / live.length; }
-      for (const b of live) {
-        const a = Math.atan2(b.slot[1] - my, b.slot[0] - mx) + (Math.random() - 0.5) * 0.8;
-        b.vx = Math.cos(a) * b.cruise * 0.4;
-        b.vy = Math.sin(a) * b.cruise * 0.4;
-        b.slot = null;
-        b.still = false;
-        b.height = this.config.height[1] + Math.random();
-        b.leaving = { a, k: 0 };
+  // The rooks go: all of them off the same way, out over the map's edge.
+  leave(f = null) {
+    for (const flock of this.flocks ?? []) if (!f || flock === f) flock.age = flock.hold = Math.min(flock.hold, flock.age);
+  }
+
+  // The flocks' rings drift about their place; a flock whose time is up
+  // turns off together, each bird still a little its own way.
+  updateFlocks(dt) {
+    if (!this.flocks?.length) return;
+    for (const f of this.flocks) {
+      f.age += dt;
+      f.x = f.home[0] + 0.8 * Math.sin(f.age * 0.07 + 1) + 0.3 * Math.sin(f.age * 0.19);
+      f.y = f.home[1] + 0.8 * Math.cos(f.age * 0.05) + 0.3 * Math.sin(f.age * 0.23 + 2);
+      if (f.age < f.hold || f.gone) continue;
+      f.gone = true;
+      const a = Math.random() * Math.PI * 2;
+      for (const b of f.birds) {
+        b.rook = null;
+        b.leaving = { a: a + (Math.random() - 0.5) * 0.6, k: 0 };
       }
     }
-    this.figures = this.figures.filter((f) => !f.done);
+    this.flocks = this.flocks.filter((f) => !f.gone);
   }
 
   // On along its velocity; the wings beat for a while, rising, then close
@@ -155,19 +158,19 @@ export class BirdSystem {
     b.spell -= dt;
     if (b.spell <= 0) {
       b.gliding = !b.gliding;
-      const [lo, hi] = b.gliding ? this.config.glide : this.config.beat;
+      const [lo, hi] = b.gliding ? b.glide ?? this.config.glide : b.beat ?? this.config.beat;
       b.spell = lo + Math.random() * (hi - lo);
     }
     if (b.leaving && b.leaving.k < 1) {
-      // (breaking from a figure: up to speed)
-      b.leaving.k = Math.min(1, b.leaving.k + dt / 2);
-      const v = b.cruise * (0.4 + 0.6 * b.leaving.k);
-      b.vx = Math.cos(b.leaving.a) * v;
-      b.vy = Math.sin(b.leaving.a) * v;
+      // (rooks going off: turning onto their way, up to speed)
+      b.leaving.k = Math.min(1, b.leaving.k + dt / 3);
+      const v = Math.hypot(b.vx, b.vy), k = Math.min(1, dt * 1.2);
+      b.vx += (Math.cos(b.leaving.a) * Math.max(v, b.cruise * 1.4) - b.vx) * k;
+      b.vy += (Math.sin(b.leaving.a) * Math.max(v, b.cruise * 1.4) - b.vy) * k;
     }
-    // (in a figure they hold their height, the bounding flight given up)
-    const bound = b.slot ? 0 : this.config.bound;
-    b.z += ((b.gliding ? -1 : 1) * bound + (b.height - b.z) * (b.slot ? 2 : 0.5)) * dt;
+    // (rooks don't bound as the small birds do: they hold their height)
+    const bound = b.size > 1 ? 0 : this.config.bound;
+    b.z += ((b.gliding ? -1 : 1) * bound + (b.height - b.z) * 0.5) * dt;
     if (!b.gliding) b.flap += dt * b.rate * Math.PI * 2;
     // a glide holds the wings out level: the beat eases to where they are
     else b.flap -= Math.sin(b.flap) * Math.min(1, dt * 4);

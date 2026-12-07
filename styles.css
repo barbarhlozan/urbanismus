@@ -97,7 +97,7 @@ html, body {
 }
 #smoke, #clouds-above, #rain, #dream { position: fixed; left: 0; top: 0; pointer-events: none; }
 /* a dream's blurred edges (src/render/dreams.js): the map seen through it */
-#dream-blur { position: fixed; inset: 0; pointer-events: none; display: none; }
+.dream-blur { position: fixed; inset: 0; pointer-events: none; display: none; }
 #map { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* the terrain, the meadow and the lots drawn with WebGL from their SVG
    (Renderer.makeGlMirrors): its shapes not shown, but for what's in a

@@ -5,9 +5,10 @@
 // How it looks (`style`, any of these together):
 //
 //   blur      the edges go out of focus and darker, as eyes do when
-//             something is wrong, the darkness slowly beating like a pulse
-//             (the blur: a box over the map, #dream-blur, its middle let
-//             through by a mask)
+//             something is wrong – a heavy blur at the rim and a lighter
+//             one reaching further in, both beating with the dark like a
+//             pulse, the picture swimming a little (two boxes over the
+//             map, #dream-blur, their middles let through by masks)
 //   scribble  from the edges in, a crowd of pen scribbles, tangled and
 //             thick at the rim and thinner further in, never still: they
 //             boil (a few drawings a second, each a little off the last)
@@ -35,7 +36,8 @@ export const DREAM_FRAME = {
   pale: 1.6,    // s the picture stays pale after waking, fading
   // blur: how much, px; how far in it reaches (share of the way to the
   // middle where it starts); the dark, at its edge and how much it beats
-  blur: 10, clear: 0.35, dark: 0.5, beat: 0.45, pulse: 1.4,
+  // (the outer box's blur, and the inner's, px)
+  blur: 22, blurIn: 6, clear: 0.12, dark: 0.55, beat: 0.5, pulse: 1.4,
   // scribble: how many; how far in at most (share of the shorter side);
   // drawings a second
   scribbles: 260, reach: 0.17, boil: 8,
@@ -56,11 +58,14 @@ export class DreamFrame {
     this.drawnK = -1;
     this.time = 0;
     this.prints = []; // [x, y, angle] on the map
-    // the blur: a box under the canvas, its middle let through
+    // the blur: two boxes under the canvas, their middles let through
     if (canvas) {
-      this.haze = document.createElement('div');
-      this.haze.id = 'dream-blur';
-      canvas.before(this.haze);
+      this.hazes = [0, 1].map(() => {
+        const h = document.createElement('div');
+        h.className = 'dream-blur';
+        canvas.before(h);
+        return h;
+      });
     }
   }
 
@@ -123,27 +128,41 @@ export class DreamFrame {
     if (style.has('cutout')) this.border(ctx, W, H, k, pal);
   }
 
-  // The blur box: how far in it reaches with `k`, and how strong.
+  // The blur boxes: how far in they reach with `k`, and how strong – the
+  // inner a light blur from near the middle, the outer a heavy one at the
+  // rim – both swelling with the pulse, and the picture in them drifting a
+  // little, as eyes that can't hold it.
   blurFrame(k) {
-    const h = this.haze;
-    if (!h) return;
-    if (k <= 0) {
-      if (h.style.display !== 'none') h.style.display = 'none';
-      return;
-    }
-    const F = DREAM_FRAME, from = 100 - (100 - F.clear * 100) * k;
-    h.style.display = '';
-    h.style.backdropFilter = h.style.webkitBackdropFilter = `blur(${(F.blur * k).toFixed(2)}px)`;
-    const mask = `radial-gradient(ellipse at center, transparent ${from.toFixed(1)}%, black 100%)`;
-    h.style.maskImage = h.style.webkitMaskImage = mask;
+    if (!this.hazes) return;
+    const F = DREAM_FRAME, beat = 1 + F.beat * this.pulse();
+    const sway = [Math.sin(this.time * 0.9) * 3 * k, Math.cos(this.time * 0.7) * 2 * k];
+    const layers = [[F.blurIn, F.clear, 0.75], [F.blur, 0.45, 0.95]];
+    this.hazes.forEach((h, i) => {
+      if (k <= 0) {
+        if (h.style.display !== 'none') h.style.display = 'none';
+        return;
+      }
+      const [px, clear, full] = layers[i];
+      const from = 100 - (100 - clear * 100) * k, to = Math.max(from + 5, full * 100);
+      h.style.display = '';
+      h.style.backdropFilter = h.style.webkitBackdropFilter = `blur(${(px * k * beat).toFixed(2)}px)`;
+      const mask = `radial-gradient(ellipse at center, transparent ${from.toFixed(1)}%, black ${to.toFixed(1)}%)`;
+      h.style.maskImage = h.style.webkitMaskImage = mask;
+      h.style.transform = i ? `translate(${sway[0].toFixed(2)}px, ${sway[1].toFixed(2)}px) scale(1.01)` : '';
+    });
+  }
+
+  // The pulse, 0 … 1: two beats close together, then a rest.
+  pulse() {
+    const t = (this.time / DREAM_FRAME.pulse) % 1;
+    return Math.exp(-((t - 0.1) ** 2) / 0.004) + 0.6 * Math.exp(-((t - 0.3) ** 2) / 0.004);
   }
 
   // Dark at the edges, fading towards the middle, beating as a pulse does:
   // two beats close together, then a rest.
   vignette(ctx, W, H, k, pal) {
-    const F = DREAM_FRAME, t = (this.time / F.pulse) % 1;
-    const beat = Math.exp(-((t - 0.1) ** 2) / 0.004) + 0.6 * Math.exp(-((t - 0.3) ** 2) / 0.004);
-    const dark = F.dark * k * (1 + F.beat * beat);
+    const F = DREAM_FRAME;
+    const dark = F.dark * k * (1 + F.beat * this.pulse());
     const r = Math.hypot(W, H) / 2;
     const g = ctx.createRadialGradient(W / 2, H / 2, r * (1 - (1 - F.clear) * k), W / 2, H / 2, r);
     g.addColorStop(0, rgba(pal.main, 0));

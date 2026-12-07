@@ -382,8 +382,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     // than one at once if asked again – until cmd.wake()
     dream: (kind = 'herd', opts = {}) => dreams?.start(kind, opts),
     wake: () => dreams?.wake(),
-    // the birds in a figure: 'cross', 'antlers', 'wreath', 'coffin'
-    omen: (name = 'cross', opts = {}) => dreams?.omen(name, opts),
+    // rooks wheeling over č. p. `no` (none: the middle of the view); false: off
+    rooks: (no = null, opts = {}) => (no === false ? dreams?.rooksOff() : dreams?.rooks(no, opts)),
     hooves: () => ambience?.trample() || fail('No hooves', 'the sound is off or not started by a click yet'), // a herd tramples by (audio/hooves.js)
     // a dog barks at č. p. `no` (none: nowhere in particular; audio/dog.js)
     bark(no = null) {
@@ -427,7 +427,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.bells()               the church bells ring now (the sound on, after a click)',
       'cmd.radio(4)              the song from a radio in č. p. 4 (cmd.radio(): a home at random); cmd.quiet() stops it',
       "cmd.dream('herd' | 'fire' | 'fields' | 'flood', { edge: 'blur scribble' })   a dream: nobody about, the edge closing in; cmd.wake() ends it",
-      "cmd.omen('cross' | 'antlers' | 'wreath' | 'coffin')   the birds gather into a figure in the sky, hold it and break",
+      'cmd.rooks(4, { count, r, z, hold })   rooks wheel over č. p. 4 (cmd.rooks(): the middle of the view); cmd.rooks(false) sends them off',
       'cmd.hooves()              a herd tramples by, unseen',
       'cmd.bark(4)               a dog barks at č. p. 4 (cmd.bark(): nowhere in particular); cmd.quiet() stops it',
       'cmd.announce()            the song from the village loudspeakers (obecní rozhlas)',
