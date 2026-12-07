@@ -3,7 +3,9 @@
 // `chronicle:` lines do their part, and it's all kept with the town.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flatWorld, road } from './helpers.js';
+import { flatWorld, road, path } from './helpers.js';
+import { WalkNetwork } from '../src/sim/walking.js';
+import { UNLOCKS } from '../src/story/unlocks.js';
 import { Storyteller } from '../src/story/storyteller.js';
 import { parseStory } from '../src/story/script.js';
 import { Chronicle } from '../src/sim/chronicle.js';
@@ -402,6 +404,60 @@ test('a scene at a house: the others walk there from their homes, and back', asy
   for (let i = 0; i < 100 && actors.size; i++) teller.walk(0.25);
   assert.equal(actors.size, 0); // (both in again)
   assert.ok(b.no);
+});
+
+// A footpath that runs their way is walked, though it's a good deal longer
+// than across; over the grass only to it and from it.
+test('the story\'s people keep to a path that runs their way', () => {
+  const w = flatWorld(30, 30);
+  UNLOCKS.setWorld(w);
+  path(w, [4, 4], [4, 20]);
+  path(w, [4, 20], [20, 20]);
+  const teller = new Storyteller({ world: w, agents: { actors: new Map(), walk: new WalkNetwork(w, CONFIG) }, dialogue: {}, config: CONFIG });
+  const pts = teller.wayBetween([5, 5], [19, 19], 'actor:x');
+  const onPath = pts.filter(([x, y]) => Math.abs(x - 4) < 0.3 || Math.abs(y - 20) < 0.3).length;
+  assert.ok(onPath > pts.length * 0.6, `${onPath} of ${pts.length} on the path`);
+  // with no path, straight across
+  const bare = new Storyteller({ world: flatWorld(30, 30), agents: { actors: new Map() }, dialogue: {}, config: CONFIG });
+  assert.ok(bare.wayBetween([5, 5], [19, 19]).every(([x, y]) => Math.abs(x - y) < 0.5));
+});
+
+// Out of the door they stand a moment, get going, slow down coming up, and
+// stop a moment at the door before they go in; the corners rounded off.
+test('a walk eases in and out, and turns no sharp corner', () => {
+  const w = flatWorld(30, 30);
+  const teller = new Storyteller({ world: w, agents: { actors: new Map() }, dialogue: {}, config: CONFIG });
+  const way = teller.rounded([0, 0], [[5, 0], [5, 5]]);
+  for (let i = 1; i < way.length - 1; i++) {
+    const [p, q, r] = [way[i - 1], way[i], way[i + 1]];
+    const turn = Math.abs(Math.atan2(r[1] - q[1], r[0] - q[0]) - Math.atan2(q[1] - p[1], q[0] - p[0]));
+    assert.ok(turn < Math.PI / 3, `a ${turn} turn`);
+  }
+  const a = { id: 'actor:x', x: 0, y: 0, to: [5, 0], path: [] };
+  a.going = 0;
+  const first = teller.stride(a, 0.1);
+  a.going = 3;
+  const mid = teller.stride(a, 0.1);
+  a.x = 4.9;
+  const last = teller.stride(a, 0.1);
+  assert.ok(first < mid * 0.5 && last < mid * 0.6, `${first} ${mid} ${last}`);
+});
+
+// `drunk bohous`: from then on he reels from one side of the way to the
+// other (never into the water), slower; `sober bohous` and he walks straight.
+test('someone drunk reels about the way', async () => {
+  const s = parseStory('::A::\nhome bohous = statek "Bohouš"\ndrunk bohous\nsober Bohouš\n::');
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(s.branches.get('a').steps.filter((st) => st.kind === 'drunk').map((st) => [st.who, st.sober]), [['bohous', false], ['bohous', true]]);
+  assert.equal(parseStory('::A::\ndrunk nobody\n::').errors.length, 1);
+  const w = flatWorld(30, 30);
+  const teller = new Storyteller({ world: w, agents: { actors: new Map() }, dialogue: {}, config: CONFIG });
+  const off = (pts) => Math.max(...pts.map(([, y]) => Math.abs(y - 5)));
+  const straight = { id: 'actor:a', x: 2, y: 5 }, reeling = { id: 'actor:b', x: 2, y: 5, drunk: true };
+  teller.goTo(straight, [20, 5], null, { whole: true });
+  teller.goTo(reeling, [20, 5], null, { whole: true });
+  assert.ok(off(reeling.path) > 0.1 && off(reeling.path) > off(straight.path) * 1.3, `${off(reeling.path)} ${off(straight.path)}`);
+  assert.ok(Math.hypot(reeling.path.at(-1)[0] - 20, reeling.path.at(-1)[1] - 5) < 1e-9); // there in the end
 });
 
 test('a walk names someone with a home', () => {
