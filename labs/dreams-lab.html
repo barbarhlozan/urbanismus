@@ -50,6 +50,17 @@
     </div>
     <button id="wake">Probudit</button>
 
+    <h2>Vidění (jako <code>vision 0.4</code> v příběhu)</h2>
+    <p class="note">Jen okraj, i bez snu; „sen“ vrátí sílu snu.</p>
+    <div>
+      <button data-vision="0">vypnout</button>
+      <button data-vision="0.2">0.2</button>
+      <button data-vision="0.4">0.4</button>
+      <button data-vision="0.6">0.6</button>
+      <button data-vision="1">1</button>
+      <button data-vision="">sen</button>
+    </div>
+
     <h2>Rozmazání</h2>
     <p class="note">Mění se hned, i během snu.</p>
     <label class="k">síla (px) <input type="range" id="frame.blur" min="0" max="40" step="1" value="36"><span></span></label>
@@ -172,6 +183,14 @@
       for (const b of document.querySelectorAll('[data-dream]')) b.classList.remove('on');
       say('cmd.wake()');
     };
+    for (const b of document.querySelectorAll('[data-vision]')) {
+      b.onclick = () => {
+        const v = b.dataset.vision === '' ? null : Number(b.dataset.vision);
+        frameNow();
+        cmd()?.vision(v);
+        say(`cmd.vision(${v ?? ''})`);
+      };
+    }
     const rookOpts = () => {
       const o = knobs('rooks');
       if (!o.hold) delete o.hold; // (0: until sent off)

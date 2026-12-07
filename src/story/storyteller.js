@@ -1065,6 +1065,9 @@ export class Storyteller {
           if (where) this.onRooks?.(step.mode, where);
           break;
         }
+        case 'vision':
+          this.onVision?.(step.much); // (main.js: sim/dreams.js setVision)
+          break;
         case 'wait':
           await new Promise((r) => setTimeout(r, step.seconds * 1000));
           break;

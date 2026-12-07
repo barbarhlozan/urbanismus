@@ -82,6 +82,10 @@
 //   rooks over <place>  a flock of rooks wheels over it (a building or a
 //                       spot); `rooks on <place>`: and comes down to sit,
 //                       on its roof or the ground; `rooks off`: they go
+//   vision 0.4          the edges of the picture blur and darken, as eyes
+//                       do when something is wrong: 0 – 1 how much
+//                       (`vision 1` a dream's whole), it creeping in or
+//                       back a few seconds; `vision off`: gone
 //   wait 6              nothing is said for 6 seconds
 //   songs off / songs on   whether a radio plays now and then by itself
 // A <place> is a house number or a name picked; exists(place) in a
@@ -286,6 +290,7 @@ const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
 const SOUND = /^(silence|sound|bells|hooves)\s*$/i;
 const ROOKS = /^rooks\s+(?:(over|on)\s+([^\s,]+)|(off))\s*$/i;
+const VISION = /^vision\s+(off|\d+(?:[.,]\d+)?)\s*$/i;
 const WAIT = /^wait\s+(\d+(?:[.,]\d+)?)\s*$/i;
 const SONGS = /^songs\s+(on|off)\s*$/i;
 
@@ -414,6 +419,10 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'bark', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if ((m = ROOKS.exec(t))) {
       branch.steps.push(m[3] ? { kind: 'rooks', mode: 'off', line } : { kind: 'rooks', mode: m[1].toLowerCase(), place: placeRef(m[2]), text: m[2], line });
+    } else if ((m = VISION.exec(t))) {
+      const much = m[1].toLowerCase() === 'off' ? 0 : Number(m[1].replace(',', '.'));
+      if (much > 1) fail(line, `vision ${m[1]}: how much, 0 – 1`);
+      else branch.steps.push({ kind: 'vision', much, line });
     } else if ((m = WAIT.exec(t))) {
       branch.steps.push({ kind: 'wait', seconds: Number(m[1].replace(',', '.')), line });
     } else if (ANNOUNCE.test(t)) {

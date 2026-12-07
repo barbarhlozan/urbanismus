@@ -23,9 +23,11 @@
 // a herd's hooves (cloven, two little drops side by side), in a broad
 // trodden band where it ran.
 //
-//   DreamFrame.frame(open, dt, view)   open: dreaming or not; `view` the
-//                            camera and a world -> scene px projection, for
-//                            the prints; draws only while something moves
+//   DreamFrame.frame(open, dt, view)   open: how far in the edge is to
+//                            come, 0 (gone) to 1 (a dream's whole); `view`
+//                            the camera and a world -> scene px projection,
+//                            for the prints; draws only while something moves
+//   DreamFrame.waken()       the picture goes pale as the edge draws back
 
 import { THEME } from '../theme.js';
 import { canvasDpr } from './dpr.js';
@@ -85,16 +87,22 @@ export class DreamFrame {
     this.printsNew = true;
   }
 
-  // One frame: `open` whether a dream is on, `dt` real seconds.
+  // Waking: as the edge draws back, the picture goes pale a moment.
+  waken() {
+    if (this.k > 0) this.pale = 1;
+  }
+
+  // One frame: `open` how far in the edge is to come (0 – 1; true 1), `dt`
+  // real seconds. It goes there at the same pace whatever the way, so a
+  // little more of it comes in a little time.
   frame(open, dt, view = null) {
     if (!this.ctx) return;
-    const was = this.k;
     const F = DREAM_FRAME;
     const style = new Set(String(F.style).split(/\s+/));
     this.time += dt;
-    this.k = Math.max(0, Math.min(1, this.k + (open ? dt / F.close : -dt / F.open)));
-    if (was > 0 && !open && this.k < was && this.wasOpen) this.pale = 1;
-    this.wasOpen = open;
+    const to = Math.max(0, Math.min(1, +open));
+    open = to > 0;
+    this.k = this.k < to ? Math.min(to, this.k + dt / F.close) : Math.max(to, this.k - dt / F.open);
     if (!open && this.pale > 0) this.pale = Math.max(0, this.pale - dt / F.pale);
     if (!open && this.k === 0) this.prints = [];
     this.blurFrame(style.has('blur') ? ease(this.k) : 0);

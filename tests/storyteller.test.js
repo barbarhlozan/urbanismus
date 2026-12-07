@@ -421,3 +421,13 @@ test('rooks over a house, on it, and off', async () => {
   await story.run(`rooks over ${s.no}\nrooks on ${s.no}\nrooks off`);
   assert.deepEqual(calls, [['over', s.id], ['on', s.id], ['off', undefined]]);
 });
+
+test('vision: how much, and off', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  const calls = [];
+  story.onVision = (much) => calls.push(much);
+  await story.run('vision 0.4\nvision 1\nvision off');
+  assert.deepEqual(calls, [0.4, 1, 0]);
+  assert.equal(parseStory('::A::\nvision 2\n::').errors.length, 1);
+});

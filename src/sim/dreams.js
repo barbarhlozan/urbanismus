@@ -20,6 +20,9 @@
 //            and the church standing out of it (the mist's drawing,
 //            render/mist.js floodSVG)
 //
+// How strong the edge is the story says too (setVision: `vision 0.4`), and
+// without a dream it is a waking day's unease.
+//
 // wake() ends it: the edge draws back, the picture goes pale a moment and
 // all is as it was.
 //
@@ -57,6 +60,7 @@ export class Dreams {
     this.birds = birds;
     this.ambience = ambience;
     this.on = null; // { kinds: Set, … } while dreaming
+    this.vision = null; // how strong the edge is, 0 – 1, when the story says (null: a dream's whole)
     this.edge = new DreamFrame(document.getElementById('dream'));
   }
 
@@ -110,6 +114,18 @@ export class Dreams {
     renderer.setFlood(0);
     renderer.dreaming = false;
     this.on = null;
+    this.vision = null;
+    this.edge.waken();
+    return true;
+  }
+
+  // How strong the edge is, 0 (gone) to 1 (a dream's whole): the story's
+  // `vision 0.4`, a blur creeping in at the edges of the waking day as
+  // much as of a dream; null back to the dream's own (whole while one is
+  // on, none without).
+  setVision(v) {
+    if (v != null && !(v >= 0 && v <= 1)) throw new Error('vision: how strong, 0 … 1');
+    this.vision = v;
     return true;
   }
 
@@ -180,7 +196,7 @@ export class Dreams {
   update(dt, simDt) {
     const on = this.on;
     const r = this.renderer;
-    this.edge.frame(!!on, dt, { camera: r.camera, project: (x, y) => r.project(x, y) });
+    this.edge.frame(this.vision ?? (on ? 1 : 0), dt, { camera: r.camera, project: (x, y) => r.project(x, y) });
     if (!on) return;
     if (on.herd) {
       // the prints they leave, one every so far each runs

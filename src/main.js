@@ -497,6 +497,7 @@ if (showcase.on) ambience.songs = false;
 // (a dog at that building, or with none standing just heard)
 story.onBark = (off, house) => (off ? ambience.hushDog() : ambience.bark(house));
 // rooks wheeling over a building or a spot, or sitting there (sim/dreams.js)
+story.onVision = (much) => dreams.setVision(much);
 story.onRooks = (mode, where) => (mode === 'off' ? dreams.rooksOff() : dreams.rooks(where, { sit: mode === 'on' ? 'roof' : null }));
 story.onRadio = (what, house) => (what === 'off' ? ambience.quiet() : what === 'announce' ? ambience.announce() : ambience.playRadio(house ?? undefined));
 if (world.story.day) {
