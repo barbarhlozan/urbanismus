@@ -509,3 +509,56 @@ test('a walk names someone with a home', () => {
   assert.deepEqual(ok.branches.get('a').steps.filter((s) => s.kind === 'go').map((s) => [s.who, s.light]), [['bohous', true]]);
   assert.equal(parseStory('::A::\nspot breh = water\ngo nobody to breh\n::').errors.length, 1);
 });
+
+test('rooks over a house, on it, and off', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  road(w, [2, 5], [10, 5]);
+  const s = w.placeStructure('house', w.grid.index(3, 6));
+  const calls = [];
+  story.onRooks = (mode, where) => calls.push([mode, where?.id ?? where]);
+  await story.run(`rooks over ${s.no}\nrooks on ${s.no}\nrooks off`);
+  assert.deepEqual(calls, [['over', s.id], ['on', s.id], ['off', undefined]]);
+});
+
+test('vision: how much, and off', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  const calls = [];
+  story.onVision = (much) => calls.push(much);
+  await story.run('vision 0.4\nvision 1\nvision off');
+  assert.deepEqual(calls, [0.4, 1, 0]);
+  assert.equal(parseStory('::A::\nvision 2\n::').errors.length, 1);
+});
+
+test('dream, wake and days', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  const calls = [];
+  story.onDream = (kind) => calls.push(['dream', kind]);
+  story.onWake = () => calls.push(['wake']);
+  story.onDays = (n) => calls.push(['days', n]);
+  await story.run('dream herd\ndream flood\nwake\ndays 3');
+  assert.deepEqual(calls, [['dream', 'herd'], ['dream', 'flood'], ['wake'], ['days', 3]]);
+  assert.equal(parseStory('::A::\ndream nightmare\n::').errors.length, 1);
+});
+
+test('who speaks at a place: on through choices and jumps, till another at', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  story.script = parseStory('::A::\nat 1\nMilada: a\n> x -> B\n> y -> C\n::\n::B::\nVáclav: b\n-> D\n::\n::C::\nJiřina: c\nat 2\nHynek: d\n::\n::D::\nFarář: e\n::');
+  const steps = story.script.branches.get('a').steps;
+  assert.deepEqual(story.speakersAt(steps[0].place, steps.slice(1)), ['milada', 'vaclav', 'farar', 'jirina']);
+});
+
+test('a car stuck at a lane\'s end, and one driving off', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  road(w, [2, 5], [10, 5]);
+  const s = w.placeStructure('house', w.grid.index(3, 6));
+  const calls = [];
+  story.onCar = (where, opts) => calls.push(['car', opts.stuck]);
+  story.onDrive = (from, opts) => calls.push(['drive', from.id, opts.lights]);
+  await story.run(`drive from ${s.no} with lights\ncar at ${s.no} stuck`);
+  assert.deepEqual(calls, [['drive', s.id, true], ['car', true]]);
+});

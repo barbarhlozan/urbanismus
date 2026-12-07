@@ -23,6 +23,21 @@ const outline = (pts) => ({ pts });
 // pen in --strokes, how dark its shadow (0 … 1).
 const BIRD = { span: 0.05, least: 3, pen: 0.9, shadow: 0.14 };
 
+// A rook sitting, seen from the side, `u` px to its length's half, facing
+// `face` (±1; 1 right): its body hunched, tail down, head and the long
+// beak forward (`peck`: down to the ground), a stroke filling it in, and
+// its legs. Strokes of [x, y] points.
+function rookSitting(x, y, u, face = 1, peck = false) {
+  const P = (px, py) => [x + px * u * face, y + py * u];
+  const head = peck ? [[0.5, -0.5], [0.8, -0.35], [1.15, -0.05], [0.75, -0.2]] : [[0.45, -0.95], [0.7, -1.1], [1.2, -0.95], [0.7, -0.82]];
+  return [
+    { pts: [P(-1.1, -0.1), P(-0.5, -0.7), ...head.map(([a, b]) => P(a, b)), P(0.45, -0.35), P(-0.1, -0.2), P(-1.1, -0.1)] },
+    { pts: [P(-0.8, -0.3), P(-0.2, -0.55), P(0.4, -0.6)] },
+    { pts: [P(-0.1, -0.2), P(-0.1, 0)] },
+    { pts: [P(0.15, -0.25), P(0.2, 0)] },
+  ];
+}
+
 // The plain mark for a car far out: a square dot.
 let CAR_MARK = null;
 
@@ -118,7 +133,7 @@ export class MoverDrawing {
       el.sy = sy;
       // (not squashed as it steps: its outline boiling is enough)
       el.squash = 1;
-      this.pen.draw(el.shapes, sx, sy, growScale(now - el.born), el.mirror, 0, el.squash);
+      this.pen.draw(el.shapes, sx, sy, growScale(now - el.born) * (d.size ?? 1), el.mirror, 0, el.squash);
     }
     for (const [id, el] of this.deerEls) {
       if (seen.has(id)) continue;
@@ -147,22 +162,28 @@ export class MoverDrawing {
     const shade = BIRD.shadow * (1 - (this.light?.night ?? 0));
     const width = this.strokeK * BIRD.pen;
     const marks = [], shadows = [];
+    const sitters = [];
     for (const b of this.birds.visible()) {
       const [sx, sy] = this.project(b.x, b.y, b.z);
       if (!this.penTop.onScreen(sx, sy)) continue;
+      if (b.sit) {
+        // sitting (a rook on a roof, or on the ground): seen from the side
+        (b.sit === 'roof' ? marks : sitters).push({ colour: 'main', width: width * 1.4, k: b.k, subs: rookSitting(sx, sy, half * (b.size ?? 1) * 0.8, b.face, b.peck) });
+        continue;
+      }
       // which way it goes on the screen
       const [ax, ay] = this.project(b.x + b.vx, b.y + b.vy, b.z);
       const v = Math.hypot(ax - sx, ay - sy) || 1;
       const hx = (ax - sx) / v, hy = (ay - sy) / v;
-      const bank = hx * hy * 0.2, wide = half * (0.65 + 0.35 * Math.abs(hy));
+      const big = b.size ?? 1, bank = hx * hy * 0.2, wide = half * big * (0.65 + 0.35 * Math.abs(hy));
       const c = Math.cos(bank), s = Math.sin(bank);
       const lift = Math.sin(b.flap);
       const glyph = (x0, y0, flat) => {
-        const at = (x, y) => [x0 + (x * c - y * s) * wide, y0 + (x * s + y * c) * half * flat];
+        const at = (x, y) => [x0 + (x * c - y * s) * wide, y0 + (x * s + y * c) * half * big * flat];
         const tip = 0.1 - lift * 0.65, wrist = -0.22 - lift * 0.25;
         return [at(-1, tip), at(-0.45, wrist), at(0, 0), at(0.45, wrist), at(1, tip)];
       };
-      marks.push({ colour: 'main', width, k: b.k, subs: [{ pts: glyph(sx, sy, 1) }] });
+      marks.push({ colour: 'main', width: width * Math.sqrt(big), k: b.k, subs: [{ pts: glyph(sx, sy, 1) }] });
       if (shade > 0.01) {
         const [gx, gy] = this.project(b.x, b.y);
         shadows.push({ colour: 'detail', width: width * 1.4, k: b.k * shade, subs: [{ pts: glyph(gx, gy, 0.5) }] });
@@ -171,6 +192,8 @@ export class MoverDrawing {
     // (one note per bird: each fades on its own)
     for (const { k, ...m } of shadows) this.pen.marks([m], k);
     for (const { k, ...m } of marks) this.penTop.marks([m], k);
+    // (on the ground: under the buildings, which may stand in front)
+    for (const { k, ...m } of sitters) this.pen.marks([m], k);
   }
 
   // People and vehicles grow out of the building they leave and shrink back
@@ -269,8 +292,11 @@ export class MoverDrawing {
       el.squash = 1;
       if (this.camera.zoom >= VEHICLES.minZoom) {
         const ux = Math.cos(c.angle) * 0.08, uy = Math.sin(c.angle) * 0.08;
-        el.shear = this.slopeShear([c.x - ux, c.y - uy], [c.x + ux, c.y + uy]);
-        if (el.puffs?.length) this.exhaust(el, c.x - ux, c.y - uy, now); // (the last of it, as it pulled in)
+        // (the story's, sunk in a ditch: leaning, `tilt`)
+        el.shear = this.slopeShear([c.x - ux, c.y - uy], [c.x + ux, c.y + uy]) + (c.tilt ?? 0);
+        if (c.driven != null) el.walked = c.driven; // (puffing as it goes)
+        if (c.driven != null) this.exhaust(el, c.x - ux, c.y - uy, now);
+        else if (el.puffs?.length) this.exhaust(el, c.x - ux, c.y - uy, now); // (the last of it, as it pulled in)
       } else el.shear = 0;
       this.drawAgent(el, growScale(now - el.born));
     }

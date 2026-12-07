@@ -480,10 +480,12 @@ export class Renderer {
     if (this.showAgents) {
       this.pen.begin(this.camera, this.strokeK);
       this.penTop.begin(this.camera, this.strokeK);
-      this.renderBoats();  // on the water, under everything else that moves
+      // (in a dream nobody is about: no people, no cars, no trains – the
+      // animals and the birds only; sim/dreams.js)
+      if (!this.dreaming) this.renderBoats();  // on the water, under everything else that moves
       this.renderAnimals();
-      this.renderTrains(); // under the people and cars (or over everything)
-      this.renderAgents();
+      if (!this.dreaming) this.renderTrains(); // under the people and cars (or over everything)
+      if (!this.dreaming) this.renderAgents();
       this.renderBirds(); // (over everything)
       this.pen.end(); // (drawn at the frame's end, gl/movers.js)
       this.penTop.end();

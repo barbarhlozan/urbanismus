@@ -81,6 +81,20 @@ export function townVariables(world, { agents = null, trains = null, photos = 0 
   return v;
 }
 
+// Where the single-track lanes end (as [x, y], world units): the dots
+// with only one lane going from them (the story's spot `lane`, the end of
+// a lane drawn out into the fields).
+export function laneEnds(world) {
+  const layer = world.networks.road, scale = layer.scale ?? 1, ways = new Map();
+  for (const [a, b] of layer.graph.edges()) {
+    if (!world.isLane(a, b)) continue;
+    for (const f of [a, b]) ways.set(f, (ways.get(f) ?? 0) + 1);
+  }
+  const out = [];
+  for (const [f, n] of ways) if (n === 1) out.push(layer.grid.xy(f).map((v) => v * scale));
+  return out;
+}
+
 // The footpath dots (as [x, y], world units) that come down to still water
 // – a pond or a lake, not the river – within a dot of its edge: where a
 // path leads to the water (the story's `footpath_water`, and its spot

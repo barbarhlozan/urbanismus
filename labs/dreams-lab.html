@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dědina – sny a znamení</title>
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <style>
+    :root { --bg: #ebe7dd; --main: #23211d; --soft: #23211d33; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--bg); color: var(--main); font: 13px system-ui, sans-serif; display: flex; }
+    iframe { flex: 1; border: 0; border-right: 1px solid var(--soft); height: 100%; }
+    aside { width: 300px; padding: 14px 16px; overflow: auto; box-sizing: border-box; }
+    h1 { font-size: 16px; margin: 0 0 4px; }
+    h2 { font: 600 11px system-ui; text-transform: uppercase; letter-spacing: .05em; margin: 18px 0 6px; }
+    .note { margin: 0 0 6px; opacity: .7; font-size: 12px; }
+    button { font: inherit; color: var(--main); background: none; border: 1px solid var(--main); border-radius: 3px; padding: 4px 10px; cursor: pointer; margin: 2px 2px 2px 0; }
+    button.on { background: var(--main); color: var(--bg); }
+    label.k { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 6px; margin: 2px 0; }
+    label.k span { text-align: right; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: var(--main); }
+    #status { margin-top: 12px; font: 11px ui-monospace, monospace; opacity: .7; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <iframe id="game" src="../index.html?showcase&dev"></iframe>
+  <aside>
+    <!-- Dev page: the dreams and omens (src/sim/dreams.js) tried live in the
+         real game, in the frame on the left: the showcase's map, a village
+         built on it with one click, every dream and the rooks with their knobs.
+         The same as cmd.dream(), cmd.wake() and cmd.rooks() in its console. -->
+    <h1>Sny a havrani</h1>
+    <p class="note">Hra vlevo je skutečná (ukázkový příběh, <code>?dev</code>). Nejdřív postav vesnici, pak sni.</p>
+    <button id="village">Postavit vesnici</button>
+    <button id="near">Blíž</button>
+    <button id="far">Dál</button>
+
+    <h2>Sen</h2>
+    <p class="note">Nikdo není venku, okraj se zavře. Víc snů naráz jde.</p>
+    <div>Okraj:
+      <button class="edge on" data-edge="blur">Rozmazání</button>
+      <button class="edge on" data-edge="scribble">Čmáranice</button>
+      <button class="edge" data-edge="cutout">Vystřihovánka</button>
+    </div>
+    <div>
+      <button data-dream="herd">Stádo</button>
+      <button data-dream="fire">Oheň</button>
+      <button data-dream="fields">Pole</button>
+      <button data-dream="flood">Potopa</button>
+    </div>
+    <button id="wake">Probudit</button>
+
+    <h2>Vidění (jako <code>vision 0.4</code> v příběhu)</h2>
+    <p class="note">Jen okraj, i bez snu; „sen“ vrátí sílu snu.</p>
+    <div>
+      <button data-vision="0">vypnout</button>
+      <button data-vision="0.2">0.2</button>
+      <button data-vision="0.4">0.4</button>
+      <button data-vision="0.6">0.6</button>
+      <button data-vision="1">1</button>
+      <button data-vision="">sen</button>
+    </div>
+
+    <h2>Rozmazání</h2>
+    <p class="note">Mění se hned, i během snu.</p>
+    <label class="k">síla (px) <input type="range" id="frame.blur" min="0" max="40" step="1" value="36"><span></span></label>
+    <label class="k">uvnitř (px) <input type="range" id="frame.blurIn" min="0" max="20" step="1" value="6"><span></span></label>
+    <label class="k">plavání <input type="range" id="frame.swimBy" min="0" max="1" step="0.05" value="0.35"><span></span></label>
+    <label class="k">rychlost <input type="range" id="frame.drift" min="0" max="3" step="0.1" value="0.6"><span></span></label>
+    <label class="k">zrno <input type="range" id="frame.grain" min="0" max="20000" step="500" value="3000"><span></span></label>
+    <label class="k">ostře do <input type="range" id="frame.clear" min="0" max="0.8" step="0.05" value="0.35"><span></span></label>
+    <label class="k">kraj od <input type="range" id="frame.rim" min="0.1" max="0.9" step="0.05" value="0.5"><span></span></label>
+    <label class="k">tma <input type="range" id="frame.dark" min="0" max="1" step="0.05" value="0.2"><span></span></label>
+    <label class="k">tma od <input type="range" id="frame.shade" min="0" max="0.9" step="0.05" value="0.4"><span></span></label>
+    <div>Tón:
+      <button class="tone on" data-tone="dark">tmavý</button>
+      <button class="tone" data-tone="light">světlý (vybledlý)</button>
+    </div>
+    <label class="k">tep <input type="range" id="frame.beat" min="0" max="1.5" step="0.05" value="0.5"><span></span></label>
+
+    <h2>Stádo</h2>
+    <label class="k">kusů <input type="range" id="herd.count" min="20" max="250" step="10" value="110"><span></span></label>
+    <label class="k">šíře <input type="range" id="herd.wide" min="1" max="12" step="0.5" value="3.5"><span></span></label>
+    <label class="k">rychlost <input type="range" id="herd.speed" min="0.6" max="5" step="0.1" value="2.4"><span></span></label>
+    <label class="k">velikost <input type="range" id="herd.size" min="0.5" max="4" step="0.1" value="1.6"><span></span></label>
+    <label class="k">směr (°) <input type="range" id="herd.angle" min="0" max="360" step="15" value="135"><span></span></label>
+
+    <h2>Oheň</h2>
+    <label class="k">chytají (s) <input type="range" id="fire.spread" min="0" max="20" step="0.5" value="5"><span></span></label>
+    <label class="k">rozhoří (s) <input type="range" id="fire.ramp" min="1" max="30" step="1" value="9"><span></span></label>
+
+    <h2>Pole</h2>
+    <label class="k">rychlost <input type="range" id="fields.speed" min="0.1" max="2" step="0.05" value="0.45"><span></span></label>
+    <label class="k">směr (°) <input type="range" id="fields.angle" min="0" max="360" step="15" value="30"><span></span></label>
+
+    <h2>Potopa</h2>
+    <label class="k">výška <input type="range" id="flood.height" min="0.05" max="0.9" step="0.05" value="0.6"><span></span></label>
+    <label class="k">krok <input type="range" id="flood.step" min="0.02" max="0.3" step="0.01" value="0.07"><span></span></label>
+    <label class="k">po (s) <input type="range" id="flood.every" min="0.5" max="10" step="0.5" value="3"><span></span></label>
+
+    <h2>Znamení: havrani</h2>
+    <p class="note">Hejno havranů krouží nad jedním místem, dokud je nerozeženeš (nebo po „drží“, když není 0).</p>
+    <div>
+      <button id="rooks">Nad středem</button>
+      <button id="rooksHouse">Nad č. p.</button>
+      <input type="number" id="rooksNo" value="1" min="1" style="width:46px">
+      <button id="rooksOff">Rozehnat</button>
+    </div>
+    <div>Pak:
+      <button class="sit on" data-sit="">jen kroužit</button>
+      <button class="sit" data-sit="roof">sednout na střechu</button>
+      <button class="sit" data-sit="ground">sednout na zem</button>
+    </div>
+    <label class="k">kroužit (s) <input type="range" id="rooks.circle" min="1" max="60" step="1" value="7"><span></span></label>
+    <label class="k">kusů <input type="range" id="rooks.count" min="6" max="120" step="2" value="36"><span></span></label>
+    <label class="k">kruh <input type="range" id="rooks.r" min="0.6" max="6" step="0.2" value="2.4"><span></span></label>
+    <label class="k">výška <input type="range" id="rooks.z" min="0.8" max="6" step="0.2" value="2.6"><span></span></label>
+    <label class="k">drží (s) <input type="range" id="rooks.hold" min="0" max="120" step="5" value="0"><span></span></label>
+
+    <div id="status"></div>
+  </aside>
+  <script type="module">
+    const frame = document.getElementById('game');
+    const status = document.getElementById('status');
+    const game = () => frame.contentWindow;
+    const cmd = () => game()?.cmd;
+    const say = (s) => (status.textContent = s);
+
+    // the knobs, each showing its value, remembered in this browser
+    const KEY = 'urbanismus.dreamsLab2'; // (new defaults: the old knobs forgotten)
+    let kept = {};
+    try { kept = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch {}
+    for (const input of document.querySelectorAll('input[type=range]')) {
+      if (kept[input.id] != null) input.value = kept[input.id];
+      const out = input.nextElementSibling, show = () => (out.textContent = input.value);
+      show();
+      input.addEventListener('input', () => {
+        show();
+        kept[input.id] = input.value;
+        try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {}
+      });
+    }
+    const knobs = (group) => {
+      const o = {};
+      for (const input of document.querySelectorAll(`input[id^="${group}."]`)) {
+        const v = +input.value;
+        o[input.id.split('.')[1]] = input.id.endsWith('angle') ? (v * Math.PI) / 180 : v;
+      }
+      return o;
+    };
+
+    // a village round the road by the pond, and fields below it
+    document.getElementById('village').onclick = () => {
+      const c = cmd();
+      if (!c) return say('Hra se ještě načítá…');
+      const spots = [[19, 22.8], [21.5, 23.3], [17, 21.7], [14.5, 21.8], [12.5, 17.5], [16.5, 18.5], [19.5, 19.6], [22.5, 19.8], [24.8, 21.2], [13.8, 23], [11, 21], [18, 24.5], [15.5, 16], [21, 17.5]];
+      let built = 0;
+      for (const [x, y] of spots) if (c.place('house', x, y)) built++;
+      c.road('grain', [16, 26], [21, 27.3]);
+      c.road('grain', [17, 26.8], [21.5, 28]);
+      c.road('potatoes', [22, 25], [26, 25.5]);
+      c.road('grain', [23.5, 15], [26.5, 16]);
+      c.camera.flyTo([17, 22, 0], { zoom: 1.1 });
+      say(`Postaveno domů: ${built}`);
+    };
+    const zoom = (k) => cmd()?.camera.zoomBy(k);
+    document.getElementById('near').onclick = () => zoom(1.4);
+    document.getElementById('far').onclick = () => zoom(1 / 1.4);
+
+    for (const b of document.querySelectorAll('[data-dream]')) {
+      b.onclick = () => {
+        const kind = b.dataset.dream;
+        const ok = cmd()?.dream(kind, { ...knobs(kind), edge: edge(), frame: frameKnobs() });
+        b.classList.toggle('on', !!ok);
+        say(ok ? `cmd.dream('${kind}', ${JSON.stringify(knobs(kind))})` : 'Nejde (hra se načítá?)');
+      };
+    }
+    // how the edge looks: any of them together (a change shows from the next dream)
+    const edge = () => [...document.querySelectorAll('.edge.on')].map((b) => b.dataset.edge).join(' ') || 'blur';
+    for (const b of document.querySelectorAll('.edge')) b.onclick = () => b.classList.toggle('on');
+    document.getElementById('wake').onclick = () => {
+      cmd()?.wake();
+      for (const b of document.querySelectorAll('[data-dream]')) b.classList.remove('on');
+      say('cmd.wake()');
+    };
+    for (const b of document.querySelectorAll('[data-vision]')) {
+      b.onclick = () => {
+        const v = b.dataset.vision === '' ? null : Number(b.dataset.vision);
+        frameNow();
+        cmd()?.vision(v);
+        say(`cmd.vision(${v ?? ''})`);
+      };
+    }
+    const rookOpts = () => {
+      const o = knobs('rooks');
+      if (!o.hold) delete o.hold; // (0: until sent off)
+      const sit = document.querySelector('.sit.on')?.dataset.sit;
+      if (sit) o.sit = sit;
+      return o;
+    };
+    for (const b of document.querySelectorAll('.sit')) {
+      b.onclick = () => {
+        for (const o of document.querySelectorAll('.sit')) o.classList.toggle('on', o === b);
+      };
+    }
+    // the blur's knobs, at once
+    const frameKnobs = () => ({ ...knobs('frame'), tone: document.querySelector('.tone.on')?.dataset.tone ?? 'dark' });
+    const frameNow = () => cmd()?.dream(null, { frame: frameKnobs(), edge: edge() });
+    for (const b of document.querySelectorAll('.tone')) {
+      b.onclick = () => {
+        for (const o of document.querySelectorAll('.tone')) o.classList.toggle('on', o === b);
+        frameNow();
+      };
+    }
+    for (const input of document.querySelectorAll('input[id^="frame."]')) input.addEventListener('input', frameNow);
+    document.getElementById('rooks').onclick = () => {
+      const n = cmd()?.rooks(null, rookOpts());
+      say(`cmd.rooks(null, ${JSON.stringify(rookOpts())}) – havranů: ${n}`);
+    };
+    document.getElementById('rooksHouse').onclick = () => {
+      const no = +document.getElementById('rooksNo').value;
+      try {
+        const n = cmd()?.rooks(no, rookOpts());
+        say(`cmd.rooks(${no}, ${JSON.stringify(rookOpts())}) – havranů: ${n}`);
+      } catch (e) { say(e.message); }
+    };
+    document.getElementById('rooksOff').onclick = () => {
+      cmd()?.rooks(false);
+      say('cmd.rooks(false)');
+    };
+  </script>
+</body>
+</html>

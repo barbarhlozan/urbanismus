@@ -288,6 +288,11 @@ export class LightDrawing {
       const [wx, wy] = wobble(a.x, a.y);
       beam(a.x + wx + dx * 0.08, a.y + wy + dy * 0.08, dx, dy, false, typeof a.id === 'number' ? a.id : hashKey(a.id));
     }
+    // the story's car with its lights on (sim/dreams.js drive), out where
+    // no road goes
+    for (const c of this.agents.cars?.parked() ?? []) {
+      if (c.lights) beam(c.x + Math.cos(c.angle) * 0.08, c.y + Math.sin(c.angle) * 0.08, Math.cos(c.angle), Math.sin(c.angle), false, c.id);
+    }
     // a lamp carried at night (the story's `go … with light`): a small
     // round of light on the ground about whoever carries it
     for (const a of this.agents.actors.values()) {

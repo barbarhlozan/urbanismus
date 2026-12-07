@@ -79,6 +79,25 @@
 //                       rain, the wind, the radio; nothing by itself) / back
 //   bells               the church bells now (heard in a silence too)
 //   hooves              a herd tramples by, unseen (heard in a silence too)
+//   rooks over <place>  a flock of rooks wheels over it (a building or a
+//                       spot); `rooks on <place>`: and comes down to sit,
+//                       on its roof or the ground; `rooks off`: they go
+//   vision 0.4          the edges of the picture blur and darken, as eyes
+//                       do when something is wrong: 0 – 1 how much
+//                       (`vision 1` a dream's whole), it creeping in or
+//                       back a few seconds; `vision off`: gone
+//   dream herd          a dream: nobody about, the edge closing in, and a
+//                       herd running (fire, fields, flood: as sim/dreams.js);
+//                       another `dream` joins it; `wake`: all as it was
+//   tracks from <place> to <place>   a car's tyre tracks in the mud, from
+//                       the one to the other (`tracks off`: gone)
+//   car at <place>      a car left standing there, at the tracks' end if
+//                       they end there; `… stuck`: sunk in a ditch, its
+//                       door open, nobody in it (`car off`: gone)
+//   drive from <place> with lights   a car drives off from there out
+//                       into the dark, its lights on, till they go out
+//   days 3              three days on, at once (the hour kept): the
+//                       picture goes pale a moment, as a page turned
 //   wait 6              nothing is said for 6 seconds
 //   songs off / songs on   whether a radio plays now and then by itself
 // A <place> is a house number or a name picked; exists(place) in a
@@ -268,7 +287,7 @@ const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 const HOME = /^home\s+([A-Za-z_][\w.\-]*)\s*=\s*(\S+)\s+"([^"]+)"(?:\s+"([^"]+)")?\s*$/i;
 const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
-export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'by'];
+export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'lane', 'by'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
 const GO = /^go\s+([^\s,]+)\s+to\s+([^\s,]+)(\s+with\s+(?:a\s+)?(?:light|lamp|torch))?\s*$/i;
 const LIGHT_OUT = /^light\s+out\s+([^\s,]+)\s*$/i;
@@ -283,6 +302,14 @@ const IN_LANGUAGE = /^(en|cs):\s*(.+)$/;
 const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
 const SOUND = /^(silence|sound|bells|hooves)\s*$/i;
+const ROOKS = /^rooks\s+(?:(over|on)\s+([^\s,]+)|(off))\s*$/i;
+const DREAM = /^dream\s+([a-z]+)\s*$/i;
+const WAKE = /^wake\s*$/i;
+const TRACKS = /^tracks\s+(?:from\s+([^\s,]+)\s+to\s+([^\s,]+)|(off))\s*$/i;
+const CAR = /^car\s+(?:at\s+([^\s,]+)(\s+stuck)?|(off))\s*$/i;
+const DRIVE = /^drive\s+from\s+([^\s,]+)(\s+with\s+(?:the\s+)?lights?)?\s*$/i;
+const DAYS = /^days\s+(\d+)\s*$/i;
+const VISION = /^vision\s+(off|\d+(?:[.,]\d+)?)\s*$/i;
 const WAIT = /^wait\s+(\d+(?:[.,]\d+)?)\s*$/i;
 const SONGS = /^songs\s+(on|off)\s*$/i;
 
@@ -411,6 +438,26 @@ export function parseStory(text) {
     } else if ((m = BARK.exec(t))) {
       const off = m[1]?.toLowerCase() === 'off';
       branch.steps.push({ kind: 'bark', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
+    } else if ((m = ROOKS.exec(t))) {
+      branch.steps.push(m[3] ? { kind: 'rooks', mode: 'off', line } : { kind: 'rooks', mode: m[1].toLowerCase(), place: placeRef(m[2]), text: m[2], line });
+    } else if ((m = DREAM.exec(t))) {
+      const dream = m[1].toLowerCase();
+      if (!['herd', 'fire', 'fields', 'flood'].includes(dream)) fail(line, `dream ${m[1]}: herd, fire, fields or flood`);
+      else branch.steps.push({ kind: 'dream', dream, line });
+    } else if (WAKE.test(t)) {
+      branch.steps.push({ kind: 'wake', line });
+    } else if ((m = TRACKS.exec(t))) {
+      branch.steps.push(m[3] ? { kind: 'tracks', off: true, line } : { kind: 'tracks', from: placeRef(m[1]), to: placeRef(m[2]), text: [m[1], m[2]], line });
+    } else if ((m = CAR.exec(t))) {
+      branch.steps.push(m[3] ? { kind: 'car', off: true, line } : { kind: 'car', place: placeRef(m[1]), text: m[1], stuck: !!m[2], line });
+    } else if ((m = DRIVE.exec(t))) {
+      branch.steps.push({ kind: 'drive', place: placeRef(m[1]), text: m[1], lights: !!m[2], line });
+    } else if ((m = DAYS.exec(t))) {
+      branch.steps.push({ kind: 'days', days: Number(m[1]), line });
+    } else if ((m = VISION.exec(t))) {
+      const much = m[1].toLowerCase() === 'off' ? 0 : Number(m[1].replace(',', '.'));
+      if (much > 1) fail(line, `vision ${m[1]}: how much, 0 – 1`);
+      else branch.steps.push({ kind: 'vision', much, line });
     } else if ((m = WAIT.exec(t))) {
       branch.steps.push({ kind: 'wait', seconds: Number(m[1].replace(',', '.')), line });
     } else if (ANNOUNCE.test(t)) {
@@ -501,6 +548,9 @@ export function parseStory(text) {
       if ((s.kind === 'lightOut' || s.kind === 'drunk') && !homeNames.has(s.who)) fail(s.line, `"${s.whoText}" is nobody's home (home ${s.whoText} = …)`);
       if (s.kind === 'burn' || s.kind === 'ignite' || s.kind === 'putOut' || s.kind === 'decay') placeOk(s.place, s.text, s.line);
       if ((s.kind === 'radio' || s.kind === 'bark') && s.place) placeOk(s.place, s.text, s.line);
+      if (s.kind === 'rooks' && s.place) whereOk(s.place, s.text, s.line);
+      if ((s.kind === 'car' || s.kind === 'drive') && s.place) whereOk(s.place, s.text, s.line);
+      if (s.kind === 'tracks' && !s.off) { whereOk(s.from, s.text[0], s.line); whereOk(s.to, s.text[1], s.line); }
       if ((s.kind === 'at' || s.kind === 'dots') && s.place) whereOk(s.place, s.text, s.line);
       if (s.kind === 'say' && s.place) whereOk(s.place, s.placeText, s.line);
       // (`by pond`: not a name picked, so a type – the storyteller checks it)
