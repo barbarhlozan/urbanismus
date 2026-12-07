@@ -27,6 +27,12 @@
 //
 // The windows and the outline come from the building's own drawing (its
 // entry's night: the panes as drawn, and the outlines of its solids).
+//
+// And a dream's fire (sim/dreams.js, setDream): every house in the village
+// alight at once, catching one after another within a few breaths, nobody
+// coming – and gone the moment the dreamer wakes, nothing burnt; or the
+// fields burning, a line of low flames walking across each with the wind,
+// the stubble black behind it.
 
 import { THEME } from '../theme.js';
 import { PEN } from './agentCanvas.js';
@@ -61,6 +67,8 @@ const SPARK = '#c43c1f';
 //   tall   heights against the roof's  skip  share of turns with none
 //   foot   how far the rounded foot reaches below the seat
 const ROOF = { every: 0.45, life: [0.7, 1.3], tall: 1, skip: 0, foot: 1, spread: 1 };
+// (a field's: low, quick, close together)
+const FIELD = { every: 0.3, life: [0.5, 1.1], tall: 1.2, skip: 0.1, foot: 0.6, spread: 2.5 };
 const WINDOW = { every: 0.7, life: [1.3, 2.1], tall: 2.8, skip: 0.25, foot: 0.15, spread: 0.3 };
 
 // the smoke: the game's puffs (particles.js), a bigger and faster kind than
@@ -370,6 +378,7 @@ export class FireCanvas {
     this.doused = new Map(); // id -> { at, p } put out at world time `at`, at progress p
     this.shapes = new WeakMap(); // an entry's night -> its skyline and windows in order
     this.drawn = false;
+    this.dream = null; // a dream's fire (setDream)
     world.events.on('structure:changed', (s) => {
       if (s.burning) {
         this.was.set(s.id, this.progress(s));
@@ -426,17 +435,34 @@ export class FireCanvas {
       if (!s || a > DOUSE + ROOF_SMOKE.life) { this.doused.delete(id); continue; }
       out.push({ s, p: d.p, fade: 1 - a / DOUSE, ruin: false, end: d.at + DOUSE });
     }
+    const houses = this.dream?.houses;
+    if (houses) {
+      for (const s of this.world.structures.values()) {
+        if (s.burning || s.ruin || this.doused.has(s.id) || !houses.ids.has(s.id)) continue;
+        // (each in its turn within `spread` seconds, ablaze in `ramp`)
+        const a = time - houses.at - hash(s.id, 77) * houses.spread;
+        if (a > 0) out.push({ s, p: clamp(a / houses.ramp) * 0.9, fade: 1, ruin: false });
+      }
+    }
     return out;
+  }
+
+  // A dream's fire, or none (null): { houses: { ids, at, spread, ramp } }
+  // every house in `ids` catching from world time `at`; { fields: { at,
+  // speed, pts } } the fields burning from `at`, a front `speed` grid
+  // steps a second through their points (fieldFire's).
+  setDream(dream) {
+    this.dream = dream;
   }
 
   // One frame. `entryOf` structure id -> its renderer entry (night: panes
   // and covers; shown); `stroke` the map's line width; `time` the town's
   // seconds; `env` the weather.
-  frame(camera, stroke, entryOf, time, env) {
+  frame(camera, stroke, entryOf, time, env, project = null) {
     if (!this.ctx) return;
     const fires = this.fires(time);
     const { canvas, ctx } = this;
-    if (!fires.length) {
+    if (!fires.length && !this.dream?.fields) {
       if (this.drawn) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); this.drawn = false; }
       return;
     }
@@ -458,6 +484,7 @@ export class FireCanvas {
     const lean = Math.min(1, (env.wind ?? 0) / STORM_WIND) * 0.7;
     const d = { T, zScale: camera.zScale, unit: stroke ?? 1 / z, pal, dark: darkPaper(pal), time, env, seed: 0 };
     this.drawn = false;
+    if (this.dream?.fields && project) this.drawn = this.fieldsFrame(this.dream.fields, project, t, lean, d) || this.drawn;
     for (const f of fires) {
       const e = entryOf(f.s.id);
       if (!e?.night || e.shown === false) continue;
@@ -483,6 +510,45 @@ export class FireCanvas {
       ctx.fillRect(-camera.panX / z, -camera.panY / z, W / z, H / z);
       ctx.globalCompositeOperation = 'source-over';
     }
+  }
+
+  // The fields burning: each point of them (fieldFire's) black once the
+  // front is past it, alight while it goes through, its smoke drifting
+  // up from a few; `project` world -> scene px.
+  fieldsFrame(f, project, t, wind, d) {
+    const { ctx } = this, { T } = d;
+    const front = (d.time - f.at) * f.speed;
+    const seats = [], smoke = [];
+    ctx.beginPath();
+    let any = false;
+    for (const p of f.pts) {
+      const behind = front - p.s;
+      if (behind < 0) continue;
+      const [x, y] = project(p.x, p.y);
+      any = true;
+      if (behind > 0.35) {
+        // the stubble burnt: short dark strokes, leaning every which way
+        for (let j = 0; j < 4; j++) {
+          const a = hash(p.seed, j) * Math.PI, l = T * (0.05 + 0.05 * hash(j, p.seed));
+          const ox = (hash(p.seed + j, 3) - 0.5) * T * 0.25, oy = (hash(p.seed + j, 4) - 0.5) * T * 0.14;
+          ctx.moveTo(x + ox - Math.cos(a) * l, y + oy - Math.sin(a) * l * 0.5);
+          ctx.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l * 0.5);
+        }
+      }
+      if (behind < 0.9 && hash(p.seed, 9) < 0.8) {
+        const k = Math.sin(Math.PI * Math.min(1, behind / 0.9));
+        seats.push({ x, y, seed: p.seed, k: 0.35 + 0.65 * k });
+        if (hash(p.seed, 11) < 0.05) smoke.push({ x, y: y - T * 0.15, k: 0.5, seed: p.seed, until: null, keep: 0.6 });
+      }
+    }
+    ctx.strokeStyle = d.pal.main;
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = PEN[3] * d.unit;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    darkSmoke(ctx, smoke, WINDOW_SMOKE, d);
+    if (seats.length) pencilFire(ctx, seats, t, 1, wind, d, FIELD);
+    return any;
   }
 
   inView(shape, camera, T) {
@@ -524,6 +590,28 @@ export class FireCanvas {
       sparks(ctx, seats, t, k * 2, wind, d);
     }
     darkSmoke(ctx, windowSmoke, WINDOW_SMOKE, d);
+  }
+
+  // The points of the fields, for their fire (setDream): every little
+  // square's middle, a few to a grid step, `s` how far along `angle` (the
+  // way the fire goes, radians on the map) from where its field starts.
+  static fieldFire(world, fields, angle) {
+    const c = Math.cos(angle), sn = Math.sin(angle), pts = [];
+    for (const f of fields) {
+      const seen = new Set(), mine = [];
+      for (const cell of f.cells) {
+        const [x, y] = world.cropCellCenter(cell);
+        const key = `${Math.floor(x * 3)},${Math.floor(y * 3)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        mine.push({ x, y, s: x * c + y * sn, seed: (Math.floor(x * 3) * 7919 + Math.floor(y * 3) * 104729) % 100003 });
+      }
+      const s0 = Math.min(...mine.map((p) => p.s));
+      // (each field catches a little after the last, as if it jumped)
+      const late = hash(f.id, 5) * 3;
+      for (const p of mine) pts.push({ ...p, s: p.s - s0 + late });
+    }
+    return pts;
   }
 
   clear() {

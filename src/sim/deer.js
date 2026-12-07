@@ -10,6 +10,11 @@
 // facing, walked }: `kind` a DEER_KINDS key (render/deer.js), `pose`
 // 'stand' / 'walk' / 'graze', `facing` the angle it last moved along,
 // `walked` how far it has walked (for its steps).
+//
+// And in a dream (sim/dreams.js) a stampede: a great herd, red deer and
+// roe together, running wild straight across the whole land from beyond
+// one edge to beyond the other – over gardens, through fences and yards,
+// as nothing living would – and gone. (stampede())
 
 export class DeerSystem {
   constructor(world, config, agents = null) {
@@ -152,11 +157,65 @@ export class DeerSystem {
     for (const m of h.members) m.head = 'up';
   }
 
+  // A stampede (a dream's): `count` deer in a broad band, `wide` grid steps
+  // across, running along `angle` (radians on the map; at random if not
+  // given) from beyond the map to beyond its far side, through `at` (the
+  // map's middle if not given), `speed` grid steps a second. Straight on,
+  // whatever is in the way. `size`: bigger than life, as dreamt.
+  stampede({ count = 110, angle = Math.random() * Math.PI * 2, wide = 3.5, speed = 2.4, at = null, size = 1.6 } = {}) {
+    const { width, height } = this.world.grid;
+    const [cx, cy] = at ?? [(width - 1) / 2, (height - 1) / 2];
+    const r = Math.hypot(width, height) / 2 + 4;
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    // (a slight bend, so the band sweeps rather than marches)
+    const bend = (Math.random() - 0.5) * 6;
+    const way = [[cx - dx * r, cy - dy * r], [cx - dy * bend, cy + dx * bend], [cx + dx * r, cy + dy * r]];
+    const id = `d${this.seq++}`;
+    const kinds = ['stag', 'hind', 'hind', 'hind', 'buck', 'doe', 'doe', 'fawn'];
+    const members = [];
+    for (let k = 0; k < count; k++) {
+      members.push({
+        id: `${id}.${k}`, kind: kinds[Math.floor(Math.random() * kinds.length)], variant: Math.floor(Math.random() * 1e6),
+        // the front of the band ragged, thicker in the middle
+        lag: Math.random() * 4 + Math.abs(Math.random() - 0.5) * 2,
+        lane: (Math.random() + Math.random() - 1) * wide,
+        weave: Math.random() * Math.PI * 2, pace: 0.9 + Math.random() * 0.2,
+        x: way[0][0], y: way[0][1], facing: angle, walked: 0, pose: 'walk', moving: true, timer: 0, head: 'up', size,
+      });
+    }
+    const herd = { id, state: 'run', speed, time: 0, gone: false, path: withLengths(smooth(smooth(way))), members, s: 0, dream: true };
+    this.herds.set(id, herd);
+    return herd;
+  }
+
+  // A stampede's step: each deer at its place in the band, weaving a
+  // little, its legs going at a gallop's pace rather than the ground's.
+  run(h, dt) {
+    h.s += h.speed * dt;
+    const end = h.path.at.at(-1);
+    let all = true;
+    for (const m of h.members) {
+      const s = h.s * m.pace - m.lag;
+      if (s < end) all = false;
+      const [px, py, dx, dy] = pointAlong(h.path, Math.max(0, Math.min(end, s)));
+      const side = m.lane + Math.sin(h.time * 1.3 + m.weave) * 0.25;
+      const tx = px - dy * side, ty = py + dx * side;
+      const d = Math.hypot(tx - m.x, ty - m.y);
+      if (d > 1e-4) m.facing = Math.atan2(ty - m.y, tx - m.x);
+      m.x = tx;
+      m.y = ty;
+      m.walked += d * 0.3;
+      m.pose = 'walk';
+    }
+    h.gone = all;
+  }
+
   // ---------- moving ----------
 
   step(h, dt) {
     const { config } = this;
     h.time += dt;
+    if (h.state === 'run') return this.run(h, dt);
     if (h.state === 'out' || h.state === 'back') {
       h.s += h.speed * dt;
       const end = h.path.at.at(-1), out = h.state === 'out';
@@ -233,7 +292,7 @@ export class DeerSystem {
   shy() {
     if (!this.agents) return;
     const near = this.config.shy;
-    const out = [...this.herds.values()].filter((h) => h.state !== 'back');
+    const out = [...this.herds.values()].filter((h) => h.state !== 'back' && h.state !== 'run');
     if (!out.length) return;
     for (const a of this.agents.visible()) {
       for (const h of out) {
@@ -246,7 +305,7 @@ export class DeerSystem {
   *visible() {
     for (const h of this.herds.values()) {
       for (const m of h.members) {
-        yield { id: m.id, x: m.x, y: m.y, kind: m.kind, variant: m.variant, pose: m.pose, facing: m.facing, walked: m.walked };
+        yield { id: m.id, x: m.x, y: m.y, kind: m.kind, variant: m.variant, pose: m.pose, facing: m.facing, walked: m.walked, size: m.size ?? 1 };
       }
     }
   }

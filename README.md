@@ -316,7 +316,7 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
 - `tests/` – see Tests above
 - `docs/` – design notes and plans (the pen sketch, WebGL, weather, reviews)
 - `labs/` – dev pages that each try out one part of the drawing live, with knobs (the pencil,
-  houses, people in photos, the street lamps, the speakers' voices)
+  houses, people in photos, the street lamps, the speakers' voices, the dreams and omens)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
 - `desktop/` – the game as a desktop app (Electron), see its README
 

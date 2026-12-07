@@ -118,7 +118,7 @@ export class MoverDrawing {
       el.sy = sy;
       // (not squashed as it steps: its outline boiling is enough)
       el.squash = 1;
-      this.pen.draw(el.shapes, sx, sy, growScale(now - el.born), el.mirror, 0, el.squash);
+      this.pen.draw(el.shapes, sx, sy, growScale(now - el.born) * (d.size ?? 1), el.mirror, 0, el.squash);
     }
     for (const [id, el] of this.deerEls) {
       if (seen.has(id)) continue;
@@ -154,15 +154,15 @@ export class MoverDrawing {
       const [ax, ay] = this.project(b.x + b.vx, b.y + b.vy, b.z);
       const v = Math.hypot(ax - sx, ay - sy) || 1;
       const hx = (ax - sx) / v, hy = (ay - sy) / v;
-      const bank = hx * hy * 0.2, wide = half * (0.65 + 0.35 * Math.abs(hy));
+      const big = b.size ?? 1, bank = hx * hy * 0.2, wide = half * big * (0.65 + 0.35 * Math.abs(hy));
       const c = Math.cos(bank), s = Math.sin(bank);
       const lift = Math.sin(b.flap);
       const glyph = (x0, y0, flat) => {
-        const at = (x, y) => [x0 + (x * c - y * s) * wide, y0 + (x * s + y * c) * half * flat];
+        const at = (x, y) => [x0 + (x * c - y * s) * wide, y0 + (x * s + y * c) * half * big * flat];
         const tip = 0.1 - lift * 0.65, wrist = -0.22 - lift * 0.25;
         return [at(-1, tip), at(-0.45, wrist), at(0, 0), at(0.45, wrist), at(1, tip)];
       };
-      marks.push({ colour: 'main', width, k: b.k, subs: [{ pts: glyph(sx, sy, 1) }] });
+      marks.push({ colour: 'main', width: width * Math.sqrt(big), k: b.k, subs: [{ pts: glyph(sx, sy, 1) }] });
       if (shade > 0.01) {
         const [gx, gy] = this.project(b.x, b.y);
         shadows.push({ colour: 'detail', width: width * 1.4, k: b.k * shade, subs: [{ pts: glyph(gx, gy, 0.5) }] });

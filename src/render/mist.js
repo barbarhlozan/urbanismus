@@ -19,6 +19,10 @@
 //                     column from the front back, the mist shows where it
 //                     is above all the nearer ground and mist seen so far
 //   mistSVG(surface, camera, seed)   the paper, the lobes and the lines
+//   floodSVG(surface, camera, seed)   the same, as water come up over
+//                     the land (a dream's flood, sim/dreams.js): paper
+//                     too, but its far shore a level line, and over it rows
+//                     of little waves as an old engraving draws a lake
 //   coverSVG(camera, at, base, height, level, seed)   what an object standing in it
 //                     gets drawn over itself: paper over its front below
 //                     the top, lumps along where it is cut; or 'under' when
@@ -75,6 +79,10 @@ export const MIST = {
   scallop: [0.7, 1.15],
   crest: 1 / 3,
 };
+
+// (the flood's: where it closes round a house, no line – the yard's edge
+// would show – only the paper)
+export const FLOOD = { ...MIST, line: false, fade: 4000 };
 
 const r2 = (n) => Math.round(n * 100) / 100;
 
@@ -179,6 +187,56 @@ export function mistSVG({ runs, far, level, du }, camera, seed = 1) {
   return `<path class="mist" d="${fill}"/><path class="mist" d="${lobeFill}"/>${lines}${heaps({ runs, du }, T, level * Z * T, rnd)}`;
 }
 
+// The flood: the paper as the mist's, its far shore drawn as it lies –
+// water is level – and the waves, short strokes in rows across it, a
+// little crest in each, sparser further off.
+export function floodSVG({ runs, far, level, du }, camera, seed = 1) {
+  if (!runs.length) return '';
+  const T = camera.tile, Z = camera.zScale, k = T / 32;
+  const rnd = mulberry32(seed);
+  const P = (x, y) => `${r2(x)} ${r2(y)}`;
+  const w = du * COS30 * T * 0.62;
+  let fill = '';
+  const top = level * Z * T;
+  const cols = new Map();
+  let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
+  for (const [u, tb, tf] of runs) {
+    const x = u * COS30 * T, a = (tb / 2) * T - top, b = (tf / 2) * T - top + 0.5;
+    fill += `M${P(x - w, a)}H${r2(x + w)}V${r2(b)}H${r2(x - w)}Z`;
+    const c = Math.round(u / du - 0.5);
+    if (!cols.has(c)) cols.set(c, []);
+    cols.get(c).push([a, b]);
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, a); y1 = Math.max(y1, b);
+  }
+  const cw = du * COS30 * T;
+  const wet = (x, y) => (cols.get(Math.round(x / cw - 0.5)) ?? []).some(([a, b]) => y >= a + 1.5 * k && y <= b - 1.5 * k);
+  let lines = '';
+  for (const line of far) {
+    if (line.length < 2) continue;
+    lines += `<path class="mist-line" d="${line.map(([x, y], m) => `${m ? 'L' : 'M'}${P(x, y)}`).join('')}"/>`;
+  }
+  // rows of waves, each a stroke with a crest or two, staggered
+  const gy = 5.5 * k;
+  let waves = '';
+  for (let r = 0, y = y0 + gy * 0.6; y < y1; r++, y += gy * (0.85 + rnd() * 0.3)) {
+    const far = Math.min(1, (y - y0) / (16 * T)); // (nearer: more of them)
+    for (let x = x0 + rnd() * 14 * k; x < x1;) {
+      const len = (7 + rnd() * 9) * k;
+      if (rnd() < 0.35 + 0.4 * far && wet(x, y) && wet(x + len, y)) {
+        const h = (1 + rnd() * 0.8) * k, crests = len > 11 * k ? 2 : 1, step = len / crests;
+        let d = `M${P(x, y)}`;
+        for (let c = 0; c < crests; c++) {
+          const a = x + c * step;
+          d += `Q${P(a + step * 0.25, y - h)} ${P(a + step * 0.5, y)}T${P(a + step, y)}`;
+        }
+        waves += `<path class="mist-inner" d="${d}"/>`;
+      }
+      x += len + (6 + rnd() * 16) * k;
+    }
+  }
+  return `<path class="mist" d="${fill}"/>${lines}${waves}`;
+}
+
 // Heaps lying on the mist, so it reads as cloud come down into the valley
 // and not as a piece of the map gone missing: drawn as the rain clouds seen
 // from above (cloudPen.js bulges, only their tops), the far ones
@@ -257,7 +315,7 @@ export function hump(rnd, a, b, h) {
 // the top and on the ground (an object is drawn inside that area, so the
 // band covers just what of it is under the mist) – only along where that
 // ground is lower than the top: a garden may climb out of it.
-export function coverSVG(camera, at, base, height, level, seed = 1) {
+export function coverSVG(camera, at, base, height, level, seed = 1, opts = MIST) {
   if (base >= level && !at.points.some(([x, y]) => height(x, y) < level)) return '';
   if (base + (at.top ?? 0) <= level) return 'under';
   const T = camera.tile, Z = camera.zScale, k = T / 32;
@@ -295,14 +353,14 @@ export function coverSVG(camera, at, base, height, level, seed = 1) {
     let lumps = `M${P(run[0][0], run[0][1])}`;
     for (let a = 0; a < run.length - 1;) {
       let b = a + 1, len = 0;
-      const want = (MIST.lump[0] + rnd() * (MIST.lump[1] - MIST.lump[0])) * k;
+      const want = (opts.lump[0] + rnd() * (opts.lump[1] - opts.lump[0])) * k;
       while (b < run.length - 1 && (len = Math.hypot(run[b][0] - run[a][0], run[b][1] - run[a][1])) < want) b++;
       len = Math.hypot(run[b][0] - run[a][0], run[b][1] - run[a][1]);
-      lumps += hump(rnd, run[a], run[b], len / (MIST.lumpRise[0] + rnd() * (MIST.lumpRise[1] - MIST.lumpRise[0])));
+      lumps += hump(rnd, run[a], run[b], len / (opts.lumpRise[0] + rnd() * (opts.lumpRise[1] - opts.lumpRise[0])));
       a = b;
     }
     fill += `${lumps}${run.slice().reverse().map(([x, , y]) => `L${P(x, y)}`).join('')}Z`;
-    line += `<path class="mist-line" d="${lumps}"/>`;
+    if (opts.line !== false) line += `<path class="mist-line" d="${lumps}"/>`;
     i = j + 1;
   }
   return fill ? `<path class="mist" d="${fill}"/>${line}` : '';

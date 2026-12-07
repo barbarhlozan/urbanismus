@@ -13,7 +13,7 @@ import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/
 
 const STEP = 0.5; // simulated seconds per step while jumping
 
-export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, growth, story, kecy = null, annotations, unlocks, renderer = null, ambience = null, save = exportCity, menu = null, devmode = () => false }) {
+export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, dreams = null, growth, story, kecy = null, annotations, unlocks, renderer = null, ambience = null, save = exportCity, menu = null, devmode = () => false }) {
   // What `cmd.spawn(name)` can make; each returns something truthy if it did.
   const SPAWN = {
     deer: () => deer.launch(),
@@ -378,6 +378,12 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       const song = ambience?.quiet(), dog = ambience?.hushDog();
       return song || dog || fail('Quiet already', 'nothing is playing');
     },
+    // a dream (sim/dreams.js): 'herd', 'fire', 'fields', 'flood' – more
+    // than one at once if asked again – until cmd.wake()
+    dream: (kind = 'herd', opts = {}) => dreams?.start(kind, opts),
+    wake: () => dreams?.wake(),
+    // the birds in a figure: 'cross', 'antlers', 'eye', 'coffin'
+    omen: (name = 'cross', opts = {}) => dreams?.omen(name, opts),
     hooves: () => ambience?.trample() || fail('No hooves', 'the sound is off or not started by a click yet'), // a herd tramples by (audio/hooves.js)
     // a dog barks at č. p. `no` (none: nowhere in particular; audio/dog.js)
     bark(no = null) {
@@ -420,6 +426,8 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.send([1, 2, 3], 7)    the people of č. p. 1, 2, 3 go to č. p. 7, stay and come home',
       'cmd.bells()               the church bells ring now (the sound on, after a click)',
       'cmd.radio(4)              the song from a radio in č. p. 4 (cmd.radio(): a home at random); cmd.quiet() stops it',
+      "cmd.dream('herd' | 'fire' | 'fields' | 'flood')   a dream: nobody about, the edge a paper cut-out; cmd.wake() ends it",
+      "cmd.omen('cross' | 'antlers' | 'eye' | 'coffin')   the birds gather into a figure in the sky, hold it and break",
       'cmd.hooves()              a herd tramples by, unseen',
       'cmd.bark(4)               a dog barks at č. p. 4 (cmd.bark(): nowhere in particular); cmd.quiet() stops it',
       'cmd.announce()            the song from the village loudspeakers (obecní rozhlas)',

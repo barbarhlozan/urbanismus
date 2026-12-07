@@ -70,6 +70,7 @@ import { reveal } from './ui/motion.js';
 import { attachInput } from './ui/input.js';
 import { exportCity, pickCity, putPrints, readCity } from './ui/saveFile.js';
 import { createCommands } from './dev/commands.js';
+import { Dreams } from './sim/dreams.js';
 import { DevConsole } from './dev/console.js';
 import { STRUCTURES, STRUCTURE_TYPES, REVIEWED, kindShown, matches } from '../structures/index.js';
 import { keyOf } from './ui/keys.js';
@@ -1314,6 +1315,7 @@ function loop(now) {
     renderer.swayTrees(world.time, wind);
     renderer.smokeFrame(world.time, { wind, rain: sky.rain, mist: renderer.mistRisen });
     renderer.fireFrame(world.time, { wind, rain: sky.rain });
+    dreams?.update(dt, simDt); // (a dream's or an omen's, sim/dreams.js)
     hud.update();
     chronicle.update(dt);
     if (!opening && !atMenu) story.update(dt); // (the story waits for the map to be drawn, and for the player)
@@ -1331,10 +1333,12 @@ function loop(now) {
     reported = true;
   }
 }
+// dreams and omens (sim/dreams.js), for the story's uncanny turns
+const dreams = new Dreams({ world, renderer, deer, birds, ambience });
 requestAnimationFrame(loop);
 
 // Handy for debugging, with ?dev from the browser's console: cmd.help() (src/dev/commands.js).
-const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
+const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, dreams, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab, without ?dev held (dev/console.js)
 const devConsole = new DevConsole(uiRoot, cmd, { hold: () => !dev });
 // TEMPORARY: the time and the fires from two drawings beside the chronicle
