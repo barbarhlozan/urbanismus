@@ -53,7 +53,7 @@ export class PhotoPrint {
     const end = this.ending();
     this.el.innerHTML = `
       <div class="photo-sheet">
-        <svg class="sheet-edge" aria-hidden="true"><path class="sheet-shadow"/><path class="sheet-paper"/></svg>
+        <svg class="sheet-edge" aria-hidden="true"><path class="sheet-shadow"/><path class="sheet-fill"/><path class="sheet-paper"/></svg>
         <div class="photo-frame">${svg}</div>
       </div>
       <div class="photo-buttons">
@@ -96,7 +96,9 @@ export class PhotoPrint {
     const svg = sheet.querySelector('.sheet-edge'), seed = (Math.random() * 1e9) | 0;
     const { pad, amp, step, shadow } = SHEET;
     svg.setAttribute('viewBox', `${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}`);
-    svg.querySelector('.sheet-paper').setAttribute('d', sketchSheet(0, 0, w, h, seed, { amp, step }));
+    const d = sketchSheet(0, 0, w, h, seed, { amp, step });
+    svg.querySelector('.sheet-paper').setAttribute('d', d);
+    svg.querySelector('.sheet-fill').setAttribute('d', d);
     svg.querySelector('.sheet-shadow').setAttribute('d', sketchSheet(shadow, shadow, w, h, seed + 1, { amp, step }));
   }
 

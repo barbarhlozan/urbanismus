@@ -1894,7 +1894,13 @@ body:not(.touch) .pm-host:hover:not(:disabled) > .pm .pm-u,
 /* ---------- Sketched frames (src/ui/sketchFrame.js) ---------- */
 
 /* the border keeps its room but the pen-drawn frame replaces it */
-#ui .sketched { border-color: transparent !important; border-radius: 0; }
+#ui .sketched { border-color: transparent !important; }
+/* …and its paper is the frame's own (.sk-paper), under what's in it: the
+   box and its buttons have none of their own, square-cornered */
+#ui .sketched { background: transparent !important; isolation: isolate; }
+#ui .sketched button { background: none; }
+.sk-frame.sk-paper { z-index: -1; }
+#ui .sk-paper path { fill: var(--bg); stroke: var(--bg); stroke-width: 1px; mask: none !important; }
 /* (no clipping to the box: the strokes run out past its edge; the motion
    helpers clip for themselves while a box folds) */
 #ui .sketched { overflow: visible; }
@@ -2059,7 +2065,10 @@ body.touch .popup button { padding-top: 12px; padding-bottom: 12px; }
 /* the sheet: the paper and its wavy edge drawn behind the picture (PhotoPrint.edge) */
 .photo-sheet { position: relative; width: 100%; box-sizing: border-box; padding: 14px; }
 .photo-sheet .sheet-edge { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); overflow: visible; }
-.photo-sheet .sheet-paper { fill: var(--bg); stroke: var(--main); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linejoin: round; }
+/* (the paper filled apart from its edge's line: the paper's tooth grains
+   the line, and on a filled path it grained the paper too) */
+#ui .photo-sheet .sheet-fill { fill: var(--bg); stroke: none; mask: none !important; }
+.photo-sheet .sheet-paper { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linejoin: round; }
 .photo-sheet .sheet-shadow { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); opacity: 0.55; }
 .photo-frame { position: relative; line-height: 0; }
 /* while the print is out, photo mode rests: its dock goes, and the camera
