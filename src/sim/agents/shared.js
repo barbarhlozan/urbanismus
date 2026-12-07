@@ -41,7 +41,7 @@ export function newAgent(fields) {
   return Object.assign({
     id: null, home: null, state: 'home', timer: 0, trip: null, s: 0, x: 0, y: 0, tx: 0, ty: 0,
     visitor: false, commuter: false, truck: false, bus: false,
-    followK: 1, room: Infinity, held: 0, creep: 0, stall: 0, fx: 0, fy: 0, bx: 0, by: 0, hx: 1, hy: 0, half: 0, next: -1,
+    followK: 1, room: Infinity, sw: 0, swTo: 0, ox: 0, oy: 0, walkStop: Infinity, held: 0, creep: 0, stall: 0, fx: 0, fy: 0, bx: 0, by: 0, hx: 1, hy: 0, half: 0, next: -1,
     box: null, toBox: Infinity, claim: false, yieldTo: null, nose: 0, len: 0, px: 0, py: 0, v: 0, aside: false, leader: null, blocker: null, ahead: Infinity, across: Infinity,
     waitKey: null, slot: 0, wander: null, retry: null, sentTo: null, car: null, afoot: false, stride: null,
     fire: null, carry: null, watch: null, engine: null, drop: false,

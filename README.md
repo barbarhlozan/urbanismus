@@ -165,7 +165,12 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - Buses (one long box) call at up to four bus stops, wait a few seconds at each, turn round at a
   dead end and leave the map. See `buses` in `src/config.js`.
 - Cars slow down on crowded roads (`traffic` in `src/config.js`). Pedestrians and cyclists
-  aren't affected. The stats panel shows how well traffic flows.
+  aren't held up by them: a car stops for someone crossing the road in front of it, and goes by
+  someone walking along it or standing in it a little over to the side (on a lane, two cars
+  meeting each keep over the same way). At a junction a car turns in one curve, and out of a
+  driveway onto the road. A car (a bus, a lorry, a cyclist) comes round to a new direction only
+  as its outline is drawn anew, in the same beats as everything moving on the map. The stats
+  panel shows how well traffic flows.
 - The look is fixed, modelled on instrument approach charts: thin white lines that keep
   their width at every zoom. The map warp and annotations are set in `src/render/style.js`.
 

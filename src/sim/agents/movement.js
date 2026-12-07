@@ -2,9 +2,12 @@
 // legs and followed – the pace, room on the road, doors, waiting at level
 // crossings – and checked again when the town changes under it.
 
-import { fillet, offsetPolyline, measurePolyline, pointAt, roadway } from '../../roads/geometry.js';
+import { roundCorners, untangle, offsetPolyline, measurePolyline, pointAt, roadway } from '../../roads/geometry.js';
 
 const NONE = [];
+const WALKER = 0.015; // half as wide as someone on foot, for the cars
+const WALKING = new Set(['out', 'back', 'linger', 'wait', 'fire']); // (drawn: agents.js VISIBLE)
+const DRIVEWAY_TURN = 0.1; // grid steps before and after the corner (wayLine)
 
 // Two ways through one junction (AgentSystem.boxes) that cross: from the
 // same side never, from opposite sides when either turns left, otherwise
@@ -110,6 +113,11 @@ export class AgentMovement {
       // off the road: on its way out of a driveway, or into one
       a.aside = (leg.doorStart && a.s < 0.4) || (leg.doorEnd && leg.total - a.s < 0.3);
       a.blocker = null;
+      // (where it has moved over to, to get by someone: makeWay)
+      a.ox = a.hy * (a.sw ?? 0);
+      a.oy = -a.hx * (a.sw ?? 0);
+      a.swTo = 0;
+      a.walkStop = Infinity;
       // the junction it is in, or comes up to next
       a.box = null;
       a.toBox = Infinity;
@@ -131,8 +139,10 @@ export class AgentMovement {
       heads.set(k, list.length);
       list.push(a);
     }
+    const walkers = this.walkersAbout(cell, key);
     const { look, across: lookAcross, lane } = cfg;
     for (const a of list) {
+      if (a.trip.mode === 'drive') this.lookOutFor(a, walkers, cell, look);
       const { fx, fy, hx, hy } = a;
       const ax = (fx + a.bx) / 2, ay = (fy + a.by) / 2;
       const mx = fx + hx * look / 2, my = fy + hy * look / 2;
@@ -144,7 +154,10 @@ export class AgentMovement {
             b = list[n];
             if (b === a || b.aside) continue;
             const along = hx * b.hx + hy * b.hy;
-            if (along < -0.3) continue; // oncoming
+            if (along < -0.3) { // oncoming: passed – on a narrow way each keeps a little further over
+              if (a.trip.mode === 'drive' && b.trip.mode === 'drive') this.makeWay(a, b.fx - b.ox, b.fy - b.oy, b.half, 0.5, look);
+              continue;
+            }
             const crossing = along < 0.7;
             // (two at one junction: see below)
             if (crossing && (a.creep > 0 || (a.box && a.box.node === b.box?.node && a.toBox < look && b.toBox < look))) continue;
@@ -171,7 +184,7 @@ export class AgentMovement {
     }
     const { brake } = cfg;
     for (const a of list) {
-      let near = a.ahead;
+      let near = Math.min(a.ahead, a.walkStop);
       const b = a.blocker;
       // held up by each other across a junction: the nearer goes
       const yields = b && !(b.blocker === a && (a.across < b.across || (a.across === b.across && a.id < b.id)));
@@ -213,8 +226,11 @@ export class AgentMovement {
         }
       }
       a.room = Math.max(0, room);
+      a.sw = (a.sw ?? 0) + (a.swTo - (a.sw ?? 0)) * Math.min(1, dt * 4);
+      if (Math.abs(a.sw) < 1e-4 && !a.swTo) a.sw = 0;
       const target = Math.max(0, Math.min(1, room / brake));
       a.followK = target < a.followK ? target : Math.min(target, a.followK + dt * 1.5); // pulls away gently
+      if (a.swTo) a.followK = Math.min(a.followK, 0.6); // (going by someone: slower)
       if (a.creep > 0) a.creep -= dt;
       else if (yields && a.across <= a.ahead && room < 0.02) {
         if ((a.held += dt) > cfg.creep) [a.held, a.creep] = [0, 1.5];
@@ -232,6 +248,68 @@ export class AgentMovement {
         }
       } else a.stall = 0;
     }
+  }
+
+  // Everyone on foot out and about (and the story's people), in follow's
+  // grid: [{ x, y, dx, dy, moving }], heads by cell. Which way each goes
+  // is from where they were last frame.
+  walkersAbout(cell, key) {
+    const out = (this.walkList ??= []), heads = (this.walkHeads ??= new Map()), was = (this.walkWas ??= new Map());
+    out.length = 0;
+    heads.clear();
+    const add = (p) => {
+      const last = was.get(p.id);
+      const dx = last ? p.x - last[0] : 0, dy = last ? p.y - last[1] : 0, l = Math.hypot(dx, dy);
+      if (last) [last[0], last[1]] = [p.x, p.y];
+      else was.set(p.id, [p.x, p.y]);
+      const k = key(p.x, p.y);
+      out.push({ x: p.x, y: p.y, dx: l > 1e-6 ? dx / l : 0, dy: l > 1e-6 ? dy / l : 0, moving: l > 1e-6, next: heads.get(k) ?? -1 });
+      heads.set(k, out.length - 1);
+    };
+    for (const a of this.agents.values()) {
+      if (!WALKING.has(a.state) || a.bus || a.truck) continue;
+      if (a.trip?.mode === 'drive' || a.trip?.mode === 'cycle') { if (a.afoot) add(a); }
+      else add(a);
+    }
+    for (const a of this.actors?.values() ?? NONE) if (!(a.hidden > 0)) add(a);
+    if (was.size > out.length * 2 + 64) was.clear(); // (those gone in)
+    return { list: out, heads };
+  }
+
+  // A car coming up to someone on foot in its way: one crossing it, it
+  // stops for (a.walkStop); one going along the road or standing in it, it
+  // goes by a little over to the side (makeWay), or stops behind if it
+  // can't get by.
+  lookOutFor(a, { list, heads }, cell, look) {
+    const fx = a.fx - a.ox, fy = a.fy - a.oy, { hx, hy } = a;
+    const cx = Math.floor((fx + hx * look / 2) / cell), cy = Math.floor((fy + hy * look / 2) / cell);
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        for (let n = heads.get(i * 4096 + j) ?? -1; n >= 0; n = list[n].next) {
+          const p = list[n], px = p.x - fx, py = p.y - fy;
+          const d = px * hx + py * hy, side = px * hy - py * hx;
+          if (d < -a.len - WALKER || d > look || Math.abs(side) >= a.half + WALKER + 0.01) continue;
+          const across = p.moving && Math.abs(p.dx * hx + p.dy * hy) < 0.7;
+          if (across || !this.makeWay(a, p.x, p.y, WALKER, 1, look)) {
+            if (d > 0) a.walkStop = Math.min(a.walkStop, d - WALKER);
+          }
+        }
+      }
+    }
+  }
+
+  // Car a moves over sideways (a.swTo, along its left hand: + to the
+  // middle of the road) to get by something `half` wide at (x, y), taking
+  // `share` of the room needed (1 alone, ½ when the other moves over too).
+  // False if it would have to go further over than traffic.swerve.
+  makeWay(a, x, y, half, share, look) {
+    const px = x - (a.fx - a.ox), py = y - (a.fy - a.oy);
+    const d = px * a.hx + py * a.hy, side = px * a.hy - py * a.hx, clear = a.half + half + 0.01;
+    if (d < -a.len - half || d > look || Math.abs(side) >= clear) return true;
+    const to = (side > 0 ? side - clear : side + clear) * share;
+    if (Math.abs(to) > this.config.traffic.swerve) return false;
+    if (Math.abs(to) > Math.abs(a.swTo)) a.swTo = to;
+    return true;
   }
 
   // Is there room for vehicle a past the junction it comes up to (a.box),
@@ -301,18 +379,16 @@ export class AgentMovement {
     // yard. The ways are already curves: rounded only where it turns at a
     // junction.
     const wayLine = (pts, joints, fromPoint, toPoint, fromDoor, toDoor) => {
-      const at = new Set(joints ?? []);
-      const smooth = [pts[0]];
-      for (let i = 1; i < pts.length - 1; i++) {
-        if (at.has(i)) smooth.push(...fillet(pts[i - 1], pts[i], pts[i + 1], curve.junctionRadius, curve.curveSamples));
-        else smooth.push(pts[i]);
-      }
-      if (pts.length > 1) smooth.push(pts[pts.length - 1]);
+      const smooth = pts.length > 2 ? roundCorners(pts, joints ?? [], curve.junctionRadius, curve.curveSamples) : pts.slice();
       if (fromPoint) smooth.unshift(fromPoint);
       if (toPoint) smooth.push(toPoint);
       if (fromDoor != null) smooth.unshift(this.doorEdge(fromDoor, smooth[0]));
       if (toDoor != null) smooth.push(this.doorEdge(toDoor, smooth[smooth.length - 1]));
-      return smooth;
+      // a car turns out of the driveway onto the road, and off it, in a
+      // short curve on the road, not on the spot
+      if (!drive) return smooth;
+      const ends = [fromDoor != null ? 1 : 0, smooth.length - (toDoor != null ? 2 : 1)];
+      return roundCorners(smooth, ends, DRIVEWAY_TURN, curve.curveSamples);
     };
     const atDoor = !plan.toPoint && plan.toDoor != null;
     const smooth = wayLine(plan.pts, plan.joints, plan.fromPoint, plan.toPoint, plan.fromDoor, atDoor ? plan.toDoor : null);
@@ -335,8 +411,8 @@ export class AgentMovement {
       wayPts: plan.pts ?? null,        // …and its route on them
       backWays: plan.backWays ?? null,
       backPts: plan.backPts ?? null,
-      out: this.leg(offsetPolyline(smooth, side), plan.fromDoor != null, atDoor, drive, plan.mode === 'cycle'),
-      back: this.leg(offsetPolyline(back, side), loop ? false : atDoor, home, drive, plan.mode === 'cycle'),
+      out: this.leg(untangle(offsetPolyline(smooth, side), smooth), plan.fromDoor != null, atDoor, drive, plan.mode === 'cycle'),
+      back: this.leg(untangle(offsetPolyline(back, side), back), loop ? false : atDoor, home, drive, plan.mode === 'cycle'),
     };
   }
 
@@ -468,6 +544,7 @@ export class AgentMovement {
     a.s = 0;
     a.followK = 1;
     a.room = Infinity;
+    a.sw = 0;
     [a.x, a.y] = leg.points[0];
     [a.tx, a.ty] = [a.x, a.y];
   }
