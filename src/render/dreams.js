@@ -28,6 +28,7 @@
 //                            the camera and a world -> scene px projection,
 //                            for the prints; draws only while something moves
 //   DreamFrame.waken()       the picture goes pale as the edge draws back
+//   DreamFrame.flash()       pale a moment, edge or not
 
 import { THEME } from '../theme.js';
 import { canvasDpr } from './dpr.js';
@@ -90,6 +91,11 @@ export class DreamFrame {
   // Waking: as the edge draws back, the picture goes pale a moment.
   waken() {
     if (this.k > 0) this.pale = 1;
+  }
+
+  // Pale a moment, edge or not (the story's `days 3`: a page turned).
+  flash() {
+    this.pale = 1;
   }
 
   // One frame: `open` how far in the edge is to come (0 – 1; true 1), `dt`

@@ -431,3 +431,15 @@ test('vision: how much, and off', async () => {
   assert.deepEqual(calls, [0.4, 1, 0]);
   assert.equal(parseStory('::A::\nvision 2\n::').errors.length, 1);
 });
+
+test('dream, wake and days', async () => {
+  const w = flatWorld();
+  const { story } = await teller(w, fakeDialogue());
+  const calls = [];
+  story.onDream = (kind) => calls.push(['dream', kind]);
+  story.onWake = () => calls.push(['wake']);
+  story.onDays = (n) => calls.push(['days', n]);
+  await story.run('dream herd\ndream flood\nwake\ndays 3');
+  assert.deepEqual(calls, [['dream', 'herd'], ['dream', 'flood'], ['wake'], ['days', 3]]);
+  assert.equal(parseStory('::A::\ndream nightmare\n::').errors.length, 1);
+});

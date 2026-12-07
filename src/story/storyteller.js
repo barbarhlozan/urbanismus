@@ -1065,6 +1065,15 @@ export class Storyteller {
           if (where) this.onRooks?.(step.mode, where);
           break;
         }
+        case 'dream':
+          this.onDream?.(step.dream); // (main.js: sim/dreams.js)
+          break;
+        case 'wake':
+          this.onWake?.();
+          break;
+        case 'days':
+          this.onDays?.(step.days); // (main.js: the clock on, at once)
+          break;
         case 'vision':
           this.onVision?.(step.much); // (main.js: sim/dreams.js setVision)
           break;

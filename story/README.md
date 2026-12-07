@@ -135,6 +135,8 @@ The wind blows over the meadow.
 | `hooves` | a herd tramples by, unseen, about 9 seconds (heard in a silence too) |
 | `rooks over place` / `rooks on place` / `rooks off` | a flock of rooks comes and wheels slowly over a building or a spot until `rooks off`; `on`: after a few rounds they come down and sit – along the roof's ridge and on its chimney (a spot: on the ground, pecking), one now and then up for a round and back |
 | `vision 0.4` / `vision off` | the edges of the picture blur and darken, as eyes do when something is wrong – `0` none, `1` as strong as in a dream; it creeps in (or back) over a few seconds, and a later `vision` changes it from where it is |
+| `dream herd` / `wake` | a dream: the edge of the picture closes in, blurred, nobody is about – only the animals – and then `herd` a great herd of deer runs across the land, through yards and fences; `fire` every house catches and burns, nobody coming; `fields` the fields burn; `flood` the water comes up over the land in steps. Another `dream` joins it; `wake` ends it, the picture pale a moment and all as it was (nothing burnt) |
+| `days 3` | three days on, at once, the hour kept: the picture goes pale a moment, as a page turned (the funeral some days after) |
 | `wait 6` | nothing is said for 6 seconds |
 | `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |
 | `announce` | the song from the village loudspeakers, heard everywhere |

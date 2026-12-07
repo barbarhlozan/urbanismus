@@ -86,6 +86,11 @@
 //                       do when something is wrong: 0 – 1 how much
 //                       (`vision 1` a dream's whole), it creeping in or
 //                       back a few seconds; `vision off`: gone
+//   dream herd          a dream: nobody about, the edge closing in, and a
+//                       herd running (fire, fields, flood: as sim/dreams.js);
+//                       another `dream` joins it; `wake`: all as it was
+//   days 3              three days on, at once (the hour kept): the
+//                       picture goes pale a moment, as a page turned
 //   wait 6              nothing is said for 6 seconds
 //   songs off / songs on   whether a radio plays now and then by itself
 // A <place> is a house number or a name picked; exists(place) in a
@@ -290,6 +295,9 @@ const BARK = /^bark(?:\s+([^\s,]+))?\s*$/i;
 const ANNOUNCE = /^announce\s*$/i;
 const SOUND = /^(silence|sound|bells|hooves)\s*$/i;
 const ROOKS = /^rooks\s+(?:(over|on)\s+([^\s,]+)|(off))\s*$/i;
+const DREAM = /^dream\s+([a-z]+)\s*$/i;
+const WAKE = /^wake\s*$/i;
+const DAYS = /^days\s+(\d+)\s*$/i;
 const VISION = /^vision\s+(off|\d+(?:[.,]\d+)?)\s*$/i;
 const WAIT = /^wait\s+(\d+(?:[.,]\d+)?)\s*$/i;
 const SONGS = /^songs\s+(on|off)\s*$/i;
@@ -419,6 +427,14 @@ export function parseStory(text) {
       branch.steps.push({ kind: 'bark', off, place: m[1] && !off ? placeRef(m[1]) : null, text: m[1], line });
     } else if ((m = ROOKS.exec(t))) {
       branch.steps.push(m[3] ? { kind: 'rooks', mode: 'off', line } : { kind: 'rooks', mode: m[1].toLowerCase(), place: placeRef(m[2]), text: m[2], line });
+    } else if ((m = DREAM.exec(t))) {
+      const dream = m[1].toLowerCase();
+      if (!['herd', 'fire', 'fields', 'flood'].includes(dream)) fail(line, `dream ${m[1]}: herd, fire, fields or flood`);
+      else branch.steps.push({ kind: 'dream', dream, line });
+    } else if (WAKE.test(t)) {
+      branch.steps.push({ kind: 'wake', line });
+    } else if ((m = DAYS.exec(t))) {
+      branch.steps.push({ kind: 'days', days: Number(m[1]), line });
     } else if ((m = VISION.exec(t))) {
       const much = m[1].toLowerCase() === 'off' ? 0 : Number(m[1].replace(',', '.'));
       if (much > 1) fail(line, `vision ${m[1]}: how much, 0 – 1`);
