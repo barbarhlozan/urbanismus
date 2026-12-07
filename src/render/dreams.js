@@ -41,13 +41,13 @@ export const DREAM_FRAME = {
   // middle where it starts); the dark, at its edge and how much it beats
   // (the outer box's blur and the inner's, px; where each starts, a share
   // of the way out from the middle)
-  blur: 22, blurIn: 6, clear: 0.12, rim: 0.45, dark: 0.55, beat: 0.5, pulse: 1.4,
+  blur: 36, blurIn: 6, clear: 0.22, rim: 0.35, dark: 0.35, beat: 0.5, pulse: 1.4,
   // the shade over it: from how far out it starts, and 'dark' (the pen's
   // colour) or 'light' (the paper's: washed out, as a faded dream)
-  shade: 0.12, tone: 'dark',
+  shade: 0.4, tone: 'dark',
   // …its edge swimming: masks a second, how far the noise pushes it, how
   // fast the noise drifts; and the grain over it, specks a drawing
-  swim: 12, swimBy: 0.45, drift: 0.6, grain: 5000,
+  swim: 12, swimBy: 0.35, drift: 0.6, grain: 3000,
   // scribble: how many; how far in at most (share of the shorter side);
   // drawings a second
   scribbles: 260, reach: 0.17, boil: 8,

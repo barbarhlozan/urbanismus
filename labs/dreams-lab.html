@@ -52,15 +52,15 @@
 
     <h2>Rozmazání</h2>
     <p class="note">Mění se hned, i během snu.</p>
-    <label class="k">síla (px) <input type="range" id="frame.blur" min="0" max="40" step="1" value="22"><span></span></label>
+    <label class="k">síla (px) <input type="range" id="frame.blur" min="0" max="40" step="1" value="36"><span></span></label>
     <label class="k">uvnitř (px) <input type="range" id="frame.blurIn" min="0" max="20" step="1" value="6"><span></span></label>
-    <label class="k">plavání <input type="range" id="frame.swimBy" min="0" max="1" step="0.05" value="0.45"><span></span></label>
+    <label class="k">plavání <input type="range" id="frame.swimBy" min="0" max="1" step="0.05" value="0.35"><span></span></label>
     <label class="k">rychlost <input type="range" id="frame.drift" min="0" max="3" step="0.1" value="0.6"><span></span></label>
-    <label class="k">zrno <input type="range" id="frame.grain" min="0" max="20000" step="500" value="5000"><span></span></label>
-    <label class="k">ostře do <input type="range" id="frame.clear" min="0" max="0.8" step="0.05" value="0.12"><span></span></label>
-    <label class="k">kraj od <input type="range" id="frame.rim" min="0.1" max="0.9" step="0.05" value="0.45"><span></span></label>
-    <label class="k">tma <input type="range" id="frame.dark" min="0" max="1" step="0.05" value="0.55"><span></span></label>
-    <label class="k">tma od <input type="range" id="frame.shade" min="0" max="0.9" step="0.05" value="0.12"><span></span></label>
+    <label class="k">zrno <input type="range" id="frame.grain" min="0" max="20000" step="500" value="3000"><span></span></label>
+    <label class="k">ostře do <input type="range" id="frame.clear" min="0" max="0.8" step="0.05" value="0.22"><span></span></label>
+    <label class="k">kraj od <input type="range" id="frame.rim" min="0.1" max="0.9" step="0.05" value="0.35"><span></span></label>
+    <label class="k">tma <input type="range" id="frame.dark" min="0" max="1" step="0.05" value="0.35"><span></span></label>
+    <label class="k">tma od <input type="range" id="frame.shade" min="0" max="0.9" step="0.05" value="0.4"><span></span></label>
     <div>Tón:
       <button class="tone on" data-tone="dark">tmavý</button>
       <button class="tone" data-tone="light">světlý (vybledlý)</button>
@@ -116,7 +116,7 @@
     const say = (s) => (status.textContent = s);
 
     // the knobs, each showing its value, remembered in this browser
-    const KEY = 'urbanismus.dreamsLab';
+    const KEY = 'urbanismus.dreamsLab2'; // (new defaults: the old knobs forgotten)
     let kept = {};
     try { kept = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch {}
     for (const input of document.querySelectorAll('input[type=range]')) {
