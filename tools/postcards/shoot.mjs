@@ -2,8 +2,9 @@
 // game in headless Chrome, seen from above (the map as the player sees it,
 // the controls put away) and photographed from its streets with photo mode
 // (render/photo.js, the pen's brush and all, as a print in the game is).
-// Each picture a PNG in press/postcards/shots/, the size of a card with its
-// bleed (card.mjs), and shots.json: which village each is of.
+// Each picture a PNG in press/postcards/shots/ (shots-a6/ for $CARD=a6), the
+// size of a card with its bleed (card.mjs), and shots.json: which village
+// each is of.
 //
 //   node tools/postcards/shoot.mjs [seed …]
 //
@@ -14,10 +15,10 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { launch, openTown } from '../perf/chrome.mjs';
 import { village } from './villages.mjs';
-import { CARD, PX } from './card.mjs';
+import { CARD, PX, SHOTS } from './card.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = join(ROOT, 'press/postcards/shots');
+const OUT = join(ROOT, 'press/postcards', SHOTS);
 mkdirSync(OUT, { recursive: true });
 
 const SEEDS = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [11, 23, 37, 41, 58, 64, 72, 85, 93, 101, 117, 128, 131, 144];
@@ -30,9 +31,6 @@ const PHOTOS = [
   { of: 'house', hour: 16.5, d: 4 },
   { of: 'church', hour: 9.5, eye: 0.5, d: 6, dmax: 9 },
 ];
-// a little more of the town and less of the meadow in front than the game's
-// photos have (PHOTO.horizon): the card is nearly square
-const HORIZON = 0.7;
 
 // the card with its bleed, in CSS px, drawn DPR times as fine (about 300 dpi)
 const [W, H] = [Math.round((CARD.w + 2 * CARD.bleed) * PX), Math.round((CARD.h + 2 * CARD.bleed) * PX)];
@@ -86,7 +84,7 @@ try {
         const { brushPhoto } = await import('/src/ui/photoBrush.js');
         const { printImage } = await import('/src/ui/prints.js');
         const w = cmd.world, all = [...w.structures.values()];
-        Object.assign(PHOTO, { width: 480, height: ${Math.round((480 * H) / W)}, horizon: ${HORIZON} });
+        Object.assign(PHOTO, { width: 480, height: ${Math.round((480 * H) / W)}, horizon: ${CARD.horizon} });
         const of = all.filter((s) => s.type === v.of);
         const subject = of[${seed} % Math.max(1, of.length)] ?? all[0];
         const [tx, ty] = w.centerOf(subject);

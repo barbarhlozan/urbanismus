@@ -1,7 +1,17 @@
-// The postcards' size and what their backs say. Sizes in mm: 12 cards to
-// a sheet of A4, three across and four down, each with `bleed` of picture
-// round it for the cut to go into, the crop marks in the margin left over.
-export const CARD = { w: 62, h: 67, bleed: 2 };
+// The postcards' size and what their backs say. Sizes in mm, each card
+// with `bleed` of picture round it for the cut to go into. Two sizes
+// ($CARD): `mini`, 12 to a sheet of A4, three across and four down, the
+// crop marks in the margin left over; and `a6`, a postcard as the post
+// takes it, on its own. `horizon`: where the photos' horizon is (PHOTO.horizon),
+// lower on the nearly square mini card, for less of the meadow in front.
+export const FORMATS = {
+  mini: { w: 62, h: 67, bleed: 2, horizon: 0.7 },
+  a6: { w: 148, h: 105, bleed: 2, horizon: 0.62 },
+};
+export const FORMAT = process.env.CARD ?? 'mini';
+export const CARD = FORMATS[FORMAT];
+// where its pictures are kept, under press/postcards/
+export const SHOTS = FORMAT === 'mini' ? 'shots' : `shots-${FORMAT}`;
 export const SHEET = { w: 210, h: 297, cols: 3, rows: 4 };
 // CSS px per mm the pictures are taken at (the map at its own scale; drawn
 // twice as fine, about 300 dpi)

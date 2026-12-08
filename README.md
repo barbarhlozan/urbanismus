@@ -342,7 +342,7 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
   houses, people in photos, the street lamps, the speakers' voices, the dreams and omens)
 - `src/roads/`, `src/tools/`, `src/ui/` – what they say
 - `desktop/` – the game as a desktop app (Electron), see its README
-- `tools/postcards/` – postcards for the stand, 12 to a sheet of A4: `shoot.mjs` builds villages
+- `tools/postcards/` – postcards for the stand, 12 to a sheet of A4 (or one A6 postcard, `$CARD=a6`, `one.mjs`): `shoot.mjs` builds villages
   (`villages.mjs`) and takes their pictures in the game, from above and with photo mode;
   `sheet.mjs` lays the 12 picked in `press/postcards/cards.json` out as two PDFs, the fronts
   (each with its village's name) and the backs (`card.mjs`: the sizes and what the back says)

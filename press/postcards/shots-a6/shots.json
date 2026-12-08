@@ -1,0 +1,94 @@
+{
+  "11-top0": {
+    "seed": 11,
+    "name": "Habrov na Moravě",
+    "kind": "top"
+  },
+  "11-photo0": {
+    "seed": 11,
+    "name": "Habrov na Moravě",
+    "kind": "photo",
+    "of": "church"
+  },
+  "11-photo1": {
+    "seed": 11,
+    "name": "Habrov na Moravě",
+    "kind": "photo",
+    "of": "house"
+  },
+  "11-photo2": {
+    "seed": 11,
+    "name": "Habrov na Moravě",
+    "kind": "photo",
+    "of": "church"
+  },
+  "41-top0": {
+    "seed": 41,
+    "name": "Starý Hradec",
+    "kind": "top"
+  },
+  "41-photo0": {
+    "seed": 41,
+    "name": "Starý Hradec",
+    "kind": "photo",
+    "of": "church"
+  },
+  "41-photo1": {
+    "seed": 41,
+    "name": "Starý Hradec",
+    "kind": "photo",
+    "of": "house"
+  },
+  "41-photo2": {
+    "seed": 41,
+    "name": "Starý Hradec",
+    "kind": "photo",
+    "of": "church"
+  },
+  "101-top0": {
+    "seed": 101,
+    "name": "Český Rudník",
+    "kind": "top"
+  },
+  "101-photo0": {
+    "seed": 101,
+    "name": "Český Rudník",
+    "kind": "photo",
+    "of": "church"
+  },
+  "101-photo1": {
+    "seed": 101,
+    "name": "Český Rudník",
+    "kind": "photo",
+    "of": "house"
+  },
+  "101-photo2": {
+    "seed": 101,
+    "name": "Český Rudník",
+    "kind": "photo",
+    "of": "church"
+  },
+  "131-top0": {
+    "seed": 131,
+    "name": "Dolní Rovensko",
+    "kind": "top"
+  },
+  "131-photo0": {
+    "seed": 131,
+    "name": "Dolní Rovensko",
+    "kind": "photo",
+    "of": "church"
+  },
+  "131-photo1": {
+    "seed": 131,
+    "name": "Dolní Rovensko",
+    "kind": "photo",
+    "of": "house"
+  },
+  "131-photo2": {
+    "seed": 131,
+    "name": "Dolní Rovensko",
+    "kind": "photo",
+    "of": "church"
+  }
+}
