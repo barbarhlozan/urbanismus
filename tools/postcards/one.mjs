@@ -33,7 +33,7 @@ const front = `<!doctype html><html lang="cs"><head><meta charset="utf-8"><style
 html, body { width: ${w + 2 * bleed}mm; height: ${h + 2 * bleed}mm; overflow: hidden; }
 body { position: relative; font-family: "Basteleur", serif; color: ${BACK.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.name { position: absolute; left: ${bleed + 8}mm; bottom: ${bleed + 7}mm; font-size: 22pt; line-height: 1; text-shadow: ${rim(0.9)}; }
+.name { position: absolute; left: ${bleed + 7}mm; bottom: ${bleed + 6}mm; font-size: 15pt; line-height: 1; text-shadow: ${rim(0.7)}; }
 </style></head><body><img src="/press/postcards/${SHOTS}/${id}.png"><div class="name">${esc(shot.name)}</div></body></html>`;
 writeFileSync(join(OUT, 'front.html'), front);
 
