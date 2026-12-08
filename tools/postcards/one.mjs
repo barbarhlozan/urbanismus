@@ -25,7 +25,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const rim = (r) => Array.from({ length: 16 }, (_, k) => `${(Math.cos(k * 0.3927) * r).toFixed(2)}mm ${(Math.sin(k * 0.3927) * r).toFixed(2)}mm 0.5mm ${BACK.paper}`).join(', ');
 
 // The front: the picture over the whole card and its bleed, the village's
-// name up in its sky at the top left.
+// name at the bottom left, over the meadow in front.
 const front = `<!doctype html><html lang="cs"><head><meta charset="utf-8"><style>
 @font-face { font-family: "Basteleur"; src: url("/fonts/Basteleur-Moonlight.woff2") format("woff2"); }
 @page { size: ${w + 2 * bleed}mm ${h + 2 * bleed}mm; margin: 0; }
@@ -33,7 +33,7 @@ const front = `<!doctype html><html lang="cs"><head><meta charset="utf-8"><style
 html, body { width: ${w + 2 * bleed}mm; height: ${h + 2 * bleed}mm; overflow: hidden; }
 body { position: relative; font-family: "Basteleur", serif; color: ${BACK.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.name { position: absolute; left: ${bleed + 8}mm; top: ${bleed + 7}mm; font-size: 22pt; line-height: 1; text-shadow: ${rim(0.9)}; }
+.name { position: absolute; left: ${bleed + 8}mm; bottom: ${bleed + 7}mm; font-size: 22pt; line-height: 1; text-shadow: ${rim(0.9)}; }
 </style></head><body><img src="/press/postcards/${SHOTS}/${id}.png"><div class="name">${esc(shot.name)}</div></body></html>`;
 writeFileSync(join(OUT, 'front.html'), front);
 
