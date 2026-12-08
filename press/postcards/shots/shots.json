@@ -1,0 +1,70 @@
+{
+  "11-photo0": {
+    "seed": 11,
+    "name": "Habrov na Moravě",
+    "kind": "photo",
+    "of": "church"
+  },
+  "23-top0": {
+    "seed": 23,
+    "name": "Malá Bystřice",
+    "kind": "top"
+  },
+  "37-photo2": {
+    "seed": 37,
+    "name": "Brod",
+    "kind": "photo",
+    "of": "church"
+  },
+  "72-top0": {
+    "seed": 72,
+    "name": "Rudník nad Vltavou",
+    "kind": "top"
+  },
+  "41-photo0": {
+    "seed": 41,
+    "name": "Starý Hradec",
+    "kind": "photo",
+    "of": "church"
+  },
+  "64-photo0": {
+    "seed": 64,
+    "name": "Třebenice",
+    "kind": "photo",
+    "of": "church"
+  },
+  "85-photo1": {
+    "seed": 85,
+    "name": "Kněžice",
+    "kind": "photo",
+    "of": "house"
+  },
+  "93-top0": {
+    "seed": 93,
+    "name": "Starý Mlýnec",
+    "kind": "top"
+  },
+  "101-photo0": {
+    "seed": 101,
+    "name": "Český Rudník",
+    "kind": "photo",
+    "of": "church"
+  },
+  "117-photo1": {
+    "seed": 117,
+    "name": "Stráž nad Lužnicí",
+    "kind": "photo",
+    "of": "house"
+  },
+  "128-top0": {
+    "seed": 128,
+    "name": "Kostelec",
+    "kind": "top"
+  },
+  "131-photo0": {
+    "seed": 131,
+    "name": "Dolní Rovensko",
+    "kind": "photo",
+    "of": "church"
+  }
+}
