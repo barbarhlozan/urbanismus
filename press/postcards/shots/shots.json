@@ -167,11 +167,131 @@
     "kind": "photo",
     "what": "dům u jezera"
   },
+  "38": {
+    "seed": 519,
+    "name": "Březnice",
+    "kind": "photo",
+    "what": "dům u jezera"
+  },
+  "39": {
+    "seed": 525,
+    "name": "Nové Třebenice",
+    "kind": "photo",
+    "what": "dům u jezera"
+  },
+  "40": {
+    "seed": 517,
+    "name": "Horní Mýto",
+    "kind": "photo",
+    "what": "dům u jezera"
+  },
+  "41": {
+    "seed": 531,
+    "name": "Rudník",
+    "kind": "photo",
+    "what": "dům u jezera"
+  },
+  "42": {
+    "seed": 535,
+    "name": "Malé Lužany",
+    "kind": "photo",
+    "what": "dům u jezera"
+  },
   "43": {
     "seed": 630,
     "name": "Dolany",
     "kind": "photo",
     "what": "osada v horách"
+  },
+  "44": {
+    "seed": 625,
+    "name": "Přední Dolany",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
+  "45": {
+    "seed": 612,
+    "name": "Hrádek nad Otavou",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
+  "46": {
+    "seed": 626,
+    "name": "Velké Dolany",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
+  "47": {
+    "seed": 605,
+    "name": "Stráž pod Blaníkem",
+    "kind": "photo",
+    "what": "osada v kopcích"
+  },
+  "48": {
+    "seed": 607,
+    "name": "Bystřice nad Orlicí",
+    "kind": "photo",
+    "what": "osada v kopcích"
+  },
+  "49": {
+    "seed": 636,
+    "name": "Lužany pod Blaníkem",
+    "kind": "photo",
+    "what": "osada v kopcích"
+  },
+  "50": {
+    "seed": 609,
+    "name": "Přední Lipnice",
+    "kind": "photo",
+    "what": "osada v kopcích"
+  },
+  "51": {
+    "seed": 700,
+    "name": "Bystřice",
+    "kind": "photo",
+    "what": "kostel stone v kopcích z dálky"
+  },
+  "52": {
+    "seed": 701,
+    "name": "Bystřice",
+    "kind": "photo",
+    "what": "kostel onion v kopcích z dálky"
+  },
+  "53": {
+    "seed": 712,
+    "name": "Velké Sedlo",
+    "kind": "photo",
+    "what": "kostel bulb v kopcích z dálky"
+  },
+  "54": {
+    "seed": 703,
+    "name": "Hradec pod Radhoštěm",
+    "kind": "photo",
+    "what": "kostel gothic v kopcích z dálky"
+  },
+  "55": {
+    "seed": 720,
+    "name": "Zadní Mýto",
+    "kind": "photo",
+    "what": "kostel bulb zepředu, výš"
+  },
+  "56": {
+    "seed": 721,
+    "name": "Velký Hrádek",
+    "kind": "photo",
+    "what": "kostel onion zepředu, výš"
+  },
+  "57": {
+    "seed": 522,
+    "name": "Horní Janovice",
+    "kind": "top",
+    "what": "shora, jezero"
+  },
+  "58": {
+    "seed": 630,
+    "name": "Dolany",
+    "kind": "top",
+    "what": "shora, hory"
   },
   "11-photo0": {
     "seed": 11,

@@ -199,9 +199,9 @@ CARDS.push(...BATCH);
 // the bigger, whose valley holds the more houses.)
 const UP = { eye: 0.5, horizon: 0.52 };
 const BATCH2 = [
-  ...[[506, 0.5], [519, 0.8], [522, 1.1], [523, 0.6], [531, 0.7], [533, 0.9]].map(([seed, h], i) => ({ what: 'dům u jezera', seed, opts: { lake: true, hilliness: h }, shot: pondHouse, fov: 38, ...UP, eye: 0.35 + (i % 3) * 0.15, hour: 9 + i * 1.5 })),
+  ...[[506, 0.5], [519, 0.8], [525, 1.1], [517, 0.6], [531, 0.7], [535, 0.9]].map(([seed, h], i) => ({ what: 'dům u jezera', seed, opts: { lake: true, hilliness: h }, shot: pondHouse, fov: 38, ...UP, eye: 0.35 + (i % 3) * 0.15, hour: 9 + i * 1.5 })),
   ...[[630, 2.2], [625, 2.2], [612, 2.2], [626, 2.2], [605, 1.8], [607, 1.8], [636, 1.8], [609, 1.8]].map(([seed, h], i) => ({ what: `osada v ${h > 2 ? 'horách' : 'kopcích'}`, seed, opts: { valley: true, hilliness: h, size: 6 }, shot: fromAbove(7 + (i % 3)), fov: 40, eye: 0.6 + (i % 2) * 0.3, horizon: 0.45, hour: 10 + (i % 4) * 1.5 })),
-  ...[['stone', 1.45], ['onion', 1.2], ['bulb', 1.8], ['gothic', 1]].map(([k, h], i) => ({ what: `kostel ${k} v kopcích z dálky`, seed: 700 + i, opts: { church: k, size: 9, hilliness: h, valley: h > 1.4 }, shot: front('church', 10 + i % 2), fov: 32, eye: 0.8, horizon: 0.5, hour: 10 + i * 2 })),
+  ...[['stone', 1.45], ['onion', 1.2], ['bulb', 1.6], ['gothic', 1]].map(([k, h], i) => ({ what: `kostel ${k} v kopcích z dálky`, seed: 700 + i + (i === 2 ? 10 : 0), opts: { church: k, size: 9, hilliness: h, valley: h > 1.4 }, shot: front('church', 10 + i % 2), fov: 32, eye: 0.8, horizon: 0.5, hour: 10 + i * 2 })),
   ...[['bulb', 0.6], ['onion', 1]].map(([k, h], i) => ({ what: `kostel ${k} zepředu, výš`, seed: 720 + i, opts: { church: k, hilliness: h }, shot: front('church', 7), fov: 34, ...UP, hour: 11 + i * 3 })),
   { what: 'shora, jezero', seed: 522, opts: { lake: true }, top: { zoom: 2.2 }, shot: (w) => ({ center: w.postcard.pond.at.map((v, k) => (v + w.postcard.center[k]) / 2) }), hour: 11 },
   { what: 'shora, hory', seed: 630, opts: { valley: true, hilliness: 2.2, size: 6 }, top: { zoom: 1.8, birds: true }, shot: above(), hour: 11 },
