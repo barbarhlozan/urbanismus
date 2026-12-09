@@ -53,6 +53,42 @@
     "kind": "photo",
     "what": "dům u rybníka"
   },
+  "19": {
+    "seed": 426,
+    "name": "Kostelec u Lesa",
+    "kind": "photo",
+    "what": "louka a domy"
+  },
+  "20": {
+    "seed": 433,
+    "name": "Kamenice nad Lužnicí",
+    "kind": "photo",
+    "what": "louka a domy"
+  },
+  "21": {
+    "seed": 440,
+    "name": "Přední Dvůr",
+    "kind": "photo",
+    "what": "louka a domy"
+  },
+  "22": {
+    "seed": 447,
+    "name": "Brod pod Radhoštěm",
+    "kind": "photo",
+    "what": "louka a domy"
+  },
+  "23": {
+    "seed": 454,
+    "name": "Radostín",
+    "kind": "photo",
+    "what": "statek four-sided za polem"
+  },
+  "24": {
+    "seed": 463,
+    "name": "Dolní Rovensko",
+    "kind": "photo",
+    "what": "statek three-sided za polem"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
