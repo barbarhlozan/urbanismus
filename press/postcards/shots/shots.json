@@ -66,5 +66,20 @@
     "name": "Dolní Rovensko",
     "kind": "photo",
     "of": "church"
+  },
+  "chalupy": {
+    "seed": 93,
+    "name": "Starý Mlýnec",
+    "kind": "photo"
+  },
+  "kostelik": {
+    "seed": 23,
+    "name": "Malá Bystřice",
+    "kind": "photo"
+  },
+  "statek": {
+    "seed": 85,
+    "name": "Kněžice",
+    "kind": "photo"
   }
 }

@@ -2,7 +2,7 @@
 // back, each as a PDF the size of the card with its bleed (as a print shop
 // wants it) and a PNG of it as it will be once cut, to look at.
 //
-//   CARD=a6 node tools/postcards/one.mjs 41-photo2      a shot from shots-a6/
+//   CARD=a6 node tools/postcards/one.mjs 41-photo2 [--front]      a shot from shots-a6/
 //
 // All into press/postcards/<format>/: <id>-lic.pdf/.png, <id>-rub.pdf/.png.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ ${css}
 // name at the bottom left, over the meadow in front.
 const front = page(`<img src="/press/postcards/${SHOTS}/${id}.png"><div class="name">${esc(shot.name)}</div>`, `
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.name { position: absolute; left: ${bleed + 7}mm; bottom: ${bleed + 6}mm; font-size: 15pt; line-height: 1; text-shadow: ${rim(0.7)}; }`);
+.name { position: absolute; left: ${bleed + CARD.name.left}mm; bottom: ${bleed + CARD.name.bottom}mm; font-size: ${CARD.name.pt}pt; line-height: 1; text-shadow: ${rim(0.7)}; }`);
 
 // The back, as a postcard's is, the left half left free to write on; a
 // line down the middle; on the right, where the stamp goes, the link as
@@ -91,7 +91,8 @@ const origin = await server(process.env.ORIGIN);
 const mm = 96 / 25.4; // CSS px to the mm
 const b = await launch({ port: 9353, width: Math.round(pw * mm), height: Math.round(ph * mm), dpr: 1 });
 try {
-  for (const [side, html] of [['lic', front], ['rub', back]]) {
+  // (--front: only the front)
+  for (const [side, html] of process.argv.includes('--front') ? [['lic', front]] : [['lic', front], ['rub', back]]) {
     writeFileSync(join(OUT, `${side}.html`), html);
     await b.send('Page.navigate', { url: `${origin}/press/postcards/${FORMAT}/${side}.html` });
     await b.evaluate(`new Promise((r) => { const go = () => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => r(true)); document.readyState === 'complete' ? go() : addEventListener('load', go); })`);

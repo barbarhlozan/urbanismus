@@ -4,9 +4,11 @@
 // crop marks in the margin left over; and `a6`, a postcard as the post
 // takes it, on its own. `horizon`: where the photos' horizon is (PHOTO.horizon),
 // lower on the nearly square mini card, for less of the meadow in front.
+// `name`: the village's name on the front, its size and how far in from
+// the card's bottom left corner (mm).
 export const FORMATS = {
-  mini: { w: 62, h: 67, bleed: 2, horizon: 0.7 },
-  a6: { w: 148, h: 105, bleed: 2, horizon: 0.62 },
+  mini: { w: 62, h: 67, bleed: 2, horizon: 0.7, name: { pt: 10, left: 4.5, bottom: 4 } },
+  a6: { w: 148, h: 105, bleed: 2, horizon: 0.62, name: { pt: 15, left: 7, bottom: 6 } },
 };
 export const FORMAT = process.env.CARD ?? 'mini';
 export const CARD = FORMATS[FORMAT];

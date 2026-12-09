@@ -15,7 +15,8 @@ const HOMES = ['house', 'house', 'house', 'house', 'house-wide', 'family-house',
 const FARMS = ['farmstead', 'farmstead-deep', 'statek', 'stodola'];
 const MIDDLE = [['church', 1.5], ['hospoda', -1.5], ['jednota', -3.5], ['well', 0], ['wayside-cross', 5]];
 
-export function village(seed) {
+// opts.kinds: what kind each type is to be (data.kind), e.g. { church: 'gothic' }
+export function village(seed, { kinds = {} } = {}) {
   const rng = mulberry32(seed);
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: 0.15 + rng() * 0.45, land: 'round' });
@@ -62,18 +63,8 @@ export function village(seed) {
   }
 
   const place = (type, x, y) => {
-    const s = Math.floor(rng() * 2 ** 31);
-    const p = world.freePlacement(type, x, y, { seed: s });
-    if (!p.check.ok) return no(`${type}: ${p.check.reason}`);
-    const made = world.placeStructureAt(type, p.x, p.y, p.angle, { seed: s });
-    // (a save is read back by the dots under its middle, World.fromJSON: what
-    // wouldn't pass there is taken away again, or the game would drop it)
-    const fits = made && world.fitsStructure(type, made.node, made.rotation, made.id);
-    if (made && !fits.ok) {
-      world.removeStructure(made.id);
-      return no(`${type}: on reading back, ${fits.reason}`);
-    }
-    return made;
+    const made = build(world, type, x, y, { seed: Math.floor(rng() * 2 ** 31), kind: kinds[type] });
+    return made.id != null ? made : no(`${type}: ${made.reason}`);
   };
   // the church, the pub, the shop and the well first, by the main road near the middle
   for (const [type, t] of MIDDLE) {
@@ -106,6 +97,22 @@ export function village(seed) {
   const back = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
   back.postcard = { center: [cx, cy], ways, why };
   return back;
+}
+
+// A building put where the pointer at (x, y) would put it (by a road:
+// facing it), as the player builds; or { reason } why not. Only where the
+// game will find it again on reading the save back: World.fromJSON checks
+// the dots under its middle, and drops what wouldn't pass there.
+export function build(world, type, x, y, { seed = 1, kind = null, turn = 0 } = {}) {
+  const p = world.freePlacement(type, x, y, { seed, turn });
+  if (!p.check.ok) return { reason: p.check.reason };
+  const made = world.placeStructureAt(type, p.x, p.y, p.angle, { seed, data: kind ? { kind } : {} });
+  const fits = made && world.fitsStructure(type, made.node, made.rotation, made.id);
+  if (made && !fits.ok) {
+    world.removeStructure(made.id);
+    return { reason: `on reading back, ${fits.reason}` };
+  }
+  return made ?? { reason: 'not made' };
 }
 
 // along a polyline every `step` or so: f(point, normal)

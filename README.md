@@ -346,6 +346,8 @@ bridges, the chronicle and its ledger, numbers in words, on small made-up towns 
   (`villages.mjs`) and takes their pictures in the game, from above and with photo mode;
   `sheet.mjs` lays the 12 picked in `press/postcards/cards.json` out as two PDFs, the fronts
   (each with its village's name) and the backs (`card.mjs`: the sizes and what the back says)
+  `motifs.mjs` takes the sheet's cards one by one, each to its own recipe (the village, what
+  is built for it, where it's taken from and when); `camera.mjs` is what both take pictures with
 
 **New building:** copy a definition in `structures/residential.js`, change the id/name/hotkey,
 and add it to `STRUCTURES` in `structures/index.js`.
