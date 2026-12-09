@@ -254,6 +254,51 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   return back;
 }
 
+// One cottage alone out in a meadow, a tree or two by it and a footpath
+// off across the grass; opts.lake: on the shore of the map's biggest lake
+// (world.postcard.pond as hamlet's); opts.house: its [type, kind]
+export function lone(seed, { hilliness = 0.5, lake = false, house = null } = {}) {
+  const rng = mulberry32(seed);
+  const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness, land: 'round' });
+  generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, riverChance: 0, ...(lake ? { lakes: [2, 3], lakeSize: [25, 60] } : {}) } });
+  let [cx, cy] = flattest(world, [(world.grid.width - 1) / 2, (world.grid.height - 1) / 2]);
+  let pond = null;
+  const [type, kind] = house ?? HOUSES[Math.floor(rng() * HOUSES.length)];
+  let made = null;
+  if (lake) {
+    const big = biggestLake(world);
+    if (!big) return null;
+    const r = Math.sqrt(big.size / Math.PI);
+    const [ux, uy] = [cx - big.at[0], cy - big.at[1]].map((v, _, a) => v / (Math.hypot(...a) || 1));
+    for (let k = 0; k < 12 && !made?.id; k++) {
+      const t = (k % 3 - 1) * 0.5, rr = r + 0.8 + Math.floor(k / 3) * 0.3;
+      const [vx, vy] = [ux * Math.cos(t) - uy * Math.sin(t), uy * Math.cos(t) + ux * Math.sin(t)];
+      made = build(world, type, big.at[0] + vx * rr, big.at[1] + vy * rr, { seed, kind });
+    }
+    pond = { at: big.at, r: r + 0.4, house: made?.id };
+  } else {
+    for (let k = 0; k < 9 && !made?.id; k++) made = build(world, type, cx + (k % 3 - 1), cy + (Math.floor(k / 3) - 1), { seed, kind, turn: Math.floor(rng() * 4) });
+  }
+  if (made?.id == null) return null;
+  [cx, cy] = world.centerOf(made);
+  // the meadow round it, the wood off it, a tree or two in the garden
+  for (const f of [...world.features.values()]) {
+    const [x, y] = world.grid.xy(f.node);
+    if (Math.hypot(x - cx, y - cy) < 7) world.removeFeature(f.id);
+  }
+  for (let k = 0; k < 2 + rng() * 2; k++) {
+    const a = rng() * Math.PI * 2, r = 1.1 + rng() * 0.6;
+    const node = world.grid.nodeAt(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r));
+    if (node < 0 || world.terrain.isWater(node) || world.featureAt(node) || world.structureAt(node) != null) continue;
+    world.addFeature('tree', node, { ox: (rng() - 0.5) * 0.4, oy: (rng() - 0.5) * 0.4, variant: rng() < 0.6 ? 0 : 1, scale: 0.8 + rng() * 0.3 });
+  }
+  const a = rng() * Math.PI * 2;
+  world.paintCrops([[cx + Math.cos(a) * 1.5, cy + Math.sin(a) * 1.5], [cx + Math.cos(a) * 6, cy + Math.sin(a) * 6]], 3, 'meadow');
+  const back = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
+  back.postcard = { center: [cx, cy], ways: [], why: {}, pond };
+  return back;
+}
+
 // where the ground is flattest round about, within 9 of `near`: for a
 // village in the mountains
 function flattest(world, [nx, ny]) {

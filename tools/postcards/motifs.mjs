@@ -12,7 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from '../perf/chrome.mjs';
 import { World } from '../../src/core/world.js';
-import { village, hamlet, build } from './villages.mjs';
+import { village, hamlet, lone, build } from './villages.mjs';
 import { open, photo, top, standOnRoad, standAround, W, H, DPR } from './camera.mjs';
 import { SHOTS } from './card.mjs';
 
@@ -208,6 +208,20 @@ const BATCH2 = [
 ].map((c, i) => ({ id: String(37 + i), make: hamlet, ...c }));
 CARDS.push(...BATCH2);
 
+// The third lot, after what was liked (02 07 19 22 23 37 38 41 43 56,
+// cards.json): one cottage alone in a meadow from far off, one on a
+// lake's shore, more houses by a lake, more hamlets in the mountains, more
+// churches from in front a little from above.
+const alone = (d) => (world) => standAround(world, world.postcard.center, { d });
+const BATCH3 = [
+  ...[[801, 0.4, 7], [802, 0.9, 8], [803, 1.3, 6.5], [804, 0.6, 9], [805, 1.7, 7.5], [806, 0.3, 6]].map(([seed, h, d], i) => ({ what: 'chaloupka na louce', make: lone, seed, opts: { hilliness: h, house: [['house', 'farmstead'], ['vymenek', 'gable'], ['house', 'street'], ['house-wide', 'longhouse'], ['smallholding', null], ['house', 'farm']][i] }, shot: alone(d), fov: 30, eye: 0.35 + (i % 3) * 0.1, horizon: 0.55, hour: 9 + i * 1.5 })),
+  ...[[519, 0.8], [535, 0.6], [506, 1.1]].map(([seed, h], i) => ({ what: 'chaloupka u jezera', make: lone, seed, opts: { lake: true, hilliness: h }, shot: pondHouse, fov: 32, eye: 0.4, horizon: 0.52, hour: 10 + i * 2 })),
+  ...[[522, 0.7], [523, 1], [528, 0.5], [533, 0.9]].map(([seed, h], i) => ({ what: 'domy u jezera', seed, opts: { lake: true, hilliness: h }, shot: pondHouse, fov: 38, ...UP, eye: 0.35 + (i % 2) * 0.15, hour: 9 + i * 2 })),
+  ...[621, 609, 636].map((seed, i) => ({ what: 'osada v horách', seed, opts: { valley: true, hilliness: 2.2, size: 6 }, shot: fromAbove(7 + i * 0.5), fov: 40, eye: 0.6, horizon: 0.45, hour: 10 + i * 2 })),
+  ...[['onion', 1.2], ['twin', 0.8], ['bulb', 1.4]].map(([k, h], i) => ({ what: `kostel ${k} zepředu, výš`, seed: 730 + i, opts: { church: k, hilliness: h }, shot: front('church', 7), fov: 34, ...UP, hour: 10 + i * 2 })),
+].map((c, i) => ({ id: String(59 + i), make: hamlet, ...c }));
+CARDS.push(...BATCH3);
+
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 const index = existsSync(join(OUT, 'shots.json')) ? JSON.parse(readFileSync(join(OUT, 'shots.json'), 'utf8')) : {};
@@ -215,6 +229,7 @@ const b = await launch({ port: 9354, width: W, height: H, dpr: DPR });
 try {
   for (const card of CARDS.filter((c) => !only.length || only.includes(c.id))) {
     let world = (card.make ?? village)(card.seed, card.opts);
+    if (!world) { console.log(card.id, 'no village'); continue; }
     if (process.env.DRY) { console.log(card.id, card.what ?? '', world.name, world.structures.size); continue; }
     const shot = card.shot(world);
     if (!shot) { console.log(card.id, 'no place to take it from'); continue; }
