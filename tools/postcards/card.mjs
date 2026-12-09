@@ -23,7 +23,7 @@ export const BACK = {
   text: 'Malá černobílá hra o stavění vesnice, celá kreslená perem. Vyveď cestu, postav chalupy, kostel a hospodu – a dívej se, jak se ve vsi žije.',
   link: 'mlozanek.itch.io/dedina',
   // the A6 card's back: written on its address lines, and in its QR code
-  lines: ['Dědina', 'https://mlozanek.itch.io/dedina', '@mlozanek'],
+  lines: ['Dědina', 'mlozanek.itch.io/dedina', '@mlozanek'],
   url: 'https://mlozanek.itch.io/dedina',
   // under it, small: which village is on the front
   from: (card) => `Na obrázku: ${card.name}`,
