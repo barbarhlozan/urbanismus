@@ -7,18 +7,13 @@ body { position: relative; font-family: "Basteleur", serif; color: #2b2925; back
 
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lines path { fill: none; stroke: #2b2925; stroke-width: 0.25; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-.about { position: absolute; left: 10mm; top: 10mm; width: 60mm; bottom: 10mm; display: flex; flex-direction: column; align-items: flex-start; }
-.church { width: 34mm; margin: 0 0 3mm -1mm; }
-.title { font-size: 20pt; line-height: 1; }
-.about p { font-size: 8.5pt; line-height: 1.4; margin-top: 3mm; }
-.link { font-size: 11pt; margin-top: 4mm; }
-.from { margin-top: auto; font-size: 7pt; opacity: 0.75; }
+.house, .qr { position: absolute; }
+.qr svg { display: block; width: 100%; height: auto; }
+/* the press drawing is in the map's light pencil: darkened to the card's ink */
+.house { filter: brightness(0.55) contrast(1.6); }
+/* written on the line: the letters' foot on it */
+.on-line { position: absolute; transform: translateY(-100%); padding-bottom: 0.9mm; font-size: 13pt; line-height: 1; }
 </style></head><body>
-<svg class="lines" viewBox="-2 -2 152 109"><path d="M73.97 11.98 L74.09 23.61 L74.00 35.13 L73.99 46.67 L74.01 58.33 L73.96 69.80 L74.05 81.43 L73.98 92.99"/><path d="M117.99 8.00 L128.96 8.09 L139.99 8.02 L139.94 20.94 L139.98 33.99 L129.01 34.05 L117.98 34.02 L118.01 21.02 L118.01 8.03"/><path d="M80.01 52.02 L92.06 51.92 L103.94 51.97 L115.99 51.91 L127.93 52.05 L139.99 52.00"/><path d="M80.00 63.02 L92.04 63.03 L103.97 62.97 L115.93 62.93 L128.07 62.97 L139.98 63.01"/><path d="M79.99 73.98 L92.03 74.08 L104.01 74.06 L116.03 74.08 L127.93 74.01 L140.01 74.02"/><path d="M80.02 85.02 L92.02 85.08 L104.08 85.01 L116.06 84.91 L128.00 84.97 L140.01 85.00"/></svg>
-<div class="about">
-  <img class="church" src="/press/black-pen/church-twin.svg">
-  <div class="title">Dědina</div>
-  <p>Malá černobílá hra o stavění vesnice, celá kreslená perem. Vyveď cestu, postav chalupy, kostel a hospodu – a dívej se, jak se ve vsi žije.</p>
-  <div class="link">dedina.itch.io</div>
-  <div class="from">Na obrázku: Starý Hradec</div>
-</div></body></html>
+<svg class="lines" viewBox="-2 -2 152 109"><path d="M73.97 11.98 L74.09 23.61 L74.00 35.13 L73.99 46.67 L74.01 58.33 L73.96 69.80 L74.05 81.43 L73.98 92.99"/><path d="M79.99 56.00 L91.96 56.09 L103.95 56.07 L115.94 55.94 L127.94 55.96 L140.00 56.01"/><path d="M79.98 70.02 L92.01 70.02 L104.03 70.08 L116.02 70.08 L128.06 69.92 L139.98 69.99"/><path d="M80.00 83.97 L91.93 84.05 L103.98 83.99 L115.99 84.08 L128.04 84.03 L139.99 83.99"/></svg>
+<img class="house" style="left:114mm;top:8mm;width:30mm" src="/press/black-pen/house-farmstead.svg">
+<div class="on-line" style="left:84mm;top:58mm">Dědina</div><div class="on-line" style="left:84mm;top:72mm">dedina.itch.io</div><div class="on-line" style="left:84mm;top:86mm">mlozanek</div></body></html>

@@ -2,15 +2,17 @@
 // back, each as a PDF the size of the card with its bleed (as a print shop
 // wants it) and a PNG of it as it will be once cut, to look at.
 //
-//   CARD=a6 node tools/postcards/one.mjs 41-photo2      a shot from shots-a6/
+//   CARD=a6 node tools/postcards/one.mjs 41-photo2 [--qr]      a shot from shots-a6/
 //
-// All into press/postcards/<format>/: <id>-lic.pdf/.png, <id>-rub.pdf/.png.
+// All into press/postcards/<format>/: <id>-lic.pdf/.png, <id>-rub.pdf/.png
+// (<id>-rub-qr with --qr).
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, server } from '../perf/chrome.mjs';
 import { mulberry32 } from '../../src/core/random.js';
 import { CARD, FORMAT, SHOTS, BACK } from './card.mjs';
+import { qrSVG } from './qr.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = join(ROOT, 'press/postcards');
@@ -41,10 +43,12 @@ const front = page(`<img src="/press/postcards/${SHOTS}/${id}.png"><div class="n
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .name { position: absolute; left: ${bleed + 7}mm; bottom: ${bleed + 6}mm; font-size: 15pt; line-height: 1; text-shadow: ${rim(0.7)}; }`);
 
-// The back, as a postcard's is: on the left what the game is, the church
-// it draws and where to get it; a line down the middle; on the right the
-// stamp's box and the lines for the address. The lines drawn by hand, a
-// little unsteady, as the game's are.
+// The back, as a postcard's is, the left half left free to write on; a
+// line down the middle; on the right, where the stamp goes, a house the
+// game draws (or with --qr the link as a QR code, the house beside it),
+// and on the address lines the game's name, where to get it and who made
+// it. The lines drawn by hand, a little unsteady, as the game's are.
+const withQR = process.argv.includes('--qr');
 const rnd = mulberry32(7);
 const hand = (pts) => {
   // a pen line through the points, wavering by up to `wob` mm
@@ -62,35 +66,31 @@ const hand = (pts) => {
 // (in mm from the card's top left, as cut)
 const mid = w * 0.5;
 const right = [mid + 6, w - 8];
-const stamp = [w - 8 - 22, 8, 22, 26];
-const lines = [
-  hand([[mid, 12], [mid, h - 12]]),
-  hand([[stamp[0], stamp[1]], [stamp[0] + stamp[2], stamp[1]], [stamp[0] + stamp[2], stamp[1] + stamp[3]], [stamp[0], stamp[1] + stamp[3]], [stamp[0], stamp[1]]]),
-  ...[52, 63, 74, 85].map((y) => hand([[right[0], y], [right[1], y]])),
-];
+const rows = [56, 70, 84]; // the address lines
+const stamp = [w - 8 - 24, 8, 24]; // its box: left, top, size
+const lines = [hand([[mid, 12], [mid, h - 12]]), ...rows.map((y) => hand([[right[0], y], [right[1], y]]))];
+const at = (x, y, size) => `left:${bleed + x}mm;top:${bleed + y}mm;width:${size}mm`;
 const back = page(`
 <svg class="lines" viewBox="${-bleed} ${-bleed} ${pw} ${ph}">${lines.join('')}</svg>
-<div class="about">
-  <img class="church" src="/press/black-pen/church-twin.svg">
-  <div class="title">Dědina</div>
-  <p>${BACK.text}</p>
-  <div class="link">${esc(BACK.link)}</div>
-  <div class="from">${esc(BACK.from(shot))}</div>
-</div>`, `
+${withQR
+    ? `<div class="qr" style="${at(...stamp)}">${qrSVG(BACK.url, { quiet: 0, ink: BACK.ink })}</div>
+       <img class="house" style="${at(stamp[0] - 30, stamp[1] + 1, 26)}" src="/press/black-pen/house-farmstead.svg">`
+    : `<img class="house" style="${at(stamp[0] - 4, stamp[1] - 2, stamp[2] + 6)}" src="/press/black-pen/house-farmstead.svg">`}
+${BACK.lines.map((t, i) => `<div class="on-line" style="left:${bleed + right[0] + 2}mm;top:${bleed + rows[i]}mm">${esc(t)}</div>`).join('')}`, `
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lines path { fill: none; stroke: ${BACK.ink}; stroke-width: 0.25; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-.about { position: absolute; left: ${bleed + 8}mm; top: ${bleed + 8}mm; width: ${mid - 14}mm; bottom: ${bleed + 8}mm; display: flex; flex-direction: column; align-items: flex-start; }
-.church { width: 34mm; margin: 0 0 3mm -1mm; }
-.title { font-size: 20pt; line-height: 1; }
-.about p { font-size: 8.5pt; line-height: 1.4; margin-top: 3mm; }
-.link { font-size: 11pt; margin-top: 4mm; }
-.from { margin-top: auto; font-size: 7pt; opacity: 0.75; }`);
+.house, .qr { position: absolute; }
+.qr svg { display: block; width: 100%; height: auto; }
+/* the press drawing is in the map's light pencil: darkened to the card's ink */
+.house { filter: brightness(0.55) contrast(1.6); }
+/* written on the line: the letters' foot on it */
+.on-line { position: absolute; transform: translateY(-100%); padding-bottom: 0.9mm; font-size: 13pt; line-height: 1; }`);
 
 const origin = await server(process.env.ORIGIN);
 const mm = 96 / 25.4; // CSS px to the mm
 const b = await launch({ port: 9353, width: Math.round(pw * mm), height: Math.round(ph * mm), dpr: 1 });
 try {
-  for (const [side, html] of [['lic', front], ['rub', back]]) {
+  for (const [side, html] of [['lic', front], [withQR ? 'rub-qr' : 'rub', back]]) {
     writeFileSync(join(OUT, `${side}.html`), html);
     await b.send('Page.navigate', { url: `${origin}/press/postcards/${FORMAT}/${side}.html` });
     await b.evaluate(`new Promise((r) => { const go = () => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => r(true)); document.readyState === 'complete' ? go() : addEventListener('load', go); })`);
