@@ -68,8 +68,8 @@
     "of": "church"
   },
   "chalupy": {
-    "seed": 93,
-    "name": "Starý Mlýnec",
+    "seed": 51,
+    "name": "Vranov pod Třemšínem",
     "kind": "photo"
   },
   "kostelik": {
@@ -80,6 +80,11 @@
   "statek": {
     "seed": 85,
     "name": "Kněžice",
+    "kind": "photo"
+  },
+  "kostel": {
+    "seed": 33,
+    "name": "Třebenice",
     "kind": "photo"
   }
 }

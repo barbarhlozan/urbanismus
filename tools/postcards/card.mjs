@@ -2,12 +2,13 @@
 // with `bleed` of picture round it for the cut to go into. Two sizes
 // ($CARD): `mini`, 12 to a sheet of A4, three across and four down, the
 // crop marks in the margin left over; and `a6`, a postcard as the post
-// takes it, on its own. `horizon`: where the photos' horizon is (PHOTO.horizon),
+// takes it, on its own. Both on their side and of the same proportions,
+// so the A6 back fits the mini card too. `horizon`: where the photos' horizon is (PHOTO.horizon),
 // lower on the nearly square mini card, for less of the meadow in front.
 // `name`: the village's name on the front, its size and how far in from
 // the card's bottom left corner (mm).
 export const FORMATS = {
-  mini: { w: 62, h: 67, bleed: 2, horizon: 0.7, name: { pt: 10, left: 4.5, bottom: 4 } },
+  mini: { w: 62, h: 44, bleed: 2, horizon: 0.62, name: { pt: 9, left: 4, bottom: 3.5 } },
   a6: { w: 148, h: 105, bleed: 2, horizon: 0.62, name: { pt: 15, left: 7, bottom: 6 } },
 };
 export const FORMAT = process.env.CARD ?? 'mini';

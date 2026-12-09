@@ -91,3 +91,31 @@ export function standOnRoad(world, target, { d = 4, dmin = 2.5, dmax = 6.5 } = {
   const { score, ...shot } = best;
   return shot;
 }
+
+// Where to stand off in the fields to photograph `target` from about `d`
+// steps off, the village between: the way the most buildings lie in front
+// of it, on dry land, nothing right by. { x, y, yaw } (aimed, its own lens
+// to be given) or null.
+export function standAround(world, target, { d = 8 } = {}) {
+  const [tx, ty] = target;
+  const all = [...world.structures.values()].map((s) => world.centerOf(s));
+  let best = null;
+  for (let k = 0; k < 72; k++) {
+    const a = (k / 72) * Math.PI * 2;
+    const [x, y] = [tx + Math.cos(a) * d, ty + Math.sin(a) * d];
+    const node = world.grid.nodeAt(Math.round(x), Math.round(y));
+    if (node < 0 || world.terrain.isWater(node) || world.land.depth(x, y) < 0.8) continue;
+    const yaw = Math.atan2(ty - y, tx - x);
+    let score = 0;
+    for (const [sx, sy] of all) {
+      const dd = Math.hypot(sx - x, sy - y);
+      if (dd < 1.5) score -= 10;
+      const off = Math.abs(((Math.atan2(sy - y, sx - x) - yaw + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+      if (off < 0.35 && dd < d + 2) score += 1;
+    }
+    if (!best || score > best.score) best = { x, y, yaw, score };
+  }
+  if (!best) return null;
+  const { score, ...shot } = best;
+  return shot;
+}

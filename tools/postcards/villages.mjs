@@ -1,9 +1,13 @@
-// Villages for the postcards, built the way a player would: a road winding
-// across the map, a street or two off it, cottages along them facing the
-// road, a church, a pub, farms at the edge and fields behind. Each from a
-// seed, so the same seed always gives the same village.
+// Villages for the postcards, built the way a player would, each from a
+// seed, so the same seed always gives the same village. Two sorts:
+//   village()  a road winding across the map, a street or two off it,
+//              cottages along them facing the road, a church, a pub,
+//              farms at the edge and fields behind;
+//   hamlet()   mostly houses, of every sort the game has, along a narrow
+//              lane winding through, a few off it by footpaths or none,
+//              trees in their gardens and fields round about.
 //
-//   node tools/postcards/villages.mjs 11     what seed 11 builds, and what wouldn't go
+//   node tools/postcards/villages.mjs 11 [hamlet]     what seed 11 builds, and what wouldn't go
 import { CONFIG } from '../../src/config.js';
 import { World } from '../../src/core/world.js';
 import { generateWorld } from '../../src/terrain/generate.js';
@@ -99,6 +103,107 @@ export function village(seed, { kinds = {} } = {}) {
   return back;
 }
 
+// every sort of house the game has, as [type, kind]: hamlet() goes through
+// them all before it builds any twice
+const HOUSES = [
+  ['house', 'street'], ['house', 'farmstead'], ['house', 'farm'],
+  ['house-wide', 'twin'], ['house-wide', 'longhouse'], ['house-wide', 'barn'], ['house-wide', 'field'],
+  ['vymenek', 'gable'], ['vymenek', 'eaves'], ['smallholding', null], ['farmstead', null],
+  ['farmstead-deep', null], ['stodola', null], ['family-house', 'cube'],
+];
+
+// opts.church: the kind of church it has (none without); opts.size: how
+// far out from its middle its houses go
+export function hamlet(seed, { church = null, size = 8 } = {}) {
+  const rng = mulberry32(seed);
+  const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: 0.15 + rng() * 0.4, land: 'round' });
+  // (no river: the lane couldn't cross it, there being no bridge for it)
+  generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, riverChance: 0 } });
+  const why = {};
+  const no = (what) => { why[what] = (why[what] ?? 0) + 1; return null; };
+  const [cx, cy] = [(world.grid.width - 1) / 2 + (rng() - 0.5) * 2, (world.grid.height - 1) / 2 + (rng() - 0.5) * 2];
+  const ways = [];
+  const lay = (kind, pts, opts = {}) => {
+    const line = easeBends(pts, kind === 'path' ? 0.3 : 1);
+    if (!line) return no('way: too sharp');
+    const r = world.layWay(kind, line, opts);
+    if (!r.ok) return no(`way: ${r.reason}`);
+    ways.push(pts);
+    return true;
+  };
+  // the lane, winding through
+  const a = rng() * Math.PI;
+  const [dx, dy] = [Math.cos(a), Math.sin(a)];
+  const along = (t, off = 0) => [cx + dx * t - dy * off, cy + dy * t + dx * off];
+  // (round the ponds: each bend the first of a few that keeps it and the
+  // stretch to it off the water)
+  const wet = (x, y) => {
+    for (const [ox, oy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = world.grid.nodeAt(Math.round(x + ox), Math.round(y + oy));
+      if (n >= 0 && world.terrain.isWater(n)) return true;
+    }
+    return false;
+  };
+  const dry = (p, q) => Array.from({ length: 9 }, (_, k) => k / 8).every((u) => !wet(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u));
+  const lane = [];
+  for (let t = -14; t <= 14; t += 3.5) {
+    for (const off of [0, 1.5, -1.5, 3, -3, 4.5, -4.5].map((o) => o + (rng() - 0.5) * 2)) {
+      const p = along(t, off);
+      if (world.land.depth(...p) > 0.6 && !wet(...p) && (!lane.length || dry(lane.at(-1), p))) { lane.push(p); break; }
+    }
+  }
+  if (!lay('road', lane, { lane: true })) lay('road', [lane[0], lane.at(-1)], { lane: true });
+
+  let next = Math.floor(rng() * HOUSES.length);
+  const house = (x, y, opts = {}) => {
+    const [type, kind] = HOUSES[next % HOUSES.length];
+    const made = build(world, type, x, y, { seed: Math.floor(rng() * 2 ** 31), kind, ...opts });
+    if (made.id == null) return no(`${type}: ${made.reason}`);
+    next++;
+    return made;
+  };
+  // the church by the lane near the middle
+  if (church) {
+    for (let k = 0; k < 12; k++) {
+      const [x, y] = along((rng() - 0.5) * 4, (rng() < 0.5 ? -1 : 1) * 1.8);
+      if (build(world, 'church', x, y, { seed: 11 + k, kind: church }).id != null) break;
+    }
+  }
+  // houses along the lane, a little apart, thinning out from the middle
+  walk(lane, 1.05, rng, ([x, y], [nx, ny]) => {
+    const far = Math.hypot(x - cx, y - cy);
+    if (far > size + rng() * 2 || rng() < (far / size) ** 2 * 0.5) return;
+    for (const side of [-1, 1]) if (rng() > 0.2) house(x + nx * side * 1.3, y + ny * side * 1.3);
+  });
+  // a few off the lane, up a footpath or across the grass, turned as they please
+  for (let c = 0; c < 3; c++) {
+    const t = (rng() - 0.5) * size * 1.4, side = rng() < 0.5 ? -1 : 1;
+    const [x, y] = along(t, side * (3.6 + rng() * 1.5));
+    if (rng() < 0.6) lay('path', [nearestOn(lane, [x, y]), [x, y]]);
+    for (let k = 0; k < 2; k++) house(x + (rng() - 0.5) * 2, y + (rng() - 0.5) * 2, { turn: Math.floor(rng() * 4) });
+  }
+  // trees in the gardens
+  const homes = [...world.structures.values()];
+  for (let k = 0; k < homes.length * 1.5; k++) {
+    const [hx, hy] = world.centerOf(homes[Math.floor(rng() * homes.length)]);
+    const ang = rng() * Math.PI * 2, r = 1 + rng() * 0.8;
+    const node = world.grid.nodeAt(Math.round(hx + Math.cos(ang) * r), Math.round(hy + Math.sin(ang) * r));
+    if (node < 0 || world.terrain.isWater(node) || world.featureAt(node) || world.structureAt(node) != null) continue;
+    if (world.wayNear?.(...world.grid.xy(node), 0.6)) continue;
+    world.addFeature('tree', node, { ox: (rng() - 0.5) * 0.5, oy: (rng() - 0.5) * 0.5, variant: rng() < 0.6 ? 0 : 1, scale: 0.7 + rng() * 0.4 });
+  }
+  // fields round about, in strips along the lane's way
+  for (let f = 0; f < 5 + rng() * 4; f++) {
+    const ang = rng() * Math.PI * 2, r = size + 1.5 + rng() * 3;
+    const [fx, fy] = [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+    const len = 1.5 + rng() * 2.5;
+    world.paintCrops([[fx - dx * len, fy - dy * len], [fx + dx * len, fy + dy * len]], 0.8 + rng() * 0.8, ['grain', 'potatoes', 'grain', 'meadow'][Math.floor(rng() * 4)]);
+  }
+  const back = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
+  back.postcard = { center: [cx, cy], ways, why };
+  return back;
+}
+
 // A building put where the pointer at (x, y) would put it (by a road:
 // facing it), as the player builds; or { reason } why not. Only where the
 // game will find it again on reading the save back: World.fromJSON checks
@@ -144,7 +249,7 @@ function nearestOn(pts, p, off = 0, toward = null) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const w = village(Number(process.argv[2] ?? 1));
+  const w = (process.argv[3] === 'hamlet' ? hamlet : village)(Number(process.argv[2] ?? 1));
   const n = {};
   for (const s of w.structures.values()) n[s.type] = (n[s.type] ?? 0) + 1;
   console.log(w.name, n, w.postcard.ways.length, 'ways', w.postcard.why);
