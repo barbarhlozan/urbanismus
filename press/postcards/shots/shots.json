@@ -461,6 +461,102 @@
     "kind": "photo",
     "what": "u jezera, nakřivo"
   },
+  "90": {
+    "seed": 940,
+    "name": "České Město",
+    "kind": "top",
+    "what": "shora zblízka, pěšiny"
+  },
+  "91": {
+    "seed": 941,
+    "name": "Dolní Mýto",
+    "kind": "top",
+    "what": "shora zblízka, pěšiny"
+  },
+  "92": {
+    "seed": 942,
+    "name": "Chlumec",
+    "kind": "top",
+    "what": "shora, pěšiny a ptáci"
+  },
+  "93": {
+    "seed": 943,
+    "name": "Nové Heřmanice",
+    "kind": "top",
+    "what": "shora, pěšiny"
+  },
+  "94": {
+    "seed": 944,
+    "name": "Dlouhý Chlumec",
+    "kind": "top",
+    "what": "shora, kostel"
+  },
+  "95": {
+    "seed": 945,
+    "name": "Nové Sedlo",
+    "kind": "top",
+    "what": "shora, kostel"
+  },
+  "96": {
+    "seed": 946,
+    "name": "Staré Heřmanice",
+    "kind": "top",
+    "what": "shora, kostel"
+  },
+  "97": {
+    "seed": 947,
+    "name": "Malý Habrov",
+    "kind": "top",
+    "what": "shora, kaplička"
+  },
+  "98": {
+    "seed": 948,
+    "name": "Habrov",
+    "kind": "top",
+    "what": "shora, kaplička"
+  },
+  "99": {
+    "seed": 949,
+    "name": "Dlouhý Chlumec",
+    "kind": "top",
+    "what": "shora, křížek"
+  },
+  "100": {
+    "seed": 950,
+    "name": "Dolany",
+    "kind": "top",
+    "what": "shora, kopce"
+  },
+  "101": {
+    "seed": 630,
+    "name": "Dolany",
+    "kind": "top",
+    "what": "shora, hory"
+  },
+  "102": {
+    "seed": 960,
+    "name": "Radostín",
+    "kind": "photo",
+    "what": "louka, pěšiny, výš"
+  },
+  "103": {
+    "seed": 961,
+    "name": "Kostelec",
+    "kind": "photo",
+    "what": "louka, pěšiny, výš"
+  },
+  "104": {
+    "seed": 962,
+    "name": "Petrovice nad Orlicí",
+    "kind": "photo",
+    "what": "louka, pěšiny, výš"
+  },
+  "105": {
+    "seed": 965,
+    "name": "Přední Újezd",
+    "kind": "photo",
+    "what": "kostel zepředu, pěšiny"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
