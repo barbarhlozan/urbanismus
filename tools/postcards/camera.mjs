@@ -96,12 +96,14 @@ export function standOnRoad(world, target, { d = 4, dmin = 2.5, dmax = 6.5 } = {
 // steps off, the village between: the way the most buildings lie in front
 // of it, on dry land, nothing right by. { x, y, yaw } (aimed, its own lens
 // to be given) or null.
-export function standAround(world, target, { d = 8 } = {}) {
+// `toward` (radians): only from that way round it, give or take `spread`.
+export function standAround(world, target, { d = 8, toward = null, spread = 0.45 } = {}) {
   const [tx, ty] = target;
   const all = [...world.structures.values()].map((s) => world.centerOf(s));
   let best = null;
   for (let k = 0; k < 72; k++) {
     const a = (k / 72) * Math.PI * 2;
+    if (toward != null && Math.abs(((a - toward + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > spread) continue;
     const [x, y] = [tx + Math.cos(a) * d, ty + Math.sin(a) * d];
     const node = world.grid.nodeAt(Math.round(x), Math.round(y));
     if (node < 0 || world.terrain.isWater(node) || world.land.depth(x, y) < 0.8) continue;

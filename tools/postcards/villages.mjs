@@ -113,10 +113,14 @@ const HOUSES = [
 ];
 
 // opts.church: the kind of church it has (none without); opts.size: how
-// far out from its middle its houses go
-export function hamlet(seed, { church = null, size = 8 } = {}) {
+// far out from its middle its houses go; opts.hilliness: the ground's
+// (as New map's: flat 0.3 … mountains 2.5); opts.shrine: [type, kind] of
+// a chapel or a wayside cross by the lane; opts.pond: a pond dug beside
+// the lane, a house on its shore (world.postcard.pond: its middle, the house)
+export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false } = {}) {
   const rng = mulberry32(seed);
-  const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: 0.15 + rng() * 0.4, land: 'round' });
+  const hills = 0.15 + rng() * 0.4;
+  const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: hilliness ?? hills, land: 'round' });
   // (no river: the lane couldn't cross it, there being no bridge for it)
   generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, riverChance: 0 } });
   const why = {};
@@ -135,6 +139,19 @@ export function hamlet(seed, { church = null, size = 8 } = {}) {
   const a = rng() * Math.PI;
   const [dx, dy] = [Math.cos(a), Math.sin(a)];
   const along = (t, off = 0) => [cx + dx * t - dy * off, cy + dy * t + dx * off];
+  // the pond: dug off to one side of the middle, the trees on it gone
+  let pondAt = null;
+  if (pond) {
+    const side = rng() < 0.5 ? -1 : 1;
+    pondAt = along((rng() - 0.5) * 3, side * 4.2);
+    const [px, py, rx, ry] = [...pondAt, 2.3, 1.7];
+    for (let i = 0; i < world.grid.size; i++) {
+      const [x, y] = world.grid.xy(i);
+      if (((x - px) / rx) ** 2 + ((y - py) / ry) ** 2 > 1) continue;
+      world.terrain.water[i] = 1;
+      world.clearFeaturesAt(i);
+    }
+  }
   // (round the ponds: each bend the first of a few that keeps it and the
   // stretch to it off the water)
   const wet = (x, y) => {
@@ -152,7 +169,7 @@ export function hamlet(seed, { church = null, size = 8 } = {}) {
       if (world.land.depth(...p) > 0.6 && !wet(...p) && (!lane.length || dry(lane.at(-1), p))) { lane.push(p); break; }
     }
   }
-  if (!lay('road', lane, { lane: true })) lay('road', [lane[0], lane.at(-1)], { lane: true });
+  if (lane.length > 1 && !lay('road', lane, { lane: true })) lay('road', [lane[0], lane.at(-1)], { lane: true });
 
   let next = Math.floor(rng() * HOUSES.length);
   const house = (x, y, opts = {}) => {
@@ -169,6 +186,24 @@ export function hamlet(seed, { church = null, size = 8 } = {}) {
       if (build(world, 'church', x, y, { seed: 11 + k, kind: church }).id != null) break;
     }
   }
+  // the chapel or the cross by the lane, a little off the middle
+  if (shrine) {
+    for (let k = 0; k < 12; k++) {
+      const [x, y] = along(2 + (rng() - 0.5) * 5, (rng() < 0.5 ? -1 : 1) * 1.2);
+      if (build(world, shrine[0], x, y, { seed: 21 + k, kind: shrine[1] }).id != null) break;
+    }
+  }
+  // the house by the pond, on the shore nearest the lane
+  let pondHouse = null;
+  if (pondAt) {
+    const [ux, uy] = [cx - pondAt[0], cy - pondAt[1]].map((v, _, a) => v / Math.hypot(...a));
+    for (let k = 0; k < 10 && !pondHouse; k++) {
+      const r = 2.6 + k * 0.25, turn = (k % 3) - 1;
+      const [x, y] = [pondAt[0] + ux * r - uy * turn, pondAt[1] + uy * r + ux * turn];
+      const made = house(x, y);
+      if (made) pondHouse = made.id;
+    }
+  }
   // houses along the lane, a little apart, thinning out from the middle
   walk(lane, 1.05, rng, ([x, y], [nx, ny]) => {
     const far = Math.hypot(x - cx, y - cy);
@@ -179,7 +214,7 @@ export function hamlet(seed, { church = null, size = 8 } = {}) {
   for (let c = 0; c < 3; c++) {
     const t = (rng() - 0.5) * size * 1.4, side = rng() < 0.5 ? -1 : 1;
     const [x, y] = along(t, side * (3.6 + rng() * 1.5));
-    if (rng() < 0.6) lay('path', [nearestOn(lane, [x, y]), [x, y]]);
+    if (lane.length > 1 && rng() < 0.6) lay('path', [nearestOn(lane, [x, y]), [x, y]]);
     for (let k = 0; k < 2; k++) house(x + (rng() - 0.5) * 2, y + (rng() - 0.5) * 2, { turn: Math.floor(rng() * 4) });
   }
   // trees in the gardens
@@ -200,7 +235,7 @@ export function hamlet(seed, { church = null, size = 8 } = {}) {
     world.paintCrops([[fx - dx * len, fy - dy * len], [fx + dx * len, fy + dy * len]], 0.8 + rng() * 0.8, ['grain', 'potatoes', 'grain', 'meadow'][Math.floor(rng() * 4)]);
   }
   const back = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
-  back.postcard = { center: [cx, cy], ways, why };
+  back.postcard = { center: [cx, cy], ways, why, pond: pondAt && { at: pondAt, house: pondHouse } };
   return back;
 }
 

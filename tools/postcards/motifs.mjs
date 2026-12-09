@@ -4,6 +4,7 @@
 // and shots.json: which village it is of.
 //
 //   node tools/postcards/motifs.mjs [id …]      only those cards, or all
+//   (the numbered candidates: 01 … 36; DRY=1 only says what each village has)
 //
 // Here (Linux, as root) Chrome wants a wrapper with --no-sandbox: $CHROME.
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { launch } from '../perf/chrome.mjs';
 import { World } from '../../src/core/world.js';
 import { village, hamlet, build } from './villages.mjs';
-import { open, photo, standOnRoad, standAround, W, H, DPR } from './camera.mjs';
+import { open, photo, top, standOnRoad, standAround, W, H, DPR } from './camera.mjs';
 import { SHOTS } from './card.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -43,10 +44,16 @@ const church = (opts, houses = 0) => (world) => {
 };
 
 // the church from out in the fields, `d` steps off, the village before it
+// (from in front of it: a building's front looks along (sin a, -cos a),
+// World.freePlacement)
 const churchAfar = (d) => (world) => {
   const s = [...world.structures.values()].find((o) => o.type === 'church');
-  return standAround(world, world.centerOf(s), { d });
+  return standAround(world, world.centerOf(s), { d, toward: Math.atan2(-Math.cos(s.angle), Math.sin(s.angle)) });
 };
+
+// the houses from out in the fields, `d` steps off, the middle of the
+// biggest cluster in the middle of the picture
+const cottagesAfar = (d) => (world) => standAround(world, cluster(world), { d });
 
 // A farm out at the end of the village, by the main road, and a field
 // across the road from it: the photo from the far side of the field.
@@ -81,14 +88,106 @@ function farm(kind) {
   };
 }
 
+// nothing standing between (x0, y0) and (x1, y1): the trees within
+// `width` of the line cut down
+function clearView(world, [x0, y0], [x1, y1], width = 1.6) {
+  const [vx, vy] = [x1 - x0, y1 - y0], l2 = vx * vx + vy * vy;
+  for (const f of [...world.features.values()]) {
+    const [px, py] = world.grid.xy(f.node);
+    const u = ((px - x0) * vx + (py - y0) * vy) / l2;
+    if (u > 0 && u < 1.1 && Math.abs((px - x0) * vy - (py - y0) * vx) / Math.sqrt(l2) < width) world.removeFeature(f.id);
+  }
+}
+
+// the middle of the biggest cluster of houses
+function cluster(world) {
+  const homes = [...world.structures.values()].filter((s) => s.type !== 'church').map((s) => world.centerOf(s));
+  const near = ([x, y]) => homes.filter(([u, v]) => Math.hypot(u - x, v - y) < 3).length;
+  const [hx, hy] = homes.reduce((a, b) => (near(b) > near(a) ? b : a));
+  const round = homes.filter(([u, v]) => Math.hypot(u - hx, v - hy) < 3);
+  return [round.reduce((a, p) => a + p[0], 0) / round.length, round.reduce((a, p) => a + p[1], 0) / round.length];
+}
+
+// a building of `type` from in front of it, `d` steps off
+const front = (type, d) => (world) => {
+  const s = [...world.structures.values()].find((o) => o.type === type);
+  if (!s) return null;
+  const [cx, cy] = world.centerOf(s);
+  const shot = standAround(world, [cx, cy], { d, toward: Math.atan2(-Math.cos(s.angle), Math.sin(s.angle)), spread: 0.7 });
+  if (shot) clearView(world, [shot.x, shot.y], [cx, cy], 1.2);
+  return shot && { ...shot, at: [cx, cy] };
+};
+
+// the house by the pond from across the water, its reflection under it
+const pondHouse = (world) => {
+  const { pond } = world.postcard;
+  const s = pond?.house != null && world.structures.get(pond.house);
+  if (!s) return null;
+  const [hx, hy] = world.centerOf(s), [px, py] = pond.at;
+  const [ux, uy] = [px - hx, py - hy].map((v, _, a) => v / Math.hypot(...a));
+  for (const r of [3.2, 3.8, 4.4, 5]) {
+    const [x, y] = [px + ux * r, py + uy * r];
+    const n = world.grid.nodeAt(Math.round(x), Math.round(y));
+    if (n < 0 || world.terrain.isWater(n) || world.land.depth(x, y) < 0.6) continue;
+    clearView(world, [x, y], [hx, hy], 1.4);
+    return { x, y, yaw: Math.atan2(hy - y, hx - x), at: [hx, hy] };
+  }
+  return null;
+};
+
+// houses over a meadow: from `d` steps off, the meadow sown between
+const meadow = (d) => (world) => {
+  const mid = cluster(world);
+  const shot = standAround(world, mid, { d });
+  if (!shot) return null;
+  const [ux, uy] = [Math.cos(shot.yaw), Math.sin(shot.yaw)];
+  world.paintCrops([[shot.x + ux * 0.6, shot.y + uy * 0.6], [shot.x + ux * (d - 2.2), shot.y + uy * (d - 2.2)]], 2.2, 'meadow');
+  clearView(world, [shot.x, shot.y], mid, 2);
+  return shot;
+};
+
+// the map from above, over the houses (or what `of` names)
+const above = (of = null) => (world) => {
+  const s = of && [...world.structures.values()].find((o) => o.type === of);
+  return { center: s ? world.centerOf(s) : cluster(world) };
+};
+
 // each: its id, the village (`hamlet` or `village`, its seed and
 // options), where it's taken from (shot), and when; `fov` a lens of its
 // own (degrees), `eye` how high the eye is (grid units; a person's 0.12)
 export const CARDS = [
-  { id: 'chalupy', make: hamlet, seed: 51, shot: cottages({ d: 5, dmin: 3.5, dmax: 7 }), fov: 46, eye: 0.2, hour: 16 },
+  { id: 'chalupy', make: hamlet, seed: 51, shot: cottagesAfar(7), fov: 38, eye: 0.3, hour: 16 },
   { id: 'kostel', make: hamlet, seed: 33, opts: { church: 'onion' }, shot: churchAfar(8), fov: 36, eye: 0.35, hour: 10 },
   { id: 'statek', make: hamlet, seed: 85, shot: farm('four-sided'), hour: 15 },
 ];
+
+// The candidates to pick the sheet's 12 from, numbered: churches from in
+// front (at Třebenice's distance, then farther, more of the village),
+// chapels and crosses, houses by a pond, over a meadow, behind a field,
+// the houses as they stand, and the map from above as in the game.
+const H_ = [0.3, 0.6, 1, 1.45]; // flat … steep
+// (seeds moved on, by card: the first gave a village too small)
+const SKIP = { 15: 2, 24: 2 };
+const BATCH = [
+  ...['onion', 'bulb', 'stone', 'gothic', 'twin'].map((k, i) => ({ what: `kostel ${k} zepředu`, opts: { church: k, hilliness: H_[i % 4] }, shot: front('church', 6.5), fov: 34, eye: 0.3, hour: 10 + i })),
+  ...['onion', 'stone', 'bulb'].map((k, i) => ({ what: `kostel ${k} z dálky`, opts: { church: k, size: 9, hilliness: H_[(i + 2) % 4] }, shot: front('church', 11), fov: 30, eye: 0.5, hour: 15 - i })),
+  ...['green', 'niche', 'belfry', 'gable'].map((k, i) => ({ what: `kaplička ${k}`, opts: { shrine: ['chapel', k], hilliness: H_[(i + 1) % 4] }, shot: front('chapel', 3.6), fov: 40, eye: 0.15, hour: 9 + i * 2 })),
+  ...[0, 1].map((i) => ({ what: 'křížek u cesty', opts: { shrine: ['wayside-cross', null], hilliness: H_[i * 2] }, shot: front('wayside-cross', 2.6), fov: 40, eye: 0.12, hour: 17 - i * 6 })),
+  ...[0, 1, 2, 3].map((i) => ({ what: 'dům u rybníka', opts: { pond: true, hilliness: H_[i] }, shot: pondHouse, eye: 0.15, hour: 10 + i * 2 })),
+  ...[0, 1, 2, 3].map((i) => ({ what: 'louka a domy', opts: { hilliness: H_[(i + 3) % 4] }, shot: meadow(6 + i), fov: 38, eye: 0.25, hour: 11 + i })),
+  ...['four-sided', 'three-sided', 'walled'].map((k, i) => ({ what: `statek ${k} za polem`, opts: { hilliness: H_[i] }, shot: farm(k), hour: 14 + i })),
+  ...[0, 1, 2].map((i) => ({ what: 'chalupy', opts: { hilliness: H_[i + 1] }, shot: cottagesAfar(6), fov: 38, eye: 0.3, hour: 9 + i * 3 })),
+  ...[0, 1].map((i) => ({ what: 'vesnice z dálky', opts: { size: 10, church: i ? 'stone' : null, hilliness: H_[i * 3] }, shot: cottagesAfar(11), fov: 32, eye: 0.6, hour: 12 + i * 4 })),
+  ...[
+    { what: 'shora zblízka, ptáci', zoom: 2.8, birds: true },
+    { what: 'shora, lidé a ptáci', zoom: 2, birds: true },
+    { what: 'shora, kostel', zoom: 2.4, of: 'church', opts: { church: 'onion' } },
+    { what: 'shora, kopce', zoom: 1.7, opts: { hilliness: 1.45 } },
+    { what: 'shora, rybník', zoom: 2.2, opts: { pond: true } },
+    { what: 'shora, kaplička', zoom: 2.6, of: 'chapel', opts: { shrine: ['chapel', 'belfry'] } },
+  ].map((t) => ({ what: t.what, opts: t.opts ?? {}, top: { zoom: t.zoom, birds: t.birds }, shot: above(t.of), hour: 10 })),
+].map((c, i) => ({ id: String(i + 1).padStart(2, '0'), make: hamlet, seed: 300 + i * 7 + (SKIP[i + 1] ?? 0), ...c }));
+CARDS.push(...BATCH);
 
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
@@ -97,6 +196,7 @@ const b = await launch({ port: 9354, width: W, height: H, dpr: DPR });
 try {
   for (const card of CARDS.filter((c) => !only.length || only.includes(c.id))) {
     let world = (card.make ?? village)(card.seed, card.opts);
+    if (process.env.DRY) { console.log(card.id, card.what ?? '', world.name, world.structures.size); continue; }
     const shot = card.shot(world);
     if (!shot) { console.log(card.id, 'no place to take it from'); continue; }
     // (what the shot built, as the game will read it back)
@@ -104,14 +204,27 @@ try {
     world = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
     world.postcard = postcard;
     await open(b, world);
-    // (with its own lens, `fov`: framed as it is, not round what's aimed at)
-    const png = await photo(b, { ...shot, ...(card.fov ? { at: undefined, fov: card.fov } : {}), ...(card.eye ? { eye: card.eye } : {}) }, { hour: card.hour, weather: card.weather });
+    let png;
+    if (card.top) {
+      // the town going about its day a while first, its people out; birds over it
+      await b.evaluate(`(() => { cmd.day(${card.hour}); cmd.time(1); return true; })()`);
+      await new Promise((r) => setTimeout(r, 6000));
+      if (card.top.birds) await b.evaluate(`(() => { cmd.spawn('birds', 3); return true; })()`);
+      await new Promise((r) => setTimeout(r, 2500));
+      png = await top(b, { center: shot.center, zoom: card.top.zoom, hour: card.hour });
+    } else {
+      // (with its own lens, `fov`: framed as it is, not round what's aimed at)
+      png = await photo(b, { ...shot, ...(card.fov ? { at: undefined, fov: card.fov } : {}), ...(card.eye ? { eye: card.eye } : {}) }, { hour: card.hour, weather: card.weather });
+    }
     writeFileSync(join(OUT, `${card.id}.png`), Buffer.from(png, 'base64'));
-    index[card.id] = { seed: card.seed, name: world.name, kind: 'photo' };
+    index[card.id] = { seed: card.seed, name: world.name, kind: card.top ? 'top' : 'photo', what: card.what };
     writeFileSync(join(OUT, 'shots.json'), JSON.stringify(index, null, 2));
     console.log(card.id, world.name);
   }
+} catch (err) {
+  console.error(err);
+  process.exitCode = 1;
 } finally {
   b.close();
-  process.exit(0);
+  process.exit();
 }
