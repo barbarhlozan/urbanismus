@@ -125,7 +125,7 @@ const pondHouse = (world) => {
   if (!s) return null;
   const [hx, hy] = world.centerOf(s), [px, py] = pond.at;
   const [ux, uy] = [px - hx, py - hy].map((v, _, a) => v / Math.hypot(...a));
-  for (const r of [3.2, 3.8, 4.4, 5]) {
+  for (const r of [0.9, 1.5, 2.1, 2.7].map((k) => (pond.r ?? 2.3) + k)) {
     const [x, y] = [px + ux * r, py + uy * r];
     const n = world.grid.nodeAt(Math.round(x), Math.round(y));
     if (n < 0 || world.terrain.isWater(n) || world.land.depth(x, y) < 0.6) continue;
@@ -134,6 +134,9 @@ const pondHouse = (world) => {
   }
   return null;
 };
+
+// the village from up the slope across from it, `d` steps off
+const fromAbove = (d) => (world) => standAround(world, cluster(world), { d, high: 1 });
 
 // houses over a meadow: from `d` steps off, the meadow sown between
 const meadow = (d) => (world) => {
@@ -189,6 +192,22 @@ const BATCH = [
 ].map((c, i) => ({ id: String(i + 1).padStart(2, '0'), make: hamlet, seed: 300 + i * 7 + (SKIP[i + 1] ?? 0), ...c }));
 CARDS.push(...BATCH);
 
+// The second lot, all a little from above (the eye up, the horizon
+// higher in the picture): houses by the map's own lakes over the water,
+// hamlets in the hills and mountains from the slope across, churches as
+// 02 and 07 were, and lake and mountains from above. (Seeds whose lake is
+// the bigger, whose valley holds the more houses.)
+const UP = { eye: 0.5, horizon: 0.52 };
+const BATCH2 = [
+  ...[[506, 0.5], [519, 0.8], [522, 1.1], [523, 0.6], [531, 0.7], [533, 0.9]].map(([seed, h], i) => ({ what: 'dům u jezera', seed, opts: { lake: true, hilliness: h }, shot: pondHouse, fov: 38, ...UP, eye: 0.35 + (i % 3) * 0.15, hour: 9 + i * 1.5 })),
+  ...[[630, 2.2], [625, 2.2], [612, 2.2], [626, 2.2], [605, 1.8], [607, 1.8], [636, 1.8], [609, 1.8]].map(([seed, h], i) => ({ what: `osada v ${h > 2 ? 'horách' : 'kopcích'}`, seed, opts: { valley: true, hilliness: h, size: 6 }, shot: fromAbove(7 + (i % 3)), fov: 40, eye: 0.6 + (i % 2) * 0.3, horizon: 0.45, hour: 10 + (i % 4) * 1.5 })),
+  ...[['stone', 1.45], ['onion', 1.2], ['bulb', 1.8], ['gothic', 1]].map(([k, h], i) => ({ what: `kostel ${k} v kopcích z dálky`, seed: 700 + i, opts: { church: k, size: 9, hilliness: h, valley: h > 1.4 }, shot: front('church', 10 + i % 2), fov: 32, eye: 0.8, horizon: 0.5, hour: 10 + i * 2 })),
+  ...[['bulb', 0.6], ['onion', 1]].map(([k, h], i) => ({ what: `kostel ${k} zepředu, výš`, seed: 720 + i, opts: { church: k, hilliness: h }, shot: front('church', 7), fov: 34, ...UP, hour: 11 + i * 3 })),
+  { what: 'shora, jezero', seed: 522, opts: { lake: true }, top: { zoom: 2.2 }, shot: (w) => ({ center: w.postcard.pond.at.map((v, k) => (v + w.postcard.center[k]) / 2) }), hour: 11 },
+  { what: 'shora, hory', seed: 630, opts: { valley: true, hilliness: 2.2, size: 6 }, top: { zoom: 1.8, birds: true }, shot: above(), hour: 11 },
+].map((c, i) => ({ id: String(37 + i), make: hamlet, ...c }));
+CARDS.push(...BATCH2);
+
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 const index = existsSync(join(OUT, 'shots.json')) ? JSON.parse(readFileSync(join(OUT, 'shots.json'), 'utf8')) : {};
@@ -214,7 +233,7 @@ try {
       png = await top(b, { center: shot.center, zoom: card.top.zoom, hour: card.hour });
     } else {
       // (with its own lens, `fov`: framed as it is, not round what's aimed at)
-      png = await photo(b, { ...shot, ...(card.fov ? { at: undefined, fov: card.fov } : {}), ...(card.eye ? { eye: card.eye } : {}) }, { hour: card.hour, weather: card.weather });
+      png = await photo(b, { ...shot, ...(card.fov ? { at: undefined, fov: card.fov } : {}), ...(card.eye ? { eye: card.eye } : {}) }, { hour: card.hour, weather: card.weather, ...(card.horizon ? { horizon: card.horizon } : {}) });
     }
     writeFileSync(join(OUT, `${card.id}.png`), Buffer.from(png, 'base64'));
     index[card.id] = { seed: card.seed, name: world.name, kind: card.top ? 'top' : 'photo', what: card.what };

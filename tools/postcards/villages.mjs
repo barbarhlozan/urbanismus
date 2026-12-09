@@ -116,16 +116,30 @@ const HOUSES = [
 // far out from its middle its houses go; opts.hilliness: the ground's
 // (as New map's: flat 0.3 … mountains 2.5); opts.shrine: [type, kind] of
 // a chapel or a wayside cross by the lane; opts.pond: a pond dug beside
-// the lane, a house on its shore (world.postcard.pond: its middle, the house)
-export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false } = {}) {
+// the lane, a house on its shore (world.postcard.pond: its middle, the house);
+// opts.lake: the village by the biggest of the map's own lakes instead, a
+// house on its shore the same; opts.valley: its middle where the ground is
+// flattest (in the mountains the only place houses will stand)
+export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false, lake = false, valley = false } = {}) {
   const rng = mulberry32(seed);
   const hills = 0.15 + rng() * 0.4;
   const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: hilliness ?? hills, land: 'round' });
   // (no river: the lane couldn't cross it, there being no bridge for it)
-  generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, riverChance: 0 } });
+  generateWorld(world, { ...CONFIG, terrain: { ...CONFIG.terrain, riverChance: 0, ...(lake ? { lakes: [2, 3], lakeSize: [25, 60] } : {}) } });
   const why = {};
   const no = (what) => { why[what] = (why[what] ?? 0) + 1; return null; };
-  const [cx, cy] = [(world.grid.width - 1) / 2 + (rng() - 0.5) * 2, (world.grid.height - 1) / 2 + (rng() - 0.5) * 2];
+  let [cx, cy] = [(world.grid.width - 1) / 2 + (rng() - 0.5) * 2, (world.grid.height - 1) / 2 + (rng() - 0.5) * 2];
+  if (valley) [cx, cy] = flattest(world, [cx, cy]);
+  // the lake: the biggest, the village's middle off its shore towards the map's
+  let lakeAt = null, lakeR = 0;
+  if (lake) {
+    const big = biggestLake(world);
+    if (big) {
+      lakeAt = big.at; lakeR = Math.sqrt(big.size / Math.PI);
+      const [ux, uy] = [cx - lakeAt[0], cy - lakeAt[1]].map((v, _, a) => v / (Math.hypot(...a) || 1));
+      [cx, cy] = [lakeAt[0] + ux * (lakeR + 3.5), lakeAt[1] + uy * (lakeR + 3.5)];
+    }
+  }
   const ways = [];
   const lay = (kind, pts, opts = {}) => {
     const line = easeBends(pts, kind === 'path' ? 0.3 : 1);
@@ -140,8 +154,9 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   const [dx, dy] = [Math.cos(a), Math.sin(a)];
   const along = (t, off = 0) => [cx + dx * t - dy * off, cy + dy * t + dx * off];
   // the pond: dug off to one side of the middle, the trees on it gone
-  let pondAt = null;
-  if (pond) {
+  let pondAt = lakeAt, pondR = lakeR + 0.4;
+  if (pond && !lake) {
+    pondR = 2.3;
     const side = rng() < 0.5 ? -1 : 1;
     pondAt = along((rng() - 0.5) * 3, side * 4.2);
     const [px, py, rx, ry] = [...pondAt, 2.3, 1.7];
@@ -198,7 +213,7 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   if (pondAt) {
     const [ux, uy] = [cx - pondAt[0], cy - pondAt[1]].map((v, _, a) => v / Math.hypot(...a));
     for (let k = 0; k < 10 && !pondHouse; k++) {
-      const r = 2.6 + k * 0.25, turn = (k % 3) - 1;
+      const r = pondR + 0.3 + k * 0.25, turn = (k % 3) - 1;
       const [x, y] = [pondAt[0] + ux * r - uy * turn, pondAt[1] + uy * r + ux * turn];
       const made = house(x, y);
       if (made) pondHouse = made.id;
@@ -235,8 +250,48 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
     world.paintCrops([[fx - dx * len, fy - dy * len], [fx + dx * len, fy + dy * len]], 0.8 + rng() * 0.8, ['grain', 'potatoes', 'grain', 'meadow'][Math.floor(rng() * 4)]);
   }
   const back = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
-  back.postcard = { center: [cx, cy], ways, why, pond: pondAt && { at: pondAt, house: pondHouse } };
+  back.postcard = { center: [cx, cy], ways, why, pond: pondAt && { at: pondAt, r: pondR, house: pondHouse } };
   return back;
+}
+
+// where the ground is flattest round about, within 9 of `near`: for a
+// village in the mountains
+function flattest(world, [nx, ny]) {
+  const e = world.elevation;
+  const rough = (x, y) => {
+    let s = 0;
+    for (let a = 0; a < 8; a++) for (const r of [1.5, 3, 4.5]) s += Math.abs(e(x + Math.cos(a * 0.785) * r, y + Math.sin(a * 0.785) * r) - e(x, y)) / r;
+    return s;
+  };
+  let best = [nx, ny], low = Infinity;
+  for (let x = nx - 9; x <= nx + 9; x += 1) for (let y = ny - 9; y <= ny + 9; y += 1) {
+    if (world.land.depth(x, y) < 7) continue;
+    const r = rough(x, y);
+    if (r < low) { low = r; best = [x, y]; }
+  }
+  return best;
+}
+
+// the map's biggest lake: { at (its middle), size (dots) }, or null
+function biggestLake(world) {
+  const { grid, terrain } = world;
+  const seen = new Uint8Array(grid.size);
+  let best = null;
+  for (let i = 0; i < grid.size; i++) {
+    if (seen[i] || terrain.water[i] !== 1) continue;
+    const patch = [i]; seen[i] = 1;
+    for (let k = 0; k < patch.length; k++) {
+      const [x, y] = grid.xy(patch[k]);
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = grid.nodeAt(x + ox, y + oy);
+        if (n >= 0 && !seen[n] && terrain.water[n] === 1) { seen[n] = 1; patch.push(n); }
+      }
+    }
+    if (!best || patch.length > best.length) best = patch;
+  }
+  if (!best) return null;
+  const pts = best.map((n) => grid.xy(n));
+  return { at: [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length], size: best.length };
 }
 
 // A building put where the pointer at (x, y) would put it (by a road:

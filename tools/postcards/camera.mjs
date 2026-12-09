@@ -96,8 +96,10 @@ export function standOnRoad(world, target, { d = 4, dmin = 2.5, dmax = 6.5 } = {
 // steps off, the village between: the way the most buildings lie in front
 // of it, on dry land, nothing right by. { x, y, yaw } (aimed, its own lens
 // to be given) or null.
-// `toward` (radians): only from that way round it, give or take `spread`.
-export function standAround(world, target, { d = 8, toward = null, spread = 0.45 } = {}) {
+// `toward` (radians): only from that way round it, give or take `spread`;
+// `high`: the higher up over it the better (looking down on it from a slope)
+export function standAround(world, target, { d = 8, toward = null, spread = 0.45, high = 0 } = {}) {
+  const e = world.elevation;
   const [tx, ty] = target;
   const all = [...world.structures.values()].map((s) => world.centerOf(s));
   let best = null;
@@ -108,7 +110,7 @@ export function standAround(world, target, { d = 8, toward = null, spread = 0.45
     const node = world.grid.nodeAt(Math.round(x), Math.round(y));
     if (node < 0 || world.terrain.isWater(node) || world.land.depth(x, y) < 0.8) continue;
     const yaw = Math.atan2(ty - y, tx - x);
-    let score = 0;
+    let score = high * (e(x, y) - e(tx, ty)) / 10;
     for (const [sx, sy] of all) {
       const dd = Math.hypot(sx - x, sy - y);
       if (dd < 1.5) score -= 10;
