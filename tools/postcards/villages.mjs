@@ -120,7 +120,9 @@ const HOUSES = [
 // opts.lake: the village by the biggest of the map's own lakes instead, a
 // house on its shore the same; opts.valley: its middle where the ground is
 // flattest (in the mountains the only place houses will stand)
-export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false, lake = false, valley = false } = {}) {
+// opts.askew: each house turned a little off true (by the lane a little,
+// out on the grass as it pleases), as a village grown over the years stands
+export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false, lake = false, valley = false, askew = false } = {}) {
   const rng = mulberry32(seed);
   const hills = 0.15 + rng() * 0.4;
   const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: hilliness ?? hills, land: 'round' });
@@ -189,7 +191,8 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   let next = Math.floor(rng() * HOUSES.length);
   const house = (x, y, opts = {}) => {
     const [type, kind] = HOUSES[next % HOUSES.length];
-    const made = build(world, type, x, y, { seed: Math.floor(rng() * 2 ** 31), kind, ...opts });
+    const tilt = askew ? (rng() - 0.5) * (opts.turn != null ? 1.4 : 0.5) : 0;
+    const made = build(world, type, x, y, { seed: Math.floor(rng() * 2 ** 31), kind, twist: tilt, ...opts });
     if (made.id == null) return no(`${type}: ${made.reason}`);
     next++;
     return made;
@@ -343,8 +346,8 @@ function biggestLake(world) {
 // facing it), as the player builds; or { reason } why not. Only where the
 // game will find it again on reading the save back: World.fromJSON checks
 // the dots under its middle, and drops what wouldn't pass there.
-export function build(world, type, x, y, { seed = 1, kind = null, turn = 0 } = {}) {
-  const p = world.freePlacement(type, x, y, { seed, turn });
+export function build(world, type, x, y, { seed = 1, kind = null, turn = 0, twist = 0 } = {}) {
+  const p = world.freePlacement(type, x, y, { seed, turn, twist });
   if (!p.check.ok) return { reason: p.check.reason };
   const made = world.placeStructureAt(type, p.x, p.y, p.angle, { seed, data: kind ? { kind } : {} });
   const fits = made && world.fitsStructure(type, made.node, made.rotation, made.id);

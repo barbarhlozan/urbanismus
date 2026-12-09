@@ -222,6 +222,25 @@ const BATCH3 = [
 ].map((c, i) => ({ id: String(59 + i), make: hamlet, ...c }));
 CARDS.push(...BATCH3);
 
+// The fourth lot: the houses each turned a little off true (askew), the
+// map from above most of all, where in rows they looked laid out by rule.
+const BATCH4 = [
+  ...[
+    { what: 'shora zblízka, ptáci', zoom: 2.8, birds: true },
+    { what: 'shora, lidé a ptáci', zoom: 2.2, birds: true, opts: { size: 9 } },
+    { what: 'shora, kostel', zoom: 2.4, of: 'church', opts: { church: 'onion' } },
+    { what: 'shora, kostel a ptáci', zoom: 2.6, of: 'church', birds: true, opts: { church: 'bulb' } },
+    { what: 'shora, kaplička', zoom: 2.6, of: 'chapel', opts: { shrine: ['chapel', 'belfry'] } },
+    { what: 'shora, jezero', zoom: 2.2, lake: true, seed: 519, opts: { lake: true } },
+    { what: 'shora, kopce', zoom: 2, opts: { hilliness: 1.2 } },
+    { what: 'shora, hory', zoom: 2, seed: 625, opts: { valley: true, hilliness: 2.2, size: 6 } },
+  ].map((t, i) => ({ what: t.what, seed: t.seed ?? 900 + i, opts: { ...t.opts, askew: true }, top: { zoom: t.zoom, birds: t.birds }, shot: t.lake ? (w) => ({ center: w.postcard.pond.at.map((v, k) => (v + w.postcard.center[k]) / 2) }) : above(t.of), hour: 10 + (i % 3) })),
+  ...[0.4, 1].map((h, i) => ({ what: 'louka a domy, nakřivo', seed: 920 + i, opts: { hilliness: h, askew: true }, shot: meadow(7 + i), fov: 38, eye: 0.4, horizon: 0.55, hour: 11 + i * 3 })),
+  { what: 'osada v horách, nakřivo', seed: 630, opts: { valley: true, hilliness: 2.2, size: 6, askew: true }, shot: fromAbove(7), fov: 40, eye: 0.6, horizon: 0.45, hour: 13 },
+  { what: 'u jezera, nakřivo', seed: 506, opts: { lake: true, hilliness: 0.5, askew: true }, shot: pondHouse, fov: 38, ...UP, eye: 0.35, hour: 10 },
+].map((c, i) => ({ id: String(78 + i), make: hamlet, ...c }));
+CARDS.push(...BATCH4);
+
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 const index = existsSync(join(OUT, 'shots.json')) ? JSON.parse(readFileSync(join(OUT, 'shots.json'), 'utf8')) : {};
