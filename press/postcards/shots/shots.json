@@ -395,6 +395,72 @@
     "kind": "top",
     "what": "shora zblízka, ptáci"
   },
+  "79": {
+    "seed": 901,
+    "name": "České Údolí",
+    "kind": "top",
+    "what": "shora, lidé a ptáci"
+  },
+  "80": {
+    "seed": 902,
+    "name": "Horní Radostín",
+    "kind": "top",
+    "what": "shora, kostel"
+  },
+  "81": {
+    "seed": 903,
+    "name": "Horní Heřmanice",
+    "kind": "top",
+    "what": "shora, kostel a ptáci"
+  },
+  "82": {
+    "seed": 904,
+    "name": "Kostelec",
+    "kind": "top",
+    "what": "shora, kaplička"
+  },
+  "83": {
+    "seed": 519,
+    "name": "Březnice",
+    "kind": "top",
+    "what": "shora, jezero"
+  },
+  "84": {
+    "seed": 906,
+    "name": "Ořechovice nad Orlicí",
+    "kind": "top",
+    "what": "shora, kopce"
+  },
+  "85": {
+    "seed": 625,
+    "name": "Přední Dolany",
+    "kind": "top",
+    "what": "shora, hory"
+  },
+  "86": {
+    "seed": 920,
+    "name": "Lhotka",
+    "kind": "photo",
+    "what": "louka a domy, nakřivo"
+  },
+  "87": {
+    "seed": 921,
+    "name": "Zadní Jesenice",
+    "kind": "photo",
+    "what": "louka a domy, nakřivo"
+  },
+  "88": {
+    "seed": 630,
+    "name": "Dolany",
+    "kind": "photo",
+    "what": "osada v horách, nakřivo"
+  },
+  "89": {
+    "seed": 506,
+    "name": "Horní Dvůr",
+    "kind": "photo",
+    "what": "u jezera, nakřivo"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
