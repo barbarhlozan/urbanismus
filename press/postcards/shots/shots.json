@@ -1,4 +1,22 @@
 {
+  "10": {
+    "seed": 363,
+    "name": "Horní Rudník",
+    "kind": "photo",
+    "what": "kaplička niche"
+  },
+  "11": {
+    "seed": 370,
+    "name": "Přední Újezd",
+    "kind": "photo",
+    "what": "kaplička belfry"
+  },
+  "12": {
+    "seed": 377,
+    "name": "Nový Dvůr",
+    "kind": "photo",
+    "what": "kaplička gable"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
@@ -86,5 +104,59 @@
     "seed": 33,
     "name": "Třebenice",
     "kind": "photo"
+  },
+  "01": {
+    "seed": 300,
+    "name": "Staré Heřmanice",
+    "kind": "photo",
+    "what": "kostel onion zepředu"
+  },
+  "02": {
+    "seed": 307,
+    "name": "Staré Kněžice",
+    "kind": "photo",
+    "what": "kostel bulb zepředu"
+  },
+  "03": {
+    "seed": 314,
+    "name": "Rudník u Lesa",
+    "kind": "photo",
+    "what": "kostel stone zepředu"
+  },
+  "04": {
+    "seed": 321,
+    "name": "Sedlec",
+    "kind": "photo",
+    "what": "kostel gothic zepředu"
+  },
+  "05": {
+    "seed": 328,
+    "name": "Kněžice",
+    "kind": "photo",
+    "what": "kostel twin zepředu"
+  },
+  "06": {
+    "seed": 335,
+    "name": "Hradec",
+    "kind": "photo",
+    "what": "kostel onion z dálky"
+  },
+  "07": {
+    "seed": 342,
+    "name": "Heřmanice nad Otavou",
+    "kind": "photo",
+    "what": "kostel stone z dálky"
+  },
+  "08": {
+    "seed": 349,
+    "name": "Malý Újezd",
+    "kind": "photo",
+    "what": "kostel bulb z dálky"
+  },
+  "09": {
+    "seed": 356,
+    "name": "Nové Sedlo",
+    "kind": "photo",
+    "what": "kaplička green"
   }
 }
