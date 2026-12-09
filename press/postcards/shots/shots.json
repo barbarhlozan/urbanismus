@@ -89,6 +89,42 @@
     "kind": "photo",
     "what": "statek three-sided za polem"
   },
+  "25": {
+    "seed": 468,
+    "name": "Dlouhý Habrov",
+    "kind": "photo",
+    "what": "statek walled za polem"
+  },
+  "26": {
+    "seed": 475,
+    "name": "Ořechovice",
+    "kind": "photo",
+    "what": "chalupy"
+  },
+  "27": {
+    "seed": 482,
+    "name": "Dubnov",
+    "kind": "photo",
+    "what": "chalupy"
+  },
+  "28": {
+    "seed": 489,
+    "name": "Dlouhé Údolí",
+    "kind": "photo",
+    "what": "chalupy"
+  },
+  "29": {
+    "seed": 496,
+    "name": "Malý Mlýnec",
+    "kind": "photo",
+    "what": "vesnice z dálky"
+  },
+  "30": {
+    "seed": 503,
+    "name": "Dolany nad Vltavou",
+    "kind": "photo",
+    "what": "vesnice z dálky"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
