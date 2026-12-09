@@ -293,6 +293,102 @@
     "kind": "top",
     "what": "shora, hory"
   },
+  "59": {
+    "seed": 801,
+    "name": "Nový Újezd",
+    "kind": "photo",
+    "what": "chaloupka na louce"
+  },
+  "60": {
+    "seed": 802,
+    "name": "Janovice",
+    "kind": "photo",
+    "what": "chaloupka na louce"
+  },
+  "61": {
+    "seed": 803,
+    "name": "Kamenice na Moravě",
+    "kind": "photo",
+    "what": "chaloupka na louce"
+  },
+  "62": {
+    "seed": 804,
+    "name": "Velká Ves",
+    "kind": "photo",
+    "what": "chaloupka na louce"
+  },
+  "63": {
+    "seed": 805,
+    "name": "Malé Heřmanice",
+    "kind": "photo",
+    "what": "chaloupka na louce"
+  },
+  "64": {
+    "seed": 806,
+    "name": "Staré Kněžice",
+    "kind": "photo",
+    "what": "chaloupka na louce"
+  },
+  "65": {
+    "seed": 519,
+    "name": "Březnice",
+    "kind": "photo",
+    "what": "chaloupka u jezera"
+  },
+  "66": {
+    "seed": 535,
+    "name": "Malé Lužany",
+    "kind": "photo",
+    "what": "chaloupka u jezera"
+  },
+  "67": {
+    "seed": 506,
+    "name": "Horní Dvůr",
+    "kind": "photo",
+    "what": "chaloupka u jezera"
+  },
+  "70": {
+    "seed": 528,
+    "name": "Přední Údolí",
+    "kind": "photo",
+    "what": "domy u jezera"
+  },
+  "72": {
+    "seed": 621,
+    "name": "Dlouhé Město",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
+  "73": {
+    "seed": 609,
+    "name": "Přední Lipnice",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
+  "74": {
+    "seed": 636,
+    "name": "Lužany pod Blaníkem",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
+  "75": {
+    "seed": 730,
+    "name": "Velký Dvůr",
+    "kind": "photo",
+    "what": "kostel onion zepředu, výš"
+  },
+  "76": {
+    "seed": 731,
+    "name": "Habrov",
+    "kind": "photo",
+    "what": "kostel twin zepředu, výš"
+  },
+  "77": {
+    "seed": 732,
+    "name": "Bystřice",
+    "kind": "photo",
+    "what": "kostel bulb zepředu, výš"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
