@@ -17,6 +17,42 @@
     "kind": "photo",
     "what": "kaplička gable"
   },
+  "13": {
+    "seed": 384,
+    "name": "Nový Mlýnec",
+    "kind": "photo",
+    "what": "křížek u cesty"
+  },
+  "14": {
+    "seed": 391,
+    "name": "Brod",
+    "kind": "photo",
+    "what": "křížek u cesty"
+  },
+  "15": {
+    "seed": 400,
+    "name": "Lipnice na Moravě",
+    "kind": "photo",
+    "what": "dům u rybníka"
+  },
+  "16": {
+    "seed": 405,
+    "name": "Český Hradec",
+    "kind": "photo",
+    "what": "dům u rybníka"
+  },
+  "17": {
+    "seed": 412,
+    "name": "Přední Brod",
+    "kind": "photo",
+    "what": "dům u rybníka"
+  },
+  "18": {
+    "seed": 419,
+    "name": "Lhota nad Jizerou",
+    "kind": "photo",
+    "what": "dům u rybníka"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
