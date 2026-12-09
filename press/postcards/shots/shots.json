@@ -125,6 +125,42 @@
     "kind": "photo",
     "what": "vesnice z dálky"
   },
+  "31": {
+    "seed": 510,
+    "name": "Dlouhá Stráž",
+    "kind": "top",
+    "what": "shora zblízka, ptáci"
+  },
+  "32": {
+    "seed": 517,
+    "name": "Horní Mýto",
+    "kind": "top",
+    "what": "shora, lidé a ptáci"
+  },
+  "33": {
+    "seed": 524,
+    "name": "Lužany na Moravě",
+    "kind": "top",
+    "what": "shora, kostel"
+  },
+  "34": {
+    "seed": 531,
+    "name": "Rudník",
+    "kind": "top",
+    "what": "shora, kopce"
+  },
+  "35": {
+    "seed": 538,
+    "name": "Dolní Mlýnec",
+    "kind": "top",
+    "what": "shora, rybník"
+  },
+  "36": {
+    "seed": 545,
+    "name": "Rudník",
+    "kind": "top",
+    "what": "shora, kaplička"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
