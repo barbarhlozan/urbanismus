@@ -161,6 +161,18 @@
     "kind": "top",
     "what": "shora, kaplička"
   },
+  "37": {
+    "seed": 506,
+    "name": "Horní Dvůr",
+    "kind": "photo",
+    "what": "dům u jezera"
+  },
+  "43": {
+    "seed": 630,
+    "name": "Dolany",
+    "kind": "photo",
+    "what": "osada v horách"
+  },
   "11-photo0": {
     "seed": 11,
     "name": "Habrov na Moravě",
