@@ -2,10 +2,9 @@
 // back, each as a PDF the size of the card with its bleed (as a print shop
 // wants it) and a PNG of it as it will be once cut, to look at.
 //
-//   CARD=a6 node tools/postcards/one.mjs 41-photo2 [--qr]      a shot from shots-a6/
+//   CARD=a6 node tools/postcards/one.mjs 41-photo2      a shot from shots-a6/
 //
-// All into press/postcards/<format>/: <id>-lic.pdf/.png, <id>-rub.pdf/.png
-// (<id>-rub-qr with --qr).
+// All into press/postcards/<format>/: <id>-lic.pdf/.png, <id>-rub.pdf/.png.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,11 +43,9 @@ img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover
 .name { position: absolute; left: ${bleed + 7}mm; bottom: ${bleed + 6}mm; font-size: 15pt; line-height: 1; text-shadow: ${rim(0.7)}; }`);
 
 // The back, as a postcard's is, the left half left free to write on; a
-// line down the middle; on the right, where the stamp goes, a house the
-// game draws (or with --qr the link as a QR code, the house beside it),
-// and on the address lines the game's name, where to get it and who made
+// line down the middle; on the right, where the stamp goes, the link as
+// a QR code, and on the address lines the game's name, where to get it and who made
 // it. The lines drawn by hand, a little unsteady, as the game's are.
-const withQR = process.argv.includes('--qr');
 const rnd = mulberry32(7);
 const hand = (pts) => {
   // a pen line through the points, wavering by up to `wob` mm
@@ -72,28 +69,33 @@ const lines = [hand([[mid, 12], [mid, h - 12]]), ...rows.map((y) => hand([[right
 const at = (x, y, size) => `left:${bleed + x}mm;top:${bleed + y}mm;width:${size}mm`;
 const back = page(`
 <svg class="lines" viewBox="${-bleed} ${-bleed} ${pw} ${ph}">${lines.join('')}</svg>
-${withQR
-    ? `<div class="qr" style="${at(...stamp)}">${qrSVG(BACK.url, { quiet: 0, ink: BACK.ink })}</div>
-       <img class="house" style="${at(stamp[0] - 30, stamp[1] + 1, 26)}" src="/press/black-pen/house-farmstead.svg">`
-    : `<img class="house" style="${at(stamp[0] - 4, stamp[1] - 2, stamp[2] + 6)}" src="/press/black-pen/house-farmstead.svg">`}
-${BACK.lines.map((t, i) => `<div class="on-line" style="left:${bleed + right[0] + 2}mm;top:${bleed + rows[i]}mm">${esc(t)}</div>`).join('')}`, `
+<div class="qr" style="${at(...stamp)}">${qrSVG(BACK.url, { quiet: 0, ink: BACK.ink })}</div>
+${BACK.lines.map((t, i) => `<div class="on-line" style="left:${bleed + right[0] + 2}mm;top:${bleed + rows[i]}mm">${esc(t)}</div>`).join('')}
+<script>
+// a line longer than its line (the link) written smaller till it fits
+window.fit = () => {
+  const room = ${right[1] - right[0] - 3} * 96 / 25.4;
+  for (const el of document.querySelectorAll('.on-line')) {
+    for (let pt = 13; el.offsetWidth > room && pt > 6; pt -= 0.25) el.style.fontSize = pt + 'pt';
+  }
+};
+</script>`, `
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lines path { fill: none; stroke: ${BACK.ink}; stroke-width: 0.25; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-.house, .qr { position: absolute; }
+.qr { position: absolute; }
 .qr svg { display: block; width: 100%; height: auto; }
-/* the press drawing is in the map's light pencil: darkened to the card's ink */
-.house { filter: brightness(0.55) contrast(1.6); }
 /* written on the line: the letters' foot on it */
-.on-line { position: absolute; transform: translateY(-100%); padding-bottom: 0.9mm; font-size: 13pt; line-height: 1; }`);
+.on-line { position: absolute; white-space: nowrap; transform: translateY(-100%); padding-bottom: 0.9mm; font-size: 13pt; line-height: 1; }`);
 
 const origin = await server(process.env.ORIGIN);
 const mm = 96 / 25.4; // CSS px to the mm
 const b = await launch({ port: 9353, width: Math.round(pw * mm), height: Math.round(ph * mm), dpr: 1 });
 try {
-  for (const [side, html] of [['lic', front], [withQR ? 'rub-qr' : 'rub', back]]) {
+  for (const [side, html] of [['lic', front], ['rub', back]]) {
     writeFileSync(join(OUT, `${side}.html`), html);
     await b.send('Page.navigate', { url: `${origin}/press/postcards/${FORMAT}/${side}.html` });
     await b.evaluate(`new Promise((r) => { const go = () => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => r(true)); document.readyState === 'complete' ? go() : addEventListener('load', go); })`);
+    await b.evaluate('window.fit?.(), true');
     const pdf = await b.send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 });
     writeFileSync(join(OUT, `${id}-${side}.pdf`), Buffer.from(pdf.data, 'base64'));
     // the PNG: as cut, without the bleed, three times as fine as the page
