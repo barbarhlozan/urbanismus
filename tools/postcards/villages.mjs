@@ -122,7 +122,10 @@ const HOUSES = [
 // flattest (in the mountains the only place houses will stand)
 // opts.askew: each house turned a little off true (by the lane a little,
 // out on the grass as it pleases), as a village grown over the years stands
-export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false, lake = false, valley = false, askew = false } = {}) {
+// opts.gentle: the lane winding in long easy bends, never a sharp one;
+// opts.paths: footpaths off it, to every house off the lane and out across
+// the fields, each with a bend of its own
+export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine = null, pond = false, lake = false, valley = false, askew = false, gentle = false, paths = false } = {}) {
   const rng = mulberry32(seed);
   const hills = 0.15 + rng() * 0.4;
   const world = new World({ ...CONFIG.grid, seed, name: townName(seed), hilliness: hilliness ?? hills, land: 'round' });
@@ -144,7 +147,7 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   }
   const ways = [];
   const lay = (kind, pts, opts = {}) => {
-    const line = easeBends(pts, kind === 'path' ? 0.3 : 1);
+    const line = easeBends(pts, kind === 'path' ? (gentle ? 0.8 : 0.3) : gentle ? 3 : 1) ?? (gentle ? easeBends(pts, kind === 'path' ? 0.4 : 1.6) : null);
     if (!line) return no('way: too sharp');
     const r = world.layWay(kind, line, opts);
     if (!r.ok) return no(`way: ${r.reason}`);
@@ -180,13 +183,30 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   };
   const dry = (p, q) => Array.from({ length: 9 }, (_, k) => k / 8).every((u) => !wet(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u));
   const lane = [];
-  for (let t = -14; t <= 14; t += 3.5) {
-    for (const off of [0, 1.5, -1.5, 3, -3, 4.5, -4.5].map((o) => o + (rng() - 0.5) * 2)) {
+  const phase = rng() * 6.3, swing = 1 + rng() * 1.5;
+  for (let t = -14; t <= 14; t += gentle ? 4.5 : 3.5) {
+    const offs = gentle ? [0, 1, -1, 2, -2, 3, -3].map((o) => o + swing * Math.sin(t * 0.22 + phase)) : [0, 1.5, -1.5, 3, -3, 4.5, -4.5].map((o) => o + (rng() - 0.5) * 2);
+    for (const off of offs) {
       const p = along(t, off);
       if (world.land.depth(...p) > 0.6 && !wet(...p) && (!lane.length || dry(lane.at(-1), p))) { lane.push(p); break; }
     }
   }
   if (lane.length > 1 && !lay('road', lane, { lane: true })) lay('road', [lane[0], lane.at(-1)], { lane: true });
+  // a path bending its own way from p to q
+  const footpath = (p, q) => {
+    const [mx, my] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const bow = (rng() - 0.5) * l * 0.35;
+    const m = [mx - ((q[1] - p[1]) / l) * bow, my + ((q[0] - p[0]) / l) * bow];
+    return dry(p, m) && dry(m, q) && world.land.depth(...q) > 0.8 && lay('path', [p, m, q]);
+  };
+  // out across the fields, from the lane a little off the middle
+  if (paths && lane.length > 1) {
+    for (let k = 0; k < 3; k++) {
+      const t = (rng() - 0.5) * size, side = rng() < 0.5 ? -1 : 1;
+      const from = nearestOn(lane, along(t));
+      footpath(from, along(t + (rng() - 0.5) * 6, side * (7 + rng() * 4)));
+    }
+  }
 
   let next = Math.floor(rng() * HOUSES.length);
   const house = (x, y, opts = {}) => {
@@ -232,7 +252,7 @@ export function hamlet(seed, { church = null, size = 8, hilliness = null, shrine
   for (let c = 0; c < 3; c++) {
     const t = (rng() - 0.5) * size * 1.4, side = rng() < 0.5 ? -1 : 1;
     const [x, y] = along(t, side * (3.6 + rng() * 1.5));
-    if (lane.length > 1 && rng() < 0.6) lay('path', [nearestOn(lane, [x, y]), [x, y]]);
+    if (lane.length > 1 && (paths || rng() < 0.6)) (paths ? footpath : (p, q) => lay('path', [p, q]))(nearestOn(lane, [x, y]), [x, y]);
     for (let k = 0; k < 2; k++) house(x + (rng() - 0.5) * 2, y + (rng() - 0.5) * 2, { turn: Math.floor(rng() * 4) });
   }
   // trees in the gardens

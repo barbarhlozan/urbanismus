@@ -241,6 +241,30 @@ const BATCH4 = [
 ].map((c, i) => ({ id: String(78 + i), make: hamlet, ...c }));
 CARDS.push(...BATCH4);
 
+// The last lot: mostly from above, as 78 and 81 (liked), the lane now in
+// long easy bends and footpaths off it, the houses askew; a few photos of
+// the same from a little above.
+const SOFT = { askew: true, gentle: true, paths: true };
+const BATCH5 = [
+  ...[
+    { what: 'shora zblízka, pěšiny', zoom: 2.8, birds: true },
+    { what: 'shora zblízka, pěšiny', zoom: 2.7 },
+    { what: 'shora, pěšiny a ptáci', zoom: 2.4, birds: true },
+    { what: 'shora, pěšiny', zoom: 2.4, opts: { hilliness: 1 } },
+    { what: 'shora, kostel', zoom: 2.6, of: 'church', birds: true, opts: { church: 'onion' } },
+    { what: 'shora, kostel', zoom: 2.6, of: 'church', opts: { church: 'twin' } },
+    { what: 'shora, kostel', zoom: 2.5, of: 'church', opts: { church: 'stone', hilliness: 0.9 } },
+    { what: 'shora, kaplička', zoom: 2.8, of: 'chapel', opts: { shrine: ['chapel', 'green'] } },
+    { what: 'shora, kaplička', zoom: 2.8, of: 'chapel', birds: true, opts: { shrine: ['chapel', 'belfry'] } },
+    { what: 'shora, křížek', zoom: 2.8, of: 'wayside-cross', opts: { shrine: ['wayside-cross', null] } },
+    { what: 'shora, kopce', zoom: 2.3, opts: { hilliness: 1.4 } },
+    { what: 'shora, hory', zoom: 2.3, seed: 630, opts: { valley: true, hilliness: 2.2, size: 6 } },
+  ].map((t, i) => ({ what: t.what, seed: t.seed ?? 940 + i, opts: { ...t.opts, ...SOFT }, top: { zoom: t.zoom, birds: t.birds }, shot: above(t.of), hour: 9.5 + (i % 4) })),
+  ...[0.5, 1, 0.3].map((h, i) => ({ what: 'louka, pěšiny, výš', seed: 960 + i, opts: { hilliness: h, ...SOFT }, shot: meadow(7 + i), fov: 38, eye: 0.6, horizon: 0.5, hour: 10 + i * 2 })),
+  { what: 'kostel zepředu, pěšiny', seed: 965, opts: { church: 'onion', hilliness: 1, ...SOFT }, shot: front('church', 7), fov: 34, ...UP, hour: 15 },
+].map((c, i) => ({ id: String(90 + i), make: hamlet, ...c }));
+CARDS.push(...BATCH5);
+
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 const index = existsSync(join(OUT, 'shots.json')) ? JSON.parse(readFileSync(join(OUT, 'shots.json'), 'utf8')) : {};
