@@ -698,5 +698,17 @@
     "name": "Nové Sedlo",
     "kind": "photo",
     "what": "kaplička green"
+  },
+  "r1": {
+    "seed": null,
+    "name": "Týnec",
+    "kind": "photo",
+    "what": "ruční: statek"
+  },
+  "r2": {
+    "seed": null,
+    "name": "Lipnice pod Radhoštěm",
+    "kind": "photo",
+    "what": "ruční: kaplička v kopcích"
   }
 }
