@@ -477,19 +477,35 @@ function fenceRun(g, pts, h, spacing) {
 
 // What grows up in a garden nobody keeps (render/decay.js, OVERGROWN), on a
 // building let go: clumps of tall weeds, burdock and nettles, and from
-// level 2 a self-sown sapling or two – scattered over the rectangle
-// [x0, y0, x1, y1] where `inside(x, y, r)` lets them, clear of paths. Each
+// level 2 a self-sown sapling or two – over the rectangle [x0, y0, x1, y1]
+// where `inside(x, y, r)` lets them, clear of paths. Not to its edges: the
+// growth is a patch of its own shape, lobed and thinning out into the
+// meadow, so it doesn't draw the lot's straight sides on the grass. Each
 // has its place for good, so a garden let go further only grows more.
 export function overgrow(g, [x0, y0, x1, y1], inside = () => true) {
   const lv = g.decay;
   if (!lv) return;
   const area = Math.abs((x1 - x0) * (y1 - y0));
   const at = (salt, i) => [x0 + (x1 - x0) * fate(g.seed, x0, y0, i, salt), y0 + (y1 - y0) * fate(g.seed, x1, y1, i, salt + 1)];
+  // the patch's edge: how far out from the middle, by direction (1 the
+  // rectangle's own edge), and the last stretch in which it thins out
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = Math.abs(x1 - x0) / 2, hh = Math.abs(y1 - y0) / 2;
+  const phase = [0, 1, 2].map((k) => fate(g.seed, x0, y1, k, 80) * 2 * Math.PI);
+  const edge = (a) => Math.min(0.98, 0.86 + 0.1 * Math.sin(2 * a + phase[0]) + 0.07 * Math.sin(3 * a + phase[1]) + 0.05 * Math.sin(5 * a + phase[2]));
+  const feather = 0.35;
+  const inPatch = (x, y, salt) => {
+    // (out from the middle as a rounded square: the patch fills the lot but
+    // for its corners)
+    const u = (x - cx) / hw, v = (y - cy) / hh, d = Math.cbrt(Math.abs(u) ** 3 + Math.abs(v) ** 3), e = edge(Math.atan2(v, u));
+    return d < e - feather || (d < e && fate(g.seed, x, y, 0, salt + 3) < (e - d) / feather);
+  };
+  // (as many in the patch as there were on the whole rectangle)
+  const fill = 1.4;
   const many = (kind, salt, r, draw) => {
-    const n = Math.round(OVERGROWN[kind][lv] * area);
+    const n = Math.round(OVERGROWN[kind][lv] * area * fill);
     for (let i = 0; i < n; i++) {
       const [x, y] = at(salt, i);
-      if (inside(x, y, r) && g.isFree(x, y, r)) draw(x, y, fate(g.seed, x, y, 0, salt + 2));
+      if (inPatch(x, y, salt) && inside(x, y, r) && g.isFree(x, y, r)) draw(x, y, fate(g.seed, x, y, 0, salt + 2));
     }
   };
   many('saplings', 50, 0.05, (x, y, u) => tree(g, x, y, 0.35 + 0.25 * u, 'sapling'));

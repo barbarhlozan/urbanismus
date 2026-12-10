@@ -114,7 +114,7 @@ export const jednota = {
   footprint: [[0, 0]],
   stats: { jobs: 3 },
   agents: 1,
-  yards: ['parking', 'plaza', 'trees'],
+  yards: [], // in the grass as the houses are: no front yard, no path to the road
   kinds: ['village', 'jednota'],
   draw(g, s) {
     if (kindOf(g, s, this.kinds) === 'jednota') {
@@ -165,7 +165,7 @@ export const hospoda = {
   footprint: [[0, 0]],
   stats: { jobs: 2 },
   agents: 1,
-  yards: ['trees', 'garden', 'parking'],
+  yards: [], // in the grass as the houses are: no front yard, no path to the road
   kinds: ['village', 'garden'],
   draw(g, s) {
     const garden = kindOf(g, s, this.kinds) === 'garden';
@@ -340,7 +340,7 @@ export const penzion = {
   footprint: [[0, 0]],
   stats: { jobs: 2 },
   agents: 1,
-  yards: ['trees', 'garden'],
+  yards: [], // in the grass as the houses are: no front yard, no path to the road
   kinds: ['vila', 'chata'],
   draw(g, s) {
     if (kindOf(g, s, this.kinds) === 'chata') chataPenzion(g);
@@ -584,7 +584,7 @@ export const hospodaWide = {
   footprint: [[0, 0], [1, 0]],
   stats: { jobs: 6 },
   agents: 2,
-  yards: ['parking', 'plaza', 'trees'],
+  yards: [], // in the grass as the houses are: no front yard, no path to the road
   draw(g) {
     const d = 0.4, y = -d / 2, w = 0.36, h = 0.19;
     g.roofed(-0.32, y, 0, w, d, h, { h: g.range(0.2, 0.24), ridge: 'y' });

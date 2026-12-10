@@ -187,7 +187,8 @@ export const church = {
   //           a charnel house beside it
   //   gothic  small and old: a short tower with a steep tiled pyramid
   //   twin    the big two-towered baroque pilgrimage church, after Skoky
-  // Each stands on its own, a path from its door.
+  // Each stands on its own in the grass, as the houses do: no path drawn
+  // to its door (the player's footpaths are the ways to it).
   kinds: ['onion', 'bulb', 'stone', 'gothic', 'twin'],
   draw(g, s) {
     const kind = kindOf(g, s, this.kinds);
@@ -326,7 +327,6 @@ function baroqueChurch(g) {
   door(g, x, cy - t1, 0.07, 0.16);
   g.paint = paint;
 
-  doorPath(g, cy - t1);
 }
 
 // ----- the two-towered pilgrimage church, after the one at Skoky -----
@@ -411,7 +411,6 @@ function pilgrimageChurch(g) {
   }
   g.paint = paint;
 
-  doorPath(g, cy - t);
 }
 
 // A buttress against a wall at (x, y), standing out along (ux, uy): one
@@ -510,7 +509,6 @@ function bulbChurch(g) {
   helmet(g, x, cy, th + 0.03, t + 0.02, { bulb: 1.18, rise: 1.5, lantern: 0.75 });
   door(g, x, cy - t, 0.07, 0.15);
   g.paint = paint;
-  doorPath(g, cy - t);
 }
 
 // ----- the old fieldstone church: a broad nave of rubble stone under a
@@ -537,7 +535,6 @@ function stoneChurch(g) {
   // the charnel house in the front left corner
   standing(g, [[-0.22, -0.22], [-0.02, -0.06]], () => g.roofed(-0.22, -0.22, 0, 0.2, 0.16, 0.13, { h: 0.1, ridge: 'x' }));
   g.stone = wasStone;
-  doorPath(g, cy - t);
 }
 
 // ----- the small old church (Romanesque or early gothic, as on many a
@@ -567,15 +564,6 @@ function smallChurch(g) {
   cross(g, x, cy, th + rh + 0.04, 0.03);
   door(g, x, cy - t, 0.07, 0.15);
   g.paint = paint;
-  doorPath(g, cy - t);
-}
-
-// The path from a church's door (at y = door, x = 0.5) out to the front of
-// its ground, where the player's footpath or wall meets it.
-function doorPath(g, door) {
-  const [y0, xm, w] = [-0.3, 0.5, 0.04];
-  g.groundLine([[xm - w, y0], [xm - 0.04, door]], { lod: 1 });
-  g.groundLine([[xm + w, y0], [xm + 0.04, door]], { lod: 1 });
 }
 
 // ----- town halls, in three sizes -----

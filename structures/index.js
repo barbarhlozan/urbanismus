@@ -101,7 +101,7 @@ export const STRUCTURES = [
   business.postOffice, business.hotel, business.hotelWide,
   services.fireHouse, services.fireStation, services.fireStationLarge, services.police,
   services.healthCentre, services.clinic, services.hospital, services.school,
-  landmarks.cultureHouse, landmarks.cultureHouseSmall, pool, grounds.cemetery,
+  landmarks.cultureHouse, landmarks.cultureHouseSmall, pool,
   // Výroba
   industry.autoopravna, industry.autoopravnaMedium, industry.kovarna, industry.kovarnaMedium,
   industry.truhlarna, industry.truhlarnaMedium, industry.komunalniPodnik,
@@ -119,7 +119,7 @@ export const STRUCTURES = [
   park.gardenPark, park.forestPark, park.pondPark, park.pond, park.pondLarge, park.field, park.fieldLarge, park.play, park.playLarge, park.well, loudspeaker, small.streetLampThing, small.noticeboardThing, small.phoneBoxThing, park.lavicka, park.plantedTree, highSeat, park.summerCinema,
   square.plaza, square.marketSquare, square.precinctLarge,
   // Památky
-  heritage.chapel, wayside, square.monument, heritage.church, heritage.townHall, heritage.townHallSmall, heritage.townHallLarge, heritage.memorial,
+  heritage.chapel, wayside, square.monument, heritage.church, grounds.cemetery, heritage.townHall, heritage.townHallSmall, heritage.townHallLarge, heritage.memorial,
   heritage.castle, heritage.castleSmall, landmarks.tvTower, landmarks.stadium,
 ];
 
@@ -129,7 +129,7 @@ export const STRUCTURES = [
 // The greens, the pitch and the playground on their lots, the paved
 // squares and the summer cinema are no longer offered: a park or a náves is made of small things now (trees, benches,
 // a pond, a pitch, a monument) and the footpaths the player draws.
-export const REVIEWED = new Set(['bus-stop', 'house', 'house-wide', 'family-house', 'family-house-wide', 'vymenek', 'chapel', 'wayside-cross', 'monument', 'church',
+export const REVIEWED = new Set(['bus-stop', 'house', 'house-wide', 'family-house', 'family-house-wide', 'vymenek', 'chapel', 'wayside-cross', 'monument', 'church', 'cemetery',
   'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'loudspeaker', 'street-lamp', 'noticeboard', 'phone-box', 'shed', 'outhouse', 'washing-line', 'bench', 'planted-tree', 'posed',
   'jednota', 'hospoda', 'hospoda-wide', 'penzion', 'statek', 'statek-large', 'stodola', 'hay-bales', 'bee-house', 'jzd']);
 
