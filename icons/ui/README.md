@@ -77,12 +77,14 @@ drawing written in the code, the one each file was first exported from.
 | `tab-fields.svg` | Build menu tab: Pole a pastviny / Fields and pastures (a few stalks of grain, an ear on each) |
 | `tab-spaces.svg` | Build menu tab: Prostranství / Spaces (a tree, a bush) |
 | `tab-heritage.svg` | Build menu tab: Víra / Faith (the chapel) |
+| `tab-small.svg` | Build menu tab: Drobné stavby / Small buildings (the shed from the front, its plank door) |
+| `tab-decor.svg` | Build menu tab: Ozdoby / Trimmings (a bench from the front) |
 | `tool-road.svg` | Build menu tile: Silnice / Road (a stretch of road, its middle dashed) |
-| `tool-lane.svg` | Build menu tile: Úzká silnice / Narrow road |
+| `tool-lane.svg` | Build menu tile: Malá silnice / Small road |
 | `tool-path.svg` | Build menu tile: Pěšina / Footpath (a path winding in short dashes) |
 | `tool-rail.svg` | Build menu tile: Železnice / Railway (two rails on their sleepers) |
 | `tool-fence.svg` | Build menu tile: Ohrada / Fence (posts and two rails) |
-| `tool-wall.svg` | Build menu tile: Zídka / Churchyard wall (a low capped wall, a cross over it) |
+| `tool-power.svg` | Build menu tile: Elektrické vedení / Power line (two poles, the wires sagging between) |
 | `tool-erase.svg` | Build menu: Vymazat / Erase (a rubber and its smudge) |
 
 The list is the loader's own (`ICONS` in `src/ui/uiIcons.js`): a new file is only read once

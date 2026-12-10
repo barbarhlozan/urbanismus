@@ -2,10 +2,9 @@
 //   hover tags  with the Terrain lines on, a hill's top mark tells its
 //               name and height under the pointer, set on it like a label
 //               on a map, underlined by pen ("Holý vrch · 570 m",
-//               terrain/hills.js). Buildings get no name on pointing: held
-//               there a moment, somebody comes out of the door instead
-//               (main.js greetFrame), and their name is on the card a
-//               click opens.
+//               terrain/hills.js). A home the story named tells whose it
+//               is over its roof the same way ("Hospoda Hynka", `home`
+//               in story.txt); other buildings get no name.
 //
 // Systems also report what happens with annotations.log(text, [x, y])
 // (visitors, residents leaving, buildings growing…). The player doesn't
@@ -19,6 +18,8 @@ import { STYLE } from '../render/style.js';
 import { sketchLine, seedOf } from '../render/sketch.js';
 
 const LOG_LINES = 200;
+// how far over a home's drawing its name stands, in screen pixels
+const OVER_ROOF = 14;
 
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -33,8 +34,12 @@ function textWidth(text, size) {
 
 export class Annotations {
   // heights(): whether open ground tells its height (the Terrain lines are on)
-  constructor({ world, camera, clock, heights = () => false }) {
+  // homeOf(structure): the story's name for it, if it named one;
+  // roofOf(structure): where its roof is on screen, [x, top] (Renderer.roofPoint)
+  constructor({ world, camera, clock, heights = () => false, homeOf = () => null, roofOf = () => null }) {
     this.heights = heights;
+    this.homeOf = homeOf;
+    this.roofOf = roofOf;
     this.world = world;
     this.camera = camera;
     this.clock = clock;
@@ -60,6 +65,15 @@ export class Annotations {
     const { world } = this;
     const node = world.grid.nodeAt(x, y);
     if (node < 0) return null;
+    // a home the story named: whose it is, over the roof
+    const s = world.structureAtPoint(x, y);
+    const home = s && this.homeOf(s);
+    if (home) {
+      // over the drawing's top, its tower or chimney too, whatever its size
+      const roof = this.roofOf(s), { zoom, panX, panY } = this.camera;
+      if (roof) return { at: [(roof[0] - panX) / zoom, (roof[1] - OVER_ROOF - panY) / zoom], name: home };
+      return { pos: world.centerOf(s), height: 1, name: home };
+    }
     // a hill's top mark (with the Terrain lines showing): its name and height
     if (!this.heights()) return null;
     const hill = world.hills.find((hl) => Math.hypot(hl.x - x, hl.y - y) <= HILLS.hover);
@@ -69,10 +83,13 @@ export class Annotations {
   // The name centred on the point and underlined by pen; a halo of the
   // background colour keeps the letters clear of the drawing behind (.tag
   // in styles.css). All in screen pixels, divided by the zoom.
-  tag({ pos: [x, y], height, name }) {
+  // (`at`: the point in scene coordinates already, else `pos` and `height`
+  // in the world)
+  tag({ pos, height, at, name }) {
     const z = this.camera.zoom;
     const size = 14;
-    const [sx, sy] = this.camera.project(x, y, height);
+    const [x, y] = at ?? pos;
+    const [sx, sy] = at ?? this.camera.project(x, y, height);
     const w = textWidth(name, size);
     const nameY = sy + (size * 0.3) / z, lineY = nameY + 4 / z;
     const seed = seedOf(x, y, name.length);

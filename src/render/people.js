@@ -232,8 +232,7 @@ function umbrella(variant, height, parts) {
   parts.push([rnd() < 0.5 ? 'fig-ink' : 'fig-body', `${d}Z`]);
 }
 
-// What a figure holds, out on its right (+x): in the village a 'hoe'
-// leant on, a 'basket' for mushrooms on the arm, or a 'chair' to sit out on; at a fire a 'bucket' hanging
+// What a figure holds, out on its right (+x): in the village a 'basket' for mushrooms on the arm, or a 'chair' to sit out on; at a fire a 'bucket' hanging
 // from the hand, 'throw' swung up in front with the water flying out of
 // it, 'hose' the branch pipe held level in both hands and its jet arcing
 // out and down.
@@ -260,13 +259,6 @@ function carried(variant, height, parts, what) {
     const mx = hx + bw * 1.3, my = hy - bh * 0.9, k = 0.8 + rnd() * 0.4;
     parts.push(['fig-line', `M${pt(mx, my)}Q${pt(mx + height * 0.25 * k, my - height * 0.12)} ${pt(mx + height * 0.42 * k, my + height * 0.2)}`
       + `M${pt(mx + height * 0.08, my + height * 0.05)}Q${pt(mx + height * 0.24 * k, my - height * 0.02)} ${pt(mx + height * 0.33 * k, my + height * 0.25)}`]);
-  } else if (what === 'hoe') {
-    // a hoe (motyka) held out in front, its blade down on the ground, the
-    // handle up past the shoulder: leant on between strokes
-    const gx = sx + w + height * 0.3, top = [sx + w * 0.5, sy - height * 0.16];
-    parts.push(['fig-line', `M${pt(sx + w * 0.8, sy + height * 0.02)}L${pt(sx + w + height * 0.07, sy + height * 0.1)}`]); // the arm to it
-    parts.push(['fig-line', `M${pt(...top)}Q${pt((top[0] + gx) / 2 + height * 0.02, (top[1] - height * 0.02) / 2)} ${pt(gx, -height * 0.04)}`]);
-    parts.push(['fig-ink', `M${pt(gx + height * 0.02, -height * 0.07)}L${pt(gx - height * 0.1, -height * 0.03)}L${pt(gx - height * 0.09, height * 0.01)}L${pt(gx + height * 0.01, -height * 0.02)}Z`]); // the blade, turned back towards them
   } else if (what === 'chair') {
     // a chair (židle) carried out to sit on: hung from the hand by its back
     const hx = sx + w * 1.1, hy = sy + height * 0.2;

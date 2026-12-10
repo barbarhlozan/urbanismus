@@ -218,7 +218,6 @@ export class Renderer {
       paths: new InkLayer(['path-wash', 'footpath', 'bridge', 'bridge-post']),
       rails: new InkLayer(['rail-exit', 'rail-buffer', 'rail', 'rail-dash', 'track-bed', 'track-sleeper', 'track-rail', 'track-exit', 'bridge', 'bridge-post']),
       fences: new InkLayer(['fence-post', 'fence-pillar', 'fence']),
-      walls: new InkLayer(['grave', 'grave-stone', 'wall', 'wall-cap']),
     };
     this.buildOrder = new Map(); // network layer -> Map dot -> its place in the last build, for the pen
 
@@ -268,12 +267,10 @@ export class Renderer {
     on('paths:changed', 'fences'); // (gates)
     on('roads:changed', 'fences');
     on('rails:changed', 'fences');
-    // churchyard walls: gaps and gateways as the fences', and the graves
-    // inside, which keep clear of what's built and planted there
-    for (const type of ['walls:changed', 'paths:changed', 'roads:changed', 'rails:changed', 'structure:added', 'structure:removed', 'feature:added', 'feature:removed']) on(type, 'walls');
-    on('walls:changed', 'paths'); // (a gateway holds the footpath to its dot)
     // street lamps: new streets get theirs drawn in, gone ones erased
     for (const type of ['roads:changed', 'paths:changed', 'rails:changed']) world.events.on(type, () => this.touchStreets());
+    // the power line's poles and wires: with the line, and a road moves a pole off it
+    for (const type of ['power:changed', 'roads:changed']) world.events.on(type, () => this.touchPower());
     on('paths:changed', 'paths');
     on('fences:changed', 'paths'); // (a gate holds the footpath to its dot, roads/meander.js)
     on('rails:changed', 'rails');
@@ -293,7 +290,7 @@ export class Renderer {
         if (this.bridgeKey !== this.waterBridges) this.dirty.add('terrain');
       });
     }
-    for (const type of ['roads:changed', 'paths:changed', 'rails:changed', 'fences:changed', 'walls:changed']) {
+    for (const type of ['roads:changed', 'paths:changed', 'rails:changed', 'fences:changed']) {
       world.events.on(type, (e) => {
         if (e?.nodes && e.layer) this.buildOrder.set(e.layer, new Map(e.nodes.map((n, i) => [n, i])));
         if (e?.nodes) {
@@ -326,7 +323,7 @@ export class Renderer {
     });
     // (what's built across a field cuts it: the crop there again)
     for (const type of ['roads:changed', 'rails:changed', 'paths:changed', 'fences:changed', 'walls:changed', 'structure:added', 'structure:removed', 'structure:changed']) world.events.on(type, () => { if (world.crops.some((v) => v)) this.dirty.add('meadow'); });
-    on('terrain:changed', 'terrain', 'meadow', 'paths', 'rails', 'roads', 'fences', 'walls');
+    on('terrain:changed', 'terrain', 'meadow', 'paths', 'rails', 'roads', 'fences');
     world.events.on('terrain:changed', () => {
       this.worldStamp = null; // (the lines on the ground in world space, worldLine)
       this.objsAll = this.worldAll = true; // (not just the view: draw them all now)
@@ -417,6 +414,21 @@ export class Renderer {
         : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     }
     return box;
+  }
+
+  // The point a building's talk hangs from (window px: [x, top]): over the
+  // highest piece of its own drawing – the roof of the house, not the middle
+  // of its plot, which on a farm is the yard – or null when it isn't drawn.
+  roofPoint(key) {
+    let best = null;
+    const gl = this.glObjects, cam = this.camera;
+    for (const el of this.buildingParts(key)) {
+      const b = gl?.boxOf(el);
+      const r = b ? { left: cam.panX + cam.zoom * b[0], top: cam.panY + cam.zoom * b[1], right: cam.panX + cam.zoom * b[2], bottom: cam.panY + cam.zoom * b[3] } : el.getBoundingClientRect();
+      if (r.right - r.left < 1 && r.bottom - r.top < 1) continue;
+      if (!best || r.top < best.top) best = r;
+    }
+    return best && [(best.left + best.right) / 2, best.top];
   }
 
   frame(overlaySVG) {

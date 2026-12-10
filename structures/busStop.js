@@ -12,18 +12,21 @@ import { bench, outward } from './kit.js';
 const S = 0.7;
 
 // A thin plate: the planar polygon pts (3D) and the same shifted by `off`,
-// joined round the edge – a wall of sheet metal seen from either side.
-function plate(g, pts, off) {
+// joined round the edge – a wall of sheet metal seen from either side. Its
+// rim is only filled: drawn in the pen, rounded and hatched as a wall, a
+// plate's edge comes out as a thick black frame round it.
+const RIM = { stroke: 'none', shade: false, shadow: false };
+function plate(g, pts, off, round = 0.3) {
   const back = pts.map(([x, y, z]) => [x + off[0], y + off[1], z + off[2]]);
   const all = [...pts, ...back];
   const c = [0, 1, 2].map((k) => all.reduce((a, p) => a + p[k], 0) / all.length);
   g._grow(all); // (as Painter's own primitives: its ground counts for the body)
   g.solid(...c);
-  g.face(outward(pts, c));
-  g.face(outward(back, c));
+  g.face(outward(pts, c), { round });
+  g.face(outward(back, c), { round });
   for (let i = 0; i < pts.length; i++) {
     const j = (i + 1) % pts.length;
-    g.face(outward([pts[i], pts[j], back[j], back[i]], c));
+    g.face(outward([pts[i], pts[j], back[j], back[i]], c), RIM);
   }
 }
 
@@ -63,7 +66,7 @@ function shelter(g, x0, x1, yb) {
   plate(g, roof, [0, 0, 0.012]);
   // corrugation
   g.detailed(2, () => {
-    for (let x = x0; x <= x1 + 1e-6; x += (x1 - x0) / 6) g.line([[x, yb + t, hb + 0.013], [x, yb - reach - e, hf + 0.013]]);
+    for (let x = x0; x <= x1 + 1e-6; x += (x1 - x0) / 6) g.line([[x, yb + t, hb + 0.013], [x, yb - reach - e, hf + 0.013]], { stroke: 'detail', width: 0.6 });
   });
   bench(g, (x0 + x1) / 2, yb - 0.04 * S);
 }
@@ -89,6 +92,6 @@ export const busStop = {
     // the bin at the kerb
     shelter(g, -0.2, 0.12, 0.07);
     sign(g, 0.3, -0.05, g.chance(0.5));
-    g.detailed(2, () => g.box(-0.34, -0.07, 0, 0.03, 0.03, 0.035)); // a bin
+    g.detailed(2, () => g.box(-0.34, -0.07, 0, 0.03, 0.03, 0.035, { stroke: 'detail', round: 0.3 })); // a bin
   },
 };

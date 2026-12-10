@@ -19,8 +19,7 @@
 // drawings stand in groups: Colours, then the files (save, open, a new
 // map), then the Settings (the main menu's own panel: sound, language,
 // colours, the screen – settingsPanel.js) and the way back to the main
-// menu (mainMenu.js). Last stands the imprint, the
-// app's name, version and author, small and quiet like a printer's line.
+// menu (mainMenu.js), whose foot carries the imprint and the credits.
 
 import { BuildMenu } from './buildMenu.js';
 import { statIcon, menuIcon } from './icons.js';
@@ -68,7 +67,6 @@ export class Hud {
         ${control('settings')}
         ${control('mainMenu')}
         ${showcase ? control('restart') : ''}
-        <span class="imprint"><span>${CONFIG.app.name} v${CONFIG.app.version}</span> <span>${CONFIG.app.author}</span> <button data-act="credits" class="credits-link">${t('credits')}</button></span>
         <button class="close menu-toggle" aria-expanded="true">${menuButtonIcon()}</button>
       </div>`);
 

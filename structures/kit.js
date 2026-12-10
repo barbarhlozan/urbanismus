@@ -239,6 +239,13 @@ export function lamp(g, x, y, toward = [1, 0]) {
   drawLamp(g, x, y, toward, { stroke: 'detail' });
 }
 
+// The same lamp standing on its own (a small thing, structures/
+// smallThings.js): seen from further off, its light marked for the night.
+export function lampPost(g, toward = [0, -1]) {
+  drawLamp(g, 0, 0, toward, { stroke: 'detail' }, 1);
+  g.lampAt(...lampHead(0, 0, toward));
+}
+
 export const LAMP = { height: 6.8, sleeve: 1.05, step: 5.5, bend: 0.65, angle: 11, arm: 0.95, head: 0.35 };
 const AL = 0.041, UP = 0.046; // a metre along the ground and up, in grid units (vehicles.js)
 
@@ -249,12 +256,12 @@ export function lampHead(x, y, [tx, ty] = [1, 0]) {
   return [x + tx * out * AL, y + ty * out * AL, L.height * UP];
 }
 
-function drawLamp(g, x, y, [tx, ty], pen) {
+function drawLamp(g, x, y, [tx, ty], pen, lod = 2) {
   const L = LAMP;
   // a point `u` metres out along the arm's way and `v` up
   const at = (u, v) => [x + tx * u * AL, y + ty * u * AL, v * UP];
   const turn = (90 - L.angle) * Math.PI / 180, top = L.height - L.bend * Math.sin(turn) - L.arm * Math.sin(L.angle * Math.PI / 180);
-  g.detailed(2, () => {
+  g.detailed(lod, () => {
     g.lathe(x, y, 0, [[0.2 * AL, 0], [0.2 * AL, 0.05 * UP], [0.11 * AL, 0.07 * UP], [0.11 * AL, L.sleeve * UP], [0.07 * AL, (L.sleeve + 0.08) * UP]], 10, { smooth: true, ...pen });
     g.lathe(x, y, (L.sleeve + 0.08) * UP, [[0.065 * AL, 0], [0.065 * AL, (L.step - L.sleeve) * UP], [0.045 * AL, (L.step - L.sleeve + 0.06) * UP]], 8, { smooth: true, ...pen });
     g.solid(x, y, L.height * UP / 2);
@@ -1121,3 +1128,123 @@ export function hoops(g, x, y, r, zs) {
     }
   });
 }
+
+// The power line's wooden pole (src/roads/power.js), in metres as the
+// lamp is, its head drawn a little larger than life so it reads on the
+// map: a tarred pole on a concrete foot beside it, a cross-arm along `arm`
+// near the top with an insulator at each end and one more on the pole's
+// head, a brace under the arm; where the wires pull it (an end, a sharp
+// bend) a second pole leant against it from that side (`strut`). Drawn
+// in lines, not shaded: a pole is too thin for its shade to show.
+export const POLE = { height: 9, arm: 1.3, armAt: 8.2, insulator: 0.45, foot: 1.6, strut: [2.4, 6] };
+// where its wires hang: [along the arm, up], metres
+export const POLE_WIRES = [[-POLE.arm + 0.12, POLE.armAt + POLE.insulator], [POLE.arm - 0.12, POLE.armAt + POLE.insulator], [0, POLE.height + POLE.insulator]];
+
+export function powerPole(g, [ax, ay], strut = null) {
+  const P = POLE, pen = { stroke: 'main', shadow: false };
+  const at = (u, v, w = 0) => [ax * u * AL - ay * w * AL, ay * u * AL + ax * w * AL, v * UP];
+  g.solid(0, 0, P.height * UP / 2);
+  g.line([at(0, 0), at(0, P.height)], { ...pen, width: 1.2 });
+  // the concrete foot it is bolted to
+  g.line([at(0, 0, 0.3), at(0, P.foot, 0.3)], { stroke: 'detail', width: 2.6, shadow: false, lod: 2 });
+  g.line([at(-P.arm, P.armAt), at(P.arm, P.armAt)], { ...pen, width: 1.3 });
+  g.line([at(-P.arm * 0.55, P.armAt), at(0, P.armAt - 0.9), at(P.arm * 0.55, P.armAt)], { stroke: 'detail', shadow: false, lod: 2 });
+  for (const [u, v] of POLE_WIRES) g.line([at(u, v - P.insulator), at(u, v)], { stroke: 'detail', width: 2.4, shadow: false, lod: 1 });
+  if (strut) {
+    const [sx, sy] = strut, [base, top] = P.strut;
+    g.line([[sx * base * AL, sy * base * AL, 0], [sx * 0.1 * AL, sy * 0.1 * AL, top * UP]], { ...pen, width: 1 });
+  }
+}
+
+// The wires of one span, from a pole here to one at (dx, dy) – each pole
+// with its cross-arm's way – sagging between them, `dz` the second pole's
+// ground above this one's. The wires keep their side: the arms' ends are
+// matched by which side of the span they lie.
+export const SAG = 0.9; // metres the wires hang down in the middle of a full span
+// fade: the wires running off the map to a pole out of sight, drawn less
+// and less of as they go, a pen lifted off the paper (as a road's exits)
+const SPAN_FADE = [[0, 0.34], [0.38, 0.55], [0.6, 0.7], [0.76, 0.81], [0.87, 0.89]];
+export function powerSpan(g, [dx, dy], armA, armB, dz = 0, length = 1, fade = false) {
+  const l = Math.hypot(dx, dy) || 1, left = [-dy / l, dx / l];
+  const side = ([x, y]) => (x * left[0] + y * left[1] < 0 ? -1 : 1);
+  const [sa, sb] = [side(armA), side(armB)];
+  const sag = SAG * Math.min(1, l / length) ** 2 * UP;
+  g.solid(dx / 2, dy / 2, POLE.armAt * UP);
+  g.detailed(1, () => {
+    for (const [u, v] of POLE_WIRES) {
+      const p = [armA[0] * sa * u * AL, armA[1] * sa * u * AL, v * UP];
+      const q = [dx + armB[0] * sb * u * AL, dy + armB[1] * sb * u * AL, v * UP + dz];
+      const wire = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t - 4 * sag * t * (1 - t)];
+      for (const [t0, t1] of fade ? SPAN_FADE : [[0, 1]]) {
+        const line = [];
+        for (let i = 0; i <= 12; i++) line.push(wire(t0 + ((t1 - t0) * i) / 12));
+        g.line(line, { stroke: 'detail', width: 0.6, shadow: false });
+      }
+    }
+  });
+}
+
+// The village loudspeaker (obecní rozhlas): a wooden pole as the power
+// line's, a bracket near its head and on it the horns – two back to back
+// along x, or four, one each way – each tipped a little down to the
+// street. Metres as the pole; a horn drawn larger than life (its mouth
+// near a metre across) so it reads on the map. The horn's sides are filled
+// without their facets' edges, outlined where they turn away (as a smooth
+// lathe), its mouth ringed.
+export const SPEAKER = { height: 7.5, at: 6.8, bracket: 0.35, length: 1.1, mouth: 0.45, throat: 0.08, tip: 0.2 };
+export function loudspeakerPole(g, horns = 2) {
+  const S = SPEAKER, pen = { stroke: 'main', shadow: false };
+  const m = (u, w, v) => [u * AL, w * AL, v * UP];
+  g.solid(0, 0, (S.height * UP) / 2);
+  g.line([m(0, 0, 0), m(0, 0, S.height)], { ...pen, width: 1.2 });
+  g.line([m(0, 0.3, 0), m(0, 0.3, POLE.foot)], { stroke: 'detail', width: 2.6, shadow: false, lod: 2 });
+  // the box its cable comes down to
+  g.line([m(0.12, 0, 1.8), m(0.12, 0, 2.3)], { stroke: 'detail', width: 2.4, shadow: false, lod: 2 });
+  const ways = horns === 4 ? [[1, 0], [0, 1], [-1, 0], [0, -1]] : [[1, 0], [-1, 0]];
+  for (const [dx, dy] of ways) {
+    g.line([m(0, 0, S.at), m(dx * S.bracket, dy * S.bracket, S.at)], { ...pen, width: 1 });
+    horn(g, m(dx * S.bracket, dy * S.bracket, S.at), [dx, dy]);
+  }
+}
+
+// One horn from `p` (local, grid units) out along the ground way [dx, dy],
+// tipped down by SPEAKER.tip.
+function horn(g, p, [dx, dy]) {
+  const S = SPEAKER, sides = 10;
+  const c = Math.cos(S.tip), s = Math.sin(S.tip);
+  // its axis (metres turned to grid units), and two ways across it
+  const ax = [dx * c * AL, dy * c * AL, -s * UP];
+  const side = [-dy * AL, dx * AL, 0];
+  const up = [dx * s * AL, dy * s * AL, c * UP];
+  const ring = (along, r) => Array.from({ length: sides }, (_, j) => {
+    const a = (j / sides) * Math.PI * 2, u = Math.cos(a) * r, v = Math.sin(a) * r;
+    return [0, 1, 2].map((i) => p[i] + ax[i] * along + side[i] * u + up[i] * v);
+  });
+  const back = ring(0, S.throat), mouth = ring(S.length, S.mouth);
+  const mid = [0, 1, 2].map((i) => p[i] + ax[i] * S.length * 0.5);
+  g.solid(mid[0], mid[1], mid[2]);
+  const seen = [];
+  for (let j = 0; j < sides; j++) {
+    const k = (j + 1) % sides, face = [back[j], back[k], mouth[k], mouth[j]];
+    seen.push(g.facing(normalOf(face)));
+    g.face(face, { stroke: 'none', shadow: false });
+  }
+  // the outline: where the side turns from seen to unseen, and the mouth
+  for (let j = 0; j < sides; j++) if (seen[j] !== seen[(j + sides - 1) % sides]) g.line([back[j], mouth[j]], { stroke: 'main', width: 0.8, shadow: false });
+  // looked into, the mouth a dark hole
+  g.face(mouth, { fill: 'fg', stroke: 'none', shadow: false });
+  g.line([...mouth, mouth[0]], { stroke: 'main', width: 0.8, shadow: false });
+  // the driver at its back, a stub
+  g.line([back[0].map((_, i) => p[i] - ax[i] * 0.25), p], { stroke: 'main', width: 2, shadow: false });
+}
+
+const normalOf = (pts) => {
+  const n = [0, 0, 0];
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0, z0] = pts[i], [x1, y1, z1] = pts[(i + 1) % pts.length];
+    n[0] += (y0 - y1) * (z0 + z1);
+    n[1] += (z0 - z1) * (x0 + x1);
+    n[2] += (x0 - x1) * (y0 + y1);
+  }
+  return n;
+};

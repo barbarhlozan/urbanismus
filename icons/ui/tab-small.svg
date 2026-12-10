@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Build menu tab: Drobné stavby / Small buildings – the shed from the front, its gable roof, the plank door and its latch -->
+  <path d="M6.4 12.2Q6.2 16.6 6.5 20.8M17.6 12.1Q17.8 16.5 17.5 20.7"/>
+  <path d="M4.7 13.1Q8.3 9.6 12 6.6Q15.8 9.5 19.4 12.9"/>
+  <path d="M9.9 20.9Q9.8 18 10 15.1Q12 14.9 14.1 15.2Q14 18 14.2 20.8"/>
+  <path class="h" d="M12 15.4Q11.9 18.1 12 20.7"/>
+  <path d="M13.1 18.1l0.01 0"/>
+  <path d="M2.8 20.9Q12 21.4 21.2 20.8"/>
+</svg>

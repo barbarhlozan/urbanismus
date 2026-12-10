@@ -39,6 +39,10 @@ export class Bells {
     if (BELLS.hours.some((h) => ahead(h) > 0 && ahead(h) <= passed) && church()) this.ring();
   }
 
+  get ringing() {
+    return this.ctx.currentTime < this.until;
+  }
+
   ring() {
     const ctx = this.ctx, now = ctx.currentTime;
     if (!this.buffer || now < this.until) return false;

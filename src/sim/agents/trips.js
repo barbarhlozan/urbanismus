@@ -154,8 +154,9 @@ export class AgentTrips {
         if (field) return field;
         const yard = this.startYard(a, home);
         if (!yard) return null;
+        // (empty-handed: a hoe in every hand made the whole village look
+        // like it walked on sticks)
         a.wander.time = between(...this.config.village.garden);
-        a.carry = 'hoe';
         return yard;
       }
       case 'forest': {

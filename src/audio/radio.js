@@ -5,9 +5,13 @@
 //              near it – zoomed out, or with the house far off, it's gone.
 //              Now and then by itself, from a home picked at random, tuned in
 //              somewhere in the middle of the song.
-//   announce   the village loudspeakers (obecní rozhlas): the whole song from
-//              its start, the horns' harsh tone, heard everywhere, with the
-//              echo of the further ones coming after it. Rarely by itself.
+//   announce   the village loudspeakers (obecní rozhlas, structures/
+//              loudspeaker.js): the whole song from its start, the horns'
+//              harsh tone, heard all over the village – loudest by the
+//              nearest pole, from its side – with the echo of the further
+//              ones coming after it. Every day at noon (after the bells, if
+//              they ring), now and then by itself too. Only while a
+//              loudspeaker stands: with none, nothing is announced.
 //
 // One at a time: a new one takes the old one's place. Each may also be
 // called for (the dev menu, cmd.radio, the story's `radio` and `announce`).
@@ -17,7 +21,11 @@ import { load } from './sounds.js';
 export const RADIO = {
   // by itself, at the turn of a whole hour within `hours`: the chance of it
   radio: { hours: [7, 21], chance: 0.12, volume: 0.35, band: [300, 3200] },
-  announce: { hours: [8, 17], chance: 0.02, volume: 0.22, band: [500, 3800], echo: [[0.38, 0.4], [0.71, 0.22]] },
+  announce: { hours: [8, 17], chance: 0.02, volume: 0.22, band: [500, 3800], echo: [[0.38, 0.4], [0.71, 0.22]],
+    noon: 12, // the hour it plays every day
+    // how near the nearest pole is (screen heights from the middle: full
+    // within the first, `far` past the second) – heard faintly anywhere
+    near: [0.35, 1.4], far: 0.35 },
   // how near a house must be to be heard (screen heights from the middle:
   // full within the first, nothing past the second), and the zoom it is
   // heard fully at and not at all under
@@ -56,10 +64,13 @@ export class Radio {
     return true;
   }
 
-  // The song from the village loudspeakers, from its start.
-  announce() {
-    if (!this.buffer) return false;
-    this.play('announce', 0);
+  // The song from the village loudspeakers (`speakers`: those standing,
+  // placeOf as for radio), from its start; not without one.
+  announce(speakers = [], placeOf = () => null) {
+    if (!this.buffer || !speakers.length) return false;
+    this.noonDue = false;
+    this.play('announce', 0, { speakers, placeOf });
+    this.follow(0.01);
     return true;
   }
 
@@ -97,7 +108,8 @@ export class Radio {
       const grit = ctx.createWaveShaper();
       grit.curve = Float32Array.from({ length: 256 }, (_, i) => Math.tanh(((i / 255) * 2 - 1) * 2.2) / Math.tanh(2.2));
       tone.connect(grit).connect(gain);
-      for (const [delay, level] of o.echo) {
+      // (the further poles' echo: one for each beyond the nearest)
+      for (const [delay, level] of o.echo.slice(0, Math.max(0, more.speakers.length - 1))) {
         const d = ctx.createDelay(1);
         d.delayTime.value = delay;
         const g = ctx.createGain();
@@ -107,13 +119,10 @@ export class Radio {
         dull.frequency.value = 2200;
         grit.connect(d).connect(dull).connect(g).connect(gain);
       }
-      gain.gain.setTargetAtTime(o.volume, t, 0.05);
-    } else {
-      tone.connect(gain);
-      if (ctx.createStereoPanner) {
-        pan = ctx.createStereoPanner();
-        end = gain.connect(pan);
-      }
+    } else tone.connect(gain);
+    if (ctx.createStereoPanner) {
+      pan = ctx.createStereoPanner();
+      end = gain.connect(pan);
     }
     end.connect(this.out);
     src.start(t, from);
@@ -126,24 +135,36 @@ export class Radio {
   // from, picked at random, or null; asked only then).
   // (byItself: false – none begun by itself, the story's silence or its
   // `songs off`)
-  frame(hour, home, placeOf, byItself = true) {
+  // (`speakers()`: the loudspeakers standing; `wait()`: true while
+  // something else has the village's ear – the bells – and noon's song
+  // waits for it)
+  frame(hour, home, placeOf, byItself = true, speakers = () => [], wait = () => false) {
     if (this.now && !this.playing) this.now = null;
-    if (this.now?.kind === 'radio') this.follow(RADIO.fade / 3);
+    if (this.now) this.follow(RADIO.fade / 3);
     const was = this.hour;
     this.hour = hour;
-    if (was == null || this.playing || !byItself) return;
+    if (was == null || !byItself) return void (this.noonDue = false);
     const passed = ((hour - was) % 24 + 24) % 24;
-    if (passed <= 0 || passed > RADIO.leap || Math.floor(hour) === Math.floor(was)) return;
+    const fresh = passed > 0 && passed <= RADIO.leap;
+    const A = RADIO.announce;
+    if (fresh && ((A.noon - was) % 24 + 24) % 24 > 0 && ((A.noon - was) % 24 + 24) % 24 <= passed) this.noonDue = true;
+    if (this.noonDue && !wait() && this.now?.kind !== 'announce') {
+      // (a radio in a window gives way to it; past the next hour it's let go)
+      if (((hour - A.noon) % 24 + 24) % 24 > 1 || !this.announce(speakers(), placeOf)) this.noonDue = false;
+      return;
+    }
+    if (this.playing || !fresh || Math.floor(hour) === Math.floor(was)) return;
     const h = Math.floor(hour);
     const within = ([a, b]) => h >= a && h < b;
-    if (within(RADIO.announce.hours) && Math.random() < RADIO.announce.chance) this.announce();
+    if (within(A.hours) && Math.random() < A.chance) this.announce(speakers(), placeOf);
     else if (within(RADIO.radio.hours) && Math.random() < RADIO.radio.chance) this.radio(home(), placeOf, { from: 'any' });
   }
 
   // The radio as loud, as far to one side and as muffled as its house is
-  // near, to one side and far off.
+  // near, to one side and far off; the loudspeakers by the nearest pole.
   follow(ease) {
     const n = this.now, t = this.ctx.currentTime;
+    if (n.kind === 'announce') return this.followHorns(ease);
     const at = n.placeOf(n.house);
     if (!at) return void this.stop(); // (the house is gone)
     const [full, none] = RADIO.zoom;
@@ -151,5 +172,18 @@ export class Radio {
     n.gain.gain.setTargetAtTime(RADIO.radio.volume * heard ** 1.5, t, ease);
     n.pan?.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, (at.x * 2 - 1) * 0.9)), t, ease);
     n.tone.frequency.setTargetAtTime(RADIO.radio.band[1] * (0.45 + 0.55 * heard), t, ease);
+  }
+
+  followHorns(ease) {
+    const n = this.now, t = this.ctx.currentTime, A = RADIO.announce;
+    let at = null;
+    for (const s of n.speakers) {
+      const p = n.placeOf(s);
+      if (p && (!at || p.d < at.d)) at = p;
+    }
+    if (!at) return void this.stop(); // (the last pole is gone)
+    const heard = A.far + (1 - A.far) * smooth(at.d, A.near);
+    n.gain.gain.setTargetAtTime(A.volume * heard, t, ease);
+    n.pan?.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, (at.x * 2 - 1) * 0.7 * heard)), t, ease);
   }
 }

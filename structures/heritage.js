@@ -174,8 +174,7 @@ export const church = {
   footprint: [[0, 0], [1, 0], [0, 1], [1, 1]],
   stats: { jobs: 2 },
   agents: 1,
-  // (nothing round it: its churchyard is the player's, walled with the
-  // Zídka tool, sim/churchyards.js)
+  // (nothing round it: a cemetery beside it is the player's to build)
   plot: { props: 'green', boundary: 0, density: 0 },
   yards: [],
   // Space steps through them in this order; one the town builds by itself
@@ -188,8 +187,7 @@ export const church = {
   //           a charnel house beside it
   //   gothic  small and old: a short tower with a steep tiled pyramid
   //   twin    the big two-towered baroque pilgrimage church, after Skoky
-  // Each stands on its own, a path from its door: the wall and the graves
-  // round it are the player's to build (the Zídka tool).
+  // Each stands on its own, a path from its door.
   kinds: ['onion', 'bulb', 'stone', 'gothic', 'twin'],
   draw(g, s) {
     const kind = kindOf(g, s, this.kinds);

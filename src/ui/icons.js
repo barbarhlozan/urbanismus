@@ -162,11 +162,13 @@ const LINES = {
   rail: '<path class="i-rail" d="M4 22 L16 15 L28 22"/><path class="i-rail-dash" d="M4 22 L16 15 L28 22"/>',
   fence: '<path class="i-fence" d="M4 17 L16 10 L28 17 M4 17 V23 M7 15.2 V21.2 M10 13.5 V19.5 M13 11.8 V17.8 M16 10 V16 M19 11.8 V17.8 M22 13.5 V19.5 M25 15.2 V21.2 M28 17 V23"/>',
   // an eraser, tilted, with its rubber tip and the smudge it leaves
+  // a hammer, its head over to the left, striking down
+  hammer: '<path d="M7 9.5 L15.5 5.5 L18 10.5 L9.5 14.5 Z M13.6 11.6 L24.8 27.2 M16.2 10 L27 25.6 M24.8 27.2 Q26.4 27.6 27 25.6"/><path d="M5 25 L9 23 M4.5 20.5 L7.5 21"/>',
   bulldoze: '<path class="i-eraser" d="M6 22 L20.1 7.9 L26.5 14.3 L12.4 28.4 Z M10.9 17.1 L17.3 23.5"/><path class="i-smudge" d="M16 29 H28"/>',
 };
 
 // the tools drawn from a file of their own, icons/ui/tool-…
-const TOOL_FILES = { street: 'tool-street', road: 'tool-road', lane: 'tool-lane', path: 'tool-path', rail: 'tool-rail', fence: 'tool-fence', wall: 'tool-wall', grain: 'tool-grain', potatoes: 'tool-potatoes', meadow: 'tool-meadow', bulldoze: 'tool-erase' };
+const TOOL_FILES = { street: 'tool-street', road: 'tool-road', lane: 'tool-lane', path: 'tool-path', rail: 'tool-rail', fence: 'tool-fence', power: 'tool-power', grain: 'tool-grain', potatoes: 'tool-potatoes', meadow: 'tool-meadow', bulldoze: 'tool-erase', hammer: 'tool-hammer' };
 
 export function toolIcon(tool) {
   if (tool.def) return structureIcon(tool.def);

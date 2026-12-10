@@ -20,6 +20,8 @@
 //                                            opts.smooth: outline only, no facet edges)
 //   g.vault(x, y, z, w, d, h, rise, segs, opts) block with a barrel-vault roof (opts.alongY)
 //   g.face([[x,y,z]…], opts)                 single polygon, CCW seen from outside
+//                                            (opts.shade = false: not hatched when turned from
+//                                            the sun, as a wall is – washing on a line)
 //   g.line([[x,y,z]…], opts)                 polyline; opts.facing = normal to hide it with its wall,
 //                                            opts.wobble scales the hand-drawn wobble (1 = normal)
 //   g.disc(x, y, z, r, opts)                 screen-facing circle (e.g. tree crowns)
@@ -818,7 +820,7 @@ export class Painter {
     this._spread(points);
     const n = newellNormal(points);
     if (n[2] > 1e-9 && !this._onRoof) this.roofs.push({ pts: points, n, solid: this.current });
-    else if (!this._onRoof && this._wallNormal(n)) this.walls.push({ pts: points, n, solid: this.current, wood: this.wood });
+    else if (!this._onRoof && opts.shade !== false && this._wallNormal(n)) this.walls.push({ pts: points, n, solid: this.current, wood: this.wood });
     if (opts.shadow !== false && !this._footOf(points, n)) this._castFace(points);
     this._lastPaint = '';
     if (!this._facing(n, points[0])) return this;
@@ -1712,6 +1714,14 @@ export class Painter {
 
   isFree(x, y, r = 0) {
     return !this.free || this.free(x, y, r);
+  }
+
+  // A lamp's head at local (x, y), h above the ground: where its light
+  // hangs at night (painter.lamps, world x, y and the height).
+  lampAt(x, y, h) {
+    const [lx, ly] = this._turn(x, y);
+    (this.lamps ??= []).push([this.ox + lx, this.oy + ly, h]);
+    return this;
   }
 
   // `dir`: the way a car parked there faces (local; default nose to +y).

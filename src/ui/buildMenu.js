@@ -64,20 +64,30 @@ const WANT_ALIAS = { footpath_water: 'path', footpath: 'path', footpaths: 'path'
 import { sketchLine, seedOf } from '../render/sketch.js';
 
 // The menu's tabs. Few buildings are offered for now, so the groups
-// (structures/index.js CATEGORIES, still what story/unlocks.txt names) share
-// six tabs: the buildings, the farms (statek, stodola, JZD), the church
-// and what stands to the faith by the roads (the chapel, the wayside
-// cross), the ways (roads, paths, the railway), the land worked (the
-// fields and the meadow, the fence that closes a pasture), and parks and
-// squares.
-const TABS = [{ id: 'buildings', icon: 'housing' }, { id: 'farms', icon: 'farming' }, { id: 'faith', icon: 'heritage' },
-  { id: 'roads', icon: 'transport' }, { id: 'fields', icon: 'fields' }, { id: 'parks', icon: 'spaces' }];
-const FAITH = new Set(['church', 'chapel', 'wayside-cross']);
+// (structures/index.js CATEGORIES, still what story/unlocks.txt names) are
+// shared out among tabs of what a village has: the houses, the village's
+// own (the shop, the pub, the bus stop – everything that isn't a house),
+// the farms (statek, stodola, JZD), the church and what stands to the
+// faith by the roads (the chapel, the wayside cross, the monument), the
+// ways (roads, paths, the railway), the land worked (the fields and the
+// meadow, the fence that closes a pasture, and the power line, strung
+// over them pole to pole as a fence is), the parks, and the small things,
+// one tab for the little buildings of a yard or a náves and one for the
+// trimmings round them.
+const TABS = [{ id: 'homes', icon: 'housing' }, { id: 'village', icon: 'amenities' }, { id: 'farms', icon: 'farming' },
+  { id: 'faith', icon: 'heritage' }, { id: 'roads', icon: 'transport' }, { id: 'fields', icon: 'fields' },
+  { id: 'parks', icon: 'spaces' }, { id: 'small', icon: 'small' }, { id: 'decor', icon: 'decor' }];
+const FAITH = new Set(['church', 'chapel', 'wayside-cross', 'monument']);
+const SMALL = new Set(['shed', 'outhouse', 'bee-house', 'well', 'phone-box', 'posed']);
+const DECOR = new Set(['washing-line', 'bench', 'hay-bales', 'street-lamp', 'noticeboard', 'loudspeaker']);
 const tabOf = (tool) => (!tool?.group ? null
-  : !tool.def ? (tool.group === 'farming' ? 'fields' : 'roads')
+  : !tool.def ? (tool.group === 'farming' || tool.id === 'power' ? 'fields' : 'roads')
+  : SMALL.has(tool.def.id) ? 'small'
+  : DECOR.has(tool.def.id) ? 'decor'
+  : FAITH.has(tool.def.id) ? 'faith'
   : tool.group === 'spaces' ? 'parks'
   : tool.group === 'farming' ? 'farms'
-  : FAITH.has(tool.def.id) ? 'faith' : 'buildings');
+  : tool.group === 'housing' ? 'homes' : 'village');
 const groupName = (c) => t(`tab.${c.id}`);
 
 const FOLD_KEY = 'urbanismus.buildMenuFolded';
@@ -85,7 +95,7 @@ const GROUP_KEY = 'urbanismus.buildMenuGroup';
 
 // Each tab shows a group's sprite, icons/ui/tab-<icon>.svg; without one,
 // the drawing of the tool here
-const TAB_ICON = { buildings: 'build:house', farms: 'build:statek', faith: 'build:chapel', roads: 'path', fields: 'grain', parks: 'build:green' };
+const TAB_ICON = { homes: 'build:house', village: 'build:hospoda', farms: 'build:statek', faith: 'build:chapel', roads: 'path', fields: 'grain', parks: 'build:green', small: 'build:shed', decor: 'build:bench' };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -107,7 +117,7 @@ const OPTION_ART = {
   terrain: '<path d="M1.2 12.6 L4.1 8.6 L5.6 10.5 M4.6 9.3 L8.2 3.5 L10.7 7.7 L12.3 5.8 L15 12.6 M6.9 5.7 L7.7 6.5 L8.6 5.8 L9.6 6.1 M0.8 12.7 C5.2 12.5 10.6 12.8 15.2 12.6"/>',
 };
 
-const option = (icon) => (icon in OPTION_ART ? iconSvg(icon, 'class="icon opt-icon"', OPTION_ART[icon]) : undefined);
+export const option = (icon) => (icon in OPTION_ART ? iconSvg(icon, 'class="icon opt-icon"', OPTION_ART[icon]) : undefined);
 
 export class BuildMenu {
   constructor(root, tools, actions = {}, history = null, { world = null, newAtStart = false } = {}) {
@@ -149,7 +159,7 @@ export class BuildMenu {
       <div class="bm-panel">
         <div class="bm-head">
           <div class="bm-tabs" role="tablist">${this.groups.map((c) => `
-            <button class="bm-tab" role="tab" data-tab="${c.id}" title="${esc(groupName(c))}" aria-label="${esc(groupName(c))}">${tabIcon(c)}<span class="key"></span></button>`).join('')}
+            <button class="bm-tab" role="tab" data-tab="${c.id}" aria-label="${esc(groupName(c))}">${tabIcon(c)}<span class="key"></span></button>`).join('')}
           </div>
           <button class="close bm-fold" aria-label="${t('build.fold')}">–</button>
         </div>
@@ -380,13 +390,14 @@ export class BuildMenu {
   // drawer's two columns or the panel's four (styles.css).
   giveKeys(open) {
     this.keyedGroups = open;
-    const cols = this.rail ? 2 : 4;
+    const cols = this.rail ? 1 : 4;
     this.groupKeys = new Map(open.map((g, i) => [GROUP_KEYS[i], g.id]));
     this.slotKeys = new Map(); // group id -> Map(key -> tool id)
     for (const tab of this.el.querySelectorAll('.bm-tab')) {
       const k = [...this.groupKeys].find(([, id]) => id === tab.dataset.tab)?.[0];
       tab.querySelector('.key').textContent = k ?? '';
-      tab.title = k ? `${tab.getAttribute('aria-label')} (${k})` : tab.getAttribute('aria-label');
+      // (no title: the browser's own tooltip doesn't belong in the drawn
+      // menu – the tab's drawing says which group it is)
     }
     for (const g of this.groups) {
       const keys = new Map();

@@ -166,17 +166,26 @@ export class World {
         coarseOf: (f) => this.fineToCoarse(f),
         event: 'fences:changed',
       }),
-      // Churchyard walls (sim/churchyards.js), laid as fences are: closed
-      // all round, the ground inside fills with graves.
-      wall: new NetworkLayer({
-        id: 'wall',
+      // The power line (roads/power.js), laid as fences are: its wires
+      // pass over roads, railways and fences, but no pole stands along one.
+      // Over water too, a river or a pond – straight across, as a bridge
+      // goes, but with nothing built: the wires hang from the last pole on
+      // the one bank to the first on the other (no pole in the water).
+      power: new NetworkLayer({
+        id: 'power',
         grid: this.fine,
         scale: 0.5,
         isBlocked: (f) => this.isPathBlocked(f),
-        occupied: (f, g) => this.freeBuildingOn('wall', f, g, 0.04),
+        occupied: (f, g) => this.freeBuildingOn('power', f, g, 0.03),
         conflicts: (f, g) => !!this.roadOn(...this.fine.xy(f), ...this.fine.xy(g)) || this.rails.hasEdge(f, g),
         coarseOf: (f) => this.fineToCoarse(f),
-        event: 'walls:changed',
+        event: 'power:changed',
+        bridge: {
+          water: (f) => this.denseWater(f),
+          river: () => true,
+          span: 10,
+          taken: () => false,
+        },
       }),
       // The edges of crop fields (sim/fields.js), laid as fences are but
       // not drawn: a field closed all round grows its crop.
@@ -213,10 +222,6 @@ export class World {
 
   get fences() {
     return this.networks.fence.graph;
-  }
-
-  get walls() {
-    return this.networks.wall.graph;
   }
 
   // ---------- fine grid ----------
@@ -468,6 +473,8 @@ export class World {
     world.terrain.load(data.terrain);
 
     world.ways = Ways.fromJSON(data.ways);
+    // (older saves: the churchyard walls, since replaced by the cemetery's walled look)
+    for (const e of [...world.ways.edges.values()]) if (!world.networks[e.kind]) world.ways.removeEdge(e.id);
     for (const kind of Object.keys(world.networks)) world.refreshNetwork(kind);
     world.cropsFromJSON(data.crops);
     fieldEdgesToCrops(world); // (older saves: fields closed in by drawn edges)
@@ -478,7 +485,10 @@ export class World {
       s.data ??= {};
       if (!STRUCTURE_TYPES[s.type]) continue;
       // Footprints may have grown since the save was made; skip what no longer fits.
-      if (world.fitsStructure(s.type, s.node, s.rotation).ok) world._insertStructure(s);
+      // (Not one placed freely: it stood where its body fit, and the dots
+      // under it – shared with a neighbour, a footpath by its garden – would
+      // drop a building the player put up.)
+      if (s.free ? s.node >= 0 : world.fitsStructure(s.type, s.node, s.rotation).ok) world._insertStructure(s);
       else console.warn(`Dropped ${s.type} #${s.id}: no longer fits`);
     }
     for (const f of data.features) {
@@ -493,7 +503,7 @@ export class World {
     carsFromJSON(world, data.cars); // (older saves: none, each house gets its own as it drives)
     world.time = data.time ?? 0;
     if (data.weather) world.weather = { kind: data.weather.kind, from: data.weather.from, since: data.weather.since, until: data.weather.until, n: data.weather.n ?? 0, ...(data.weather.held && { held: true }) }; // (older saves start fair; without `from` or `since`, WeatherSystem works them out)
-    world.story = { seen: data.story?.seen ?? [], vars: data.story?.vars ?? {}, unlocks: data.story?.unlocks ?? [], places: data.story?.places ?? {}, ...(data.story?.kecy && { kecy: data.story.kecy }), ...(data.story?.offered && { offered: data.story.offered }), ...Object.fromEntries(['times', 'started', 'ended', 'endPhoto', 'day', 'spots', 'telling'].filter((k) => data.story?.[k] != null).map((k) => [k, data.story[k]])) }; // (offered: ui/buildMenu.js, what's new; times, started, ended, endPhoto, spots, telling: storyteller.js; day: main.js, the story's hour) // (kecy: src/story/kecy.js, made when first told)
+    world.story = { seen: data.story?.seen ?? [], vars: data.story?.vars ?? {}, unlocks: data.story?.unlocks ?? [], places: data.story?.places ?? {}, ...(data.story?.kecy && { kecy: data.story.kecy }), ...(data.story?.offered && { offered: data.story.offered }), ...Object.fromEntries(['times', 'started', 'ended', 'endPhoto', 'day', 'spots', 'telling', 'tips'].filter((k) => data.story?.[k] != null).map((k) => [k, data.story[k]])) }; // (offered: ui/buildMenu.js, what's new; times, started, ended, endPhoto, spots, telling: storyteller.js; day: main.js, the story's hour; tips: ui/tips.js, the hints shown) // (kecy: src/story/kecy.js, made when first told)
     const marks = data.chronicle?.marks ?? [];
     world.chronicle = { entries: data.chronicle?.entries ?? [], marks };
     // how many of the entries have been read, and the book's tab last open

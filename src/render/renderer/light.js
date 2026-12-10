@@ -216,7 +216,8 @@ export class LightDrawing {
     this.glMist = [...cover];
     const view = `${this.camera.angle}|${px}`;
     for (const e of turning ? this.objs.values() : this.order) {
-      const lamp = this.lampsOn && e.key?.[0] === 'k' && (e.lampHead ?? e.at?.points?.[0]); // (the light where its head hangs)
+      // (the light where its head hangs: a street's lamp, or one set down by itself)
+      const lamp = this.lampsOn && (e.key?.[0] === 'k' ? (e.lampHead ?? e.at?.points?.[0]) : e.lampHead);
       let head = '';
       if (lamp) {
         // (worked out once per view and lamp)

@@ -37,17 +37,6 @@ clock.wind
   cs: Přetočit na {time}
   en: Wind on to {time}
 
-# the register beside the town's name: who lives where (ui/register.js),
-# written as a chronicler would: "č. p. 1 – Jiřina", "? – Milada"
-register
-  cs: Lidé
-  en: People
-
-register.no
-  cs: č. p. {no}
-  en: No. {no}
-
-
 # ---------- The town (top left) ----------
 
 hud.chronicle
@@ -112,7 +101,7 @@ control.language
   cs: Jazyk
   en: Language
 
-# the Credits, under the imprint in the Menu: who made the recordings
+# the Credits, in the main menu: who made the recordings
 credits
   cs: Poděkování
   en: Credits
@@ -456,9 +445,13 @@ group.heritage
   cs: Památky
   en: Monuments
 
-tab.buildings
-  cs: Stavby
-  en: Buildings
+tab.homes
+  cs: Domy
+  en: Houses
+
+tab.village
+  cs: Obec
+  en: The village
 
 tab.farms
   cs: Hospodářství
@@ -477,8 +470,16 @@ tab.fields
   en: Fields and pastures
 
 tab.parks
-  cs: Parky a náměstí
-  en: Parks and squares
+  cs: Parky
+  en: Parks
+
+tab.small
+  cs: Drobné stavby
+  en: Small buildings
+
+tab.decor
+  cs: Ozdoby
+  en: Trimmings
 
 # ---------- Tools ----------
 
@@ -503,8 +504,8 @@ tool.road.blurb
   en: Cars and people
 
 tool.lane
-  cs: Úzká silnice
-  en: Narrow road
+  cs: Malá silnice
+  en: Small road
 
 tool.lane.blurb
   cs: Jeden pruh, auta pomalu
@@ -534,13 +535,13 @@ tool.fence.blurb
   cs: Uzavřená dokola je pastvina
   en: Closed all round, a pasture
 
-tool.wall
-  cs: Zídka
-  en: Churchyard wall
+tool.power
+  cs: Elektrické vedení
+  en: Power line
 
-tool.wall.blurb
-  cs: Uzavřená dokola je hřbitov
-  en: Closed all round, a churchyard
+tool.power.blurb
+  cs: Dřevěné sloupy, dráty mezi nimi
+  en: Wooden poles, the wires between them
 
 tool.grain
   cs: Obilí
@@ -573,6 +574,14 @@ tool.erase
 tool.erase.blurb
   cs: Odstranit cokoli
   en: Remove anything
+
+tool.hammer
+  cs: Kladivo
+  en: Hammer
+
+tool.hammer.blurb
+  cs: Nechat budovu chátrat, dokola
+  en: Let a building go to ruin, round and round
 
 # while drawing roads, footpaths and railways
 
@@ -612,9 +621,9 @@ network.stop.fence
   cs: Ukončit ohradu
   en: End the fence
 
-network.stop.wall
-  cs: Ukončit zídku
-  en: End the wall
+network.stop.power
+  cs: Ukončit vedení
+  en: End the power line
 
 # while placing buildings
 

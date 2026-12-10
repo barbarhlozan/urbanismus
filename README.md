@@ -8,7 +8,7 @@ A little black-and-white isometric city builder. Plain JS, no build step.
 python3 serve.py
 ```
 
-Then open http://localhost:8173. The city saves itself in the browser; **New map** starts over, after you pick the new town's name, lakes, forests, hills and water (none, a stream, a river, or a river with streams).
+Then open http://localhost:8173. The city saves itself in the browser; **New map** starts over, after you pick the new town's name, lakes, forests, hills and water (none, a stream, a river, or a river with streams). The hills' slider is dashed towards Hory (mountains): they can be picked, but a village hardly fits among them.
 
 The game opens on the **main menu** (`src/ui/mainMenu.js`): the game's name underlined by the
 pen, as on the cover, and a column of words at the left (at the bottom on a phone) over the map,
@@ -52,8 +52,9 @@ sliders `sketchSlider.js`.
 ## Controls
 
 Full list of tools, keys and gestures: [docs/controls.md](docs/controls.md). In short: everything
-you can build is in the **Build** menu (bottom right, groups as the planners of the time had
-them); pick a tool, click to place it, Esc puts it down. Zpět/Znovu, Erase, the
+you can build is in the **Build** menu (along the right edge: tabs of what a village has – houses,
+the village's own, farms, faith, ways, fields, parks, small buildings and trimmings – each a
+column of drawings with their names); pick a tool, click to place it, Esc puts it down. Zpět/Znovu, Erase, the
 camera and Terrain sit along its bottom. On a phone, tap once to preview and again to confirm.
 
 ## How it works, roughly
@@ -89,9 +90,9 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - **Strom** (Prostranství) plants one tree where it's put, its trunk all it takes, so trees go
   in a row along a road or right by a wall: **Space** steps through a linden, a poplar, a
   spruce and a young tree.
-- **Návesní rybník** (Prostranství) is the water alone, lying on the ground: **Space** steps
+- The **Rybník** (Parky) is the water alone, lying on the ground: **Space** steps
   between the concrete požární nádrž with its railing and ramp and the rybník with its rushes,
-  and the **Velký návesní rybník** beside it is the big one.
+  and the **Koupák** beside it is the big one.
 - **Boží muka a křížek** (Památky, beside the chapel): **Space** steps through a granite boží
   muka with its niches, a cast-iron cross on a stone plinth and a wooden cross under a little
   tin roof.
@@ -99,21 +100,30 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   war memorial, a castle) and the new one (a stadium or Sokol hall, and a TV
   tower or lookout, which only goes on a hilltop). A church sometimes appears by itself in a
   big enough neighbourhood without one. A church stands on its own, a path from its door and
-  nothing round it: its churchyard is yours to build. The **Zídka** (in **Pole a pastviny**,
-  beside the Ohrada) is a low plastered wall under a capping, drawn as the fence is; closed all
-  round, the ground inside becomes a hřbitov: rows of graves with headstones and crosses, a
-  place left empty here and there, kept off the footpaths, the church and the trees. A footpath
-  through the wall gets an arched gateway; a road through it opens it, and the graves go.
+  nothing round it: a **Hřbitov** (in Občanská vybavenost) can go beside it – rows of graves,
+  a lime alley, a mourning chapel at the back; **Space** steps between one walled all round and
+  one open to the fields.
+- With the farms, **Balíky sena**: round bales of hay lying on their sides, to set out on a
+  meadow, one at a time and each turned its own way, as close together as you like.
+  (There is no mowing in the game's year yet: they lie where they're put.)
+- With the farms too, the **Včelín**: a long low hut on a dry-stone footing, its front a wall
+  of hives in two rows under a strip of little windows – or (**Space**) hives out in the open,
+  one to three storeys each, on a plank across two legs.
+- With the houses, the small things of their yards, each set down by itself: a shed, an
+  outhouse (kadibudka), and a washing line (**Space**: the washing hung out
+  on it, or bare).
 - **Občanská vybavenost** also has a house of culture and a cemetery. **Prostranství** has
   the pieces a park or a náves is made of, each size a building of its own, in their looks (**Space**):
   trees, a pond, a football pitch (the kids' one or a full one, lying on the ground, turned any
   way; people come to stand about on it), a village well (a small thing: a rumpál, or a pump on a concrete ring or a stone slab;
-  people stop by it a moment), a bench (a small thing: the park one with cast-iron sides, the
+  people stop by it a moment), the village loudspeaker (a small thing: a pole with two horns or
+  four; the announcements play only while one stands), a street lamp of its own (for a path or
+  the náves, lit at night as the street's are), a noticeboard, a phone box, a bench (a small thing: the park one with cast-iron sides, the
   concrete one of the 70s náves, a plank on two stumps by a chalupa; people sit on it a while),
   and, locked for the story, a playground (a small thing too: a sandpit with swings, a slide
   and a seesaw, or the sídliště one round the steel rocket) and the town's garden and forest
   park on their lots. The greens, the paved squares and the summer cinema are no longer
-  offered; **Socha a kašna** (Památky) is what stood on a square, a small thing: St John of
+  offered; the **Socha** (Víra) is what stood on a square, a small thing: St John of
   Nepomuk, a Marian column or a kašna. The ČSAD bus station is in **Doprava**.
 - A park only gets walkways where people can come in: a footpath reaching it, a street
   (sidewalks) or lane along it, or a neighbouring park that has a way in. One way in runs to
@@ -148,8 +158,10 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - While a church stands, its bells ring at noon and at six in the evening, about forty seconds
   of the peal, then dying away (`src/audio/bells.js`, under the nature's level; `cmd.bells()` rings them now).
 - Now and then a song plays from a radio in a house – heard only near it, from its side of
-  the screen – or, rarely, from the village loudspeakers, everywhere with their echo
-  (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the
+  the screen – or from the village loudspeakers, while one stands (**Obecní rozhlas**): every day
+  at noon, after the bells if they ring, and rarely by itself, heard all over the village,
+  loudest by the nearest pole, the further ones' echo after it; with none standing, nothing
+  is announced (`src/audio/radio.js`; the dev Rádio menu, `cmd.radio(4)` / `cmd.announce()`, and the
   story's `radio` and `announce`).
 - A herd can trample by unseen (the story's `hooves`; `src/audio/hooves.js`, `cmd.hooves()`).
 - A dog barks where the story has it (`bark statek`; `src/audio/dog.js`, `cmd.bark(4)`, the dev
@@ -158,7 +170,9 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   in the roof, the plaster fallen off its walls in patches and cracks over the windows, the
   chimney broken off, the fence falling apart and the garden grown over with
   weeds and saplings – drawn only, whoever lives there stays (`src/render/decay.js`; the story's
-  `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so).
+  `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so). In the
+  sandbox the **Kladivo** beside Erase does it by hand: each click on a building one step
+  worse, and from the worst back to kept (⌘Z takes a blow back; locked in the showcase).
 - Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own
   kind of voice (deep, old, regular, woman, kid: `story/voices.txt`, `src/audio/voice.js`;
   tuned in `labs/voice-lab.html`), under the pencil and buttons' level.
@@ -198,15 +212,17 @@ closing sheet's button goes to the main menu. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
 narrow road winding in to it from the map's edge, woods to the north and wild meadows, laid out in
-`tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages: the first built is Jiřina's, the next
-Milada's; Václav's is the large one (house-wide) opened after. A ledger beside the town's name opens Lidé (the register), who lives where, a house and
-its people a line: "č. p. 1 – Jiřina", "? – Milada" (her house not built yet), "č. p. 4 – ?"
-(nobody named for it yet), "? – ?" (a home the story names later); a house number clicked
-takes the view there. A dot beats on it when a line is written in, till it's read.
+`tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages and the footpath; the Ohrada opens after the evening at the pub, and the night waits for a bit of it drawn. The first cottage built is Jiřina's, the next
+Milada's; Václav's is the large one (house-wide) opened after. Pointed at, a home the story
+named tells whose it is over its roof (Dům Jiřiny, Hospoda Hynka), as a hill tells its name.
+Talk bubbles and the three dots hang over a building's roof, not the middle of its plot. Its
+story sets `tutorials` on: for a first game the new dot is bigger, the first building in hand
+shows its options over the dock (↻ Tab or the wheel, ▦ Space), and the clock's time is out a
+while when it first shows (`src/ui/tips.js`).
 The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`.
 The showcase is told by the clock: its day is eight minutes long, a clock beside the
-town's name shows the hour – a face drawn in the pen, with no figures (the hour in its title,
-pointed at), its hands grey while it stands –, and each scene comes at its hour if what it needs is built; if
+town's name shows the hour – a face drawn in the pen, with no figures (pointed at, the time
+written beside it, 7:42), its hands grey while it stands –, and each scene comes at its hour if what it needs is built; if
 not, the clock stops and the Build menu beats on what's wanted till it is. Meanwhile the
 village is the player's to see to, and the clock, clicked, winds on to the next scene once
 it's ready (rules `at 10:00 when …`, story/README.md). Scenes that need nothing built come
@@ -216,7 +232,7 @@ is – from where they were last seen, the scene before, or else out of their do
 into sight on the way from there (the dots come once they're there); when it's over they're
 gone. For a scene told by the clock they set off early enough to be there at its hour, so the
 player sees where it'll be (not while the clock waits for a building). Nobody stands in the
-water, and while the story is told nobody comes out of a door the mouse rests on. They keep to a footpath or lane that runs their way, even when it's
+water. They keep to a footpath or lane that runs their way, even when it's
 a good deal longer than across, and go over the grass only to it and from it (or all the way,
 with no path that way); off it they don't walk quite straight. They stand a moment out of the
 door and at it before going in, get going and slow down as people do, and round the corners.

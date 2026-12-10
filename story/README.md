@@ -108,6 +108,7 @@ The wind blows over the meadow.
 | `-> Branch` | go on in another branch |
 | `if condition -> Branch` | …only if the condition holds |
 | `set name = value` | remember a number (`set asked = asked + 1`) for later conditions |
+| `set tutorials = true` | show the hints for a first game: the new dot bigger, how to turn a building and draw another look (over the dock, the first time one is in hand), the clock's time when it first shows (`src/ui/tips.js`, each once a town) |
 | `chronicle: text` | write a line in the town's chronicle (the book by the town's name) |
 | `end with photo: text` | not the end yet: the next photo drawn has a **Konec** button, which ends the game as `end: text` does |
 | `end` / `end: text` | the game ends: a closing sheet with the town's name and that line (the showcase then starts again, for the next visitor) |
@@ -119,7 +120,7 @@ The wind blows over the meadow.
 | `time runs` | the day goes on while this scene is talked (by default it stands till the talk ends) |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
-| `home milada = house "Milada" "Dům Milady"` | the next house built is Milada's, remembered as `milada` (as `pick`); homes are taken in the order named. Written in the register beside the town's name ("č. p. 3 – Milada"; "? – Milada" while it waits, "? – ?" before the story names it), and while it waits the Build menu's tile reads the second name. Erased, it waits again |
+| `home milada = house "Milada" "Dům Milady"` | the next house built is Milada's, remembered as `milada` (as `pick`); homes are taken in the order named. Pointed at once built, the house tells the second name over its roof; while it waits the Build menu's tile reads the second name. Erased, it waits again |
 | `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well); `water near footpath`: the bank where a footpath comes down to a pond or a lake; `lane near place`: where a single-track lane ends, the end furthest from that building (where the player drew it out into the fields). `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `go who to place` | one of the story's people (a `home` name) walks from where they are – out of their door – to a building or a spot; `… with light`: a lamp in hand, a round of light about them at night. The story waits till they're there |
@@ -143,7 +144,7 @@ The wind blows over the meadow.
 | `days 3` | three days on, at once, the hour kept: the picture goes pale a moment, as a page turned (the funeral some days after) |
 | `wait 6` | nothing is said for 6 seconds |
 | `songs off` / `songs on` | whether a radio plays now and then by itself, on the hour (off in the showcase from the start) |
-| `announce` | the song from the village loudspeakers, heard everywhere |
+| `announce` | the song from the village loudspeakers, heard all over the village – only while one stands (Obecní rozhlas) |
 | `# …` | a comment |
 
 `{name}` in any line is replaced by that number, and `{town}` by the town's

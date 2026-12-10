@@ -18,7 +18,7 @@ const OVERSCAN = 0.25;
 // of paper, drawn anew once it rests, and the lines on the ground drawn at
 // the turning angle every frame. Buildings, trees and lamps go their own way.
 const SHEET = ['mist', 'hillshade'];
-const LINES = ['roads', 'paths', 'rails', 'fences', 'walls'];
+const LINES = ['roads', 'paths', 'rails', 'fences'];
 const VIEWS = 12;
 const PREPARE_REST = 1500;
 const SETTLE_FADE = 260;
@@ -228,7 +228,7 @@ export class ViewMotion {
     const rest = cam.spin && this.bare ? ((Math.round((a + cam.spin.left) / Camera.STEP) % STEPS) + STEPS) % STEPS : null;
     if (rest !== null && rest !== k) {
       this.turnRest = rest;
-      for (const kind of ['s', 'f', 'k']) {
+      for (const kind of ['s', 'f', 'k', 'e']) {
         for (const e of this.objs.values()) {
           if (e.key[0] !== kind || e.shown === false || e.k === rest || e.views?.has(rest)) continue;
           if (performance.now() - t0 > budget) break;
@@ -299,7 +299,8 @@ export class ViewMotion {
     try {
       const built = e.key[0] === 's' ? this.buildStructure(this.world.structures.get(id))
         : e.key[0] === 'f' ? this.buildFeature(this.world.features.get(id))
-          : this.buildStreet(e.key.slice(1));
+          : e.key[0] === 'e' ? this.buildPower(e.key)
+            : this.buildStreet(e.key.slice(1));
       if (!built) return null;
       const [g, lg, sg] = [0, 1, 2].map(() => document.createElementNS(SVGNS, 'g'));
       g.innerHTML = built.svg;
@@ -390,7 +391,7 @@ export class ViewMotion {
     const { turnAhead } = this.config.render, prepareBudget = budget;
     const t0 = performance.now();
     for (let d = 1; d <= turnAhead; d++) {
-      for (const kind of ['s', 'f', 'k']) {
+      for (const kind of ['s', 'f', 'k', 'e']) {
         for (const e of this.objs.values()) {
           if (e.key[0] !== kind || e.shown === false || e.k !== k) continue;
           for (const j of [(k + d) % STEPS, (k - d + STEPS) % STEPS]) {

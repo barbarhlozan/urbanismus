@@ -97,10 +97,13 @@ const COMMON = {
 
 // Jednota, the consumer co-op that ran the village shops, stepped with
 // Space: the village's smíšené zboží (mixed goods) in an old house with its
-// gable to the street, a shop window and a canopy over the door; or the
-// 70s standard Jednota shop, one storey under a flat roof, a deep fascia
-// with the co-op's name, shop windows, the store room beside it, crates at
-// the side, a bench and a bike rack by the door.
+// gable to the street – its name over a shop window either side of the
+// door, a little tin roof over the door, a chimney on the ridge, a bench by
+// the door, the empty crates stacked at the side and the bikes of the ones
+// inside; or the 70s standard Jednota shop, one storey under a flat roof, a
+// deep fascia with the co-op's name, shop windows, a canopy on two posts
+// over the way in, the store room beside it, crates at the side, a bench
+// and a bike rack by the door.
 export const jednota = {
   ...COMMON,
   id: 'jednota',
@@ -120,6 +123,12 @@ export const jednota = {
       g.windows(x, y, w, d, 0, h, h, 0.1, { ribbon: true, h: 0.55, skip: ['back', 'left'] });
       nameBoard(g, x + w * 0.2, y, h + 0.008, w * 0.6, 0.03, [7]);     // JEDNOTA
       door(g, x + w * 0.78, y, 0.06, 0.11);
+      g.detailed(1, () => {                                            // the canopy over the way in
+        const a = x + w * 0.62, b = x + w * 0.94, cy = y - 0.08;
+        g.box(a, cy, h - 0.012, b - a, 0.08, 0.01, FINE);
+        g.solid((a + b) / 2, cy, h / 2);
+        for (const px of [a + 0.01, b - 0.01]) g.line([[px, cy + 0.006, 0], [px, cy + 0.006, h - 0.012]]);
+      });
       g.box(x + w, y + 0.06, 0, 0.16, d - 0.06, 0.12);                 // store room
       g.windows(x + w, y + 0.06, 0.16, d - 0.06, 0, 0.12, 0.12, 0.1, { skip: ['left'], h: 0.4 });
       crates(g, 0.34, 0.26);
@@ -127,13 +136,17 @@ export const jednota = {
       bikeRack(g, 0.2, 0.32, -0.3);
       return;
     }
-    const w = g.range(0.32, 0.38), d = g.range(0.4, 0.46), h = 0.19, y = -d / 2;
-    g.roofed(-w / 2, y, 0, w, d, h, { h: g.range(0.18, 0.22), ridge: 'y' });
+    const w = g.range(0.32, 0.38), d = g.range(0.4, 0.46), h = 0.19, y = -d / 2, r = g.range(0.18, 0.22);
+    g.roofed(-w / 2, y, 0, w, d, h, { h: r, ridge: 'y' });
     g.windows(-w / 2, y, w, d, 0, h, h, 0.1, { h: 0.4, skip: ['front'] });
     door(g, 0, y, 0.06, 0.11);
     for (const k of [-1, 1]) frontWindow(g, k * w * 0.27, y, 0.035, w * 0.26, 0.075);
     nameBoard(g, -w / 2 + 0.03, y, 0.125, w - 0.06, 0.03, [7, 5]); // SMÍŠENÉ ZBOŽÍ
+    g.detailed(1, () => g.box(-0.05, y - 0.035, 0.112, 0.1, 0.035, 0.008, FINE)); // the tin roof over the door
+    chimney(g, 0, y + d * 0.7, h + r * 0.85, r * 0.45);
     doorBench(g, -w * 0.27, y - 0.03);
+    crates(g, w / 2 + 0.07, y + d - 0.08);
+    bikeRack(g, w * 0.12, w * 0.12 + 0.1, y - 0.07);
   },
 };
 

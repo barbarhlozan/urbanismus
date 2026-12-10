@@ -64,6 +64,8 @@ import * as station from './station.js';
 import { busStop } from './busStop.js';
 import { wayside } from './wayside.js';
 import { highSeat } from './posed.js';
+import { loudspeaker } from './loudspeaker.js';
+import * as small from './smallThings.js';
 import * as landmarks from './landmarks.js';
 import * as grounds from './grounds.js';
 import * as mine from './mine.js';
@@ -92,7 +94,7 @@ export const STRUCTURES = [
   // Doprava
   station.station, station.main, station.stop, busStop, square.busStation, industry.benzina,
   // Bydlení
-  housing.house, housing.houseWide, housing.familyHouse, housing.vymenek, housing.apartments, housing.apartmentsWide, housing.block, housing.blockWide,
+  housing.house, housing.houseWide, housing.familyHouse, housing.vymenek, small.shedThing, small.outhouseThing, small.washingLineThing, housing.apartments, housing.apartmentsWide, housing.block, housing.blockWide,
   // Občanská vybavenost
   business.jednota, business.jednotaWide, business.hospoda, business.hospodaWide, business.penzion, business.store, business.storeWide,
   business.office, business.officeWide, business.officeTower, business.officeTowerWide,
@@ -109,12 +111,12 @@ export const STRUCTURES = [
   industry.panelarna, industry.vapenka, industry.elektrarna,
   mine.pit, mine.colliery, mine.deepMine,
   // Zemědělství
-  farm.statek, farm.statekLarge, farm.stodola, farm.smallholding, farm.farmstead, farm.farmsteadDeep, farm.jzd, farm.stateFarm,
+  farm.statek, farm.statekLarge, farm.stodola, small.hayBalesThing, small.beeHouseThing, farm.smallholding, farm.farmstead, farm.farmsteadDeep, farm.jzd, farm.stateFarm,
   industry.mlekarna, industry.mlekarnaMedium, industry.zzn, industry.zznLarge, industry.sts, industry.stsLarge,
   industry.cukrovar,
   // Prostranství
   park.green, park.meadow, park.playgroundSmall, park.playgroundLarge, park.pitchSmall, park.sportsGround,
-  park.gardenPark, park.forestPark, park.pondPark, park.pond, park.pondLarge, park.field, park.fieldLarge, park.play, park.playLarge, park.well, park.lavicka, park.plantedTree, highSeat, park.summerCinema,
+  park.gardenPark, park.forestPark, park.pondPark, park.pond, park.pondLarge, park.field, park.fieldLarge, park.play, park.playLarge, park.well, loudspeaker, small.streetLampThing, small.noticeboardThing, small.phoneBoxThing, park.lavicka, park.plantedTree, highSeat, park.summerCinema,
   square.plaza, square.marketSquare, square.precinctLarge,
   // Památky
   heritage.chapel, wayside, square.monument, heritage.church, heritage.townHall, heritage.townHallSmall, heritage.townHallLarge, heritage.memorial,
@@ -128,8 +130,8 @@ export const STRUCTURES = [
 // squares and the summer cinema are no longer offered: a park or a náves is made of small things now (trees, benches,
 // a pond, a pitch, a monument) and the footpaths the player draws.
 export const REVIEWED = new Set(['bus-stop', 'house', 'house-wide', 'family-house', 'family-house-wide', 'vymenek', 'chapel', 'wayside-cross', 'monument', 'church',
-  'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'bench', 'planted-tree', 'posed',
-  'hospoda', 'hospoda-wide', 'penzion', 'statek', 'statek-large', 'stodola', 'jzd']);
+  'garden-park', 'forest-park', 'pond', 'pond-large', 'playing-field', 'playing-field-large', 'play', 'play-large', 'well', 'loudspeaker', 'street-lamp', 'noticeboard', 'phone-box', 'shed', 'outhouse', 'washing-line', 'bench', 'planted-tree', 'posed',
+  'jednota', 'hospoda', 'hospoda-wide', 'penzion', 'statek', 'statek-large', 'stodola', 'hay-bales', 'bee-house', 'jzd']);
 
 export const STRUCTURE_TYPES = Object.fromEntries(STRUCTURES.map((s) => [s.id, s]));
 

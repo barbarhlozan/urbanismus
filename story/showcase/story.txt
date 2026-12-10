@@ -18,8 +18,7 @@
 # at Jiřina's, where Milada doesn't ask and stays for coffee).
 # Left open on purpose: hoof-shaped bruises on his chest, the wire in his
 # ankle, deer tracks all round the pond, and Jiřina, whose dog barked all
-# that night; and his car, which drove off from the farm in the night
-# while he lay in the pond, found the next day out in the fields, empty.
+# that night.
 # The uncanny is shown, never said: rooks over the dead doe and on his
 # roof, and that night a herd running through the village.
 #
@@ -95,14 +94,11 @@ if seen(Hospoda) trigger Kostel at 16:00 when church >= 1
 if seen(Kostel) trigger Ovce at 18:00
 if seen(Ovce) trigger Vecer
 # Act 3: Rybník
-# (any footpath, wherever it leads, counted as the meadow is: `cest_bylo`)
-if seen(Vecer) trigger Noc at 23:00 when footpaths >= cest_bylo + 4
+# (a fence for Václav's sheep, wherever it stands)
+if seen(Vecer) trigger Noc at 23:00 when fences >= 4
 if seen(Noc) trigger Rybnik
 if seen(Rybnik) trigger Umyvani
-if seen(Umyvani) trigger Koleje
-# (any lane, wherever it leads, counted as the meadow is: `lane_bylo`)
-if seen(Koleje) trigger Auto at 10:00 when lanes >= lane_bylo + 4
-if seen(Auto) trigger Pohreb at 12:00 when wayside_cross >= 1
+if seen(Umyvani) trigger Pohreb at 12:00 when wayside_cross >= 1
 if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
@@ -113,6 +109,8 @@ if seen(Pohreb) trigger Konec
 home jirina = house "Jiřina" "Dům Jiřiny"
 home milada = house "Milada" "Dům Milady"
 home vaclav = house-wide "Václav" "Dům Václava"
+# hints for a first game: the new dot bigger, how to turn a building, the clock (ui/tips.js)
+set tutorials = true
 ::
 
 # 1. Ráno u Jiřiny – starts: three cottages – opens: Václav's house
@@ -389,7 +387,7 @@ Václav: Tak du s tebou
   en: Then I'm coming with you
 ::
 
-# 8. Večer v hospodě – straight after the sheep – opens: footpaths
+# 8. Večer v hospodě – straight after the sheep – opens: the fence
 ::Vecer::
 bells off
 at hospoda
@@ -472,17 +470,15 @@ Hynek: Tak ještě jedno?
   en: One more, then?
 
 sound
-set cest_bylo = footpaths
-unlock footpath
+unlock fence
 ::
 
 # ---------- Act 3: Rybník ----------
 
-# 9. Noc u rybníka – starts: a bit of footpath drawn, wherever it leads –
+# 9. Noc u rybníka – starts: a bit of fence drawn, wherever it stands –
 # goes straight on (nobody's there: Bohouš goes down to the pond with a
 # torch and it goes out there; then the hooves, and as in a dream a herd
-# runs through the village; Jiřina's dog far off; and from the farm his
-# car's lights drive off into the fields, and go out)
+# runs through the village; Jiřina's dog far off)
 ::Noc::
 hour 23
 weather fair hold
@@ -501,10 +497,6 @@ wake
 vision off
 bark jirina
 wait 3
-spot dvur = by statek
-at dvur
-drive from statek with lights
-wait 10
 ::
 
 # 10. U rybníka, ráno – straight after the night; from Václav's down to the
@@ -590,60 +582,10 @@ Jiřina: Asi bych ti radši zavolala Václava
   en: I think I'd better call Václav for you
 ::
 
-# 12. Koleje – straight after the washing, still at the farm – opens: the
-# lane. His car's gone; its tracks lead off into the fields, and where they
-# go the player draws
-::Koleje::
-at statek
-dots
-Václav: Kde má auto?
-  en: Where's his car?
-Milada: Nestálo tu, už když jsme ho nesli
-  en: It wasn't here when we carried him in
-Václav: V noci jsem slyšel motor
-  en: I heard an engine in the night
-Jiřina: Koleje vedou do polí
-  en: The tracks go off into the fields
-Václav: Vždyť šel k rybníku pěšky
-  en: But he walked down to the pond
-Jiřina: ...
-Milada: Tak kdo jel?
-  en: Then who was driving?
-set lane_bylo = lanes
-unlock lane
-::
-
-# 13. Auto – starts: a bit of lane drawn, wherever it leads; at its far
-# end his car, nobody in it
-::Auto::
-rooks off
-spot auto = lane near statek
-car at auto
-at auto
-dots
-silence
-Václav: Tady je
-  en: Here it is
-Milada: Prázdný
-  en: Empty
-Václav: Klíčky má v zapalování
-  en: The keys are in the ignition
-Milada: ...
-Václav: Asi ho nechal sjet z kopce, než šel
-  en: He must've let it roll downhill before he went
-Milada: Sem nahoru?
-  en: Up here?
-Václav: ...
-Václav: Nech to bejt, Lado
-  en: Leave it be, Lada
-sound
-::
-
-# 14. Pohřeb u křížku (venku) – starts: the cross put up (where the player
+# 12. Pohřeb u křížku (venku) – starts: the cross put up (where the player
 # likes: by the pond, the farm, the road)
 ::Pohreb::
-car off
-tracks off
+rooks off
 spot krizek = by wayside-cross
 at krizek
 hour 12
@@ -662,7 +604,7 @@ Farář: Budiž mu země lehká
   en: May the earth lie light upon him
 ::
 
-# 15. Zase u Jiřiny – straight after the funeral – opens: the camera; the
+# 13. Zase u Jiřiny – straight after the funeral – opens: the camera; the
 # photo drawn then has Konec, and that ends it (the birds again)
 ::Konec::
 bells off

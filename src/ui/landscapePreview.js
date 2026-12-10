@@ -11,6 +11,8 @@
 //   root.appendChild(p.el); p.set({ hills: 2, lakes: 3, forest: 1, river: 2 })
 //   hills, forest, river: the option's index (0–4; river 0–3: none,
 //   stream, river, river and streams); lakes: how many (0–5)
+//   p.set({ … }, { instant: true })  as it is, without the changes moving
+//   (the dialog opening: the picture comes in with it, already drawn)
 //   p.focus('lakes')  shows that part, the rest faint (null: all of it)
 
 import { sketchEllipse, seedOf } from '../render/sketch.js';
@@ -236,14 +238,21 @@ export class LandscapePreview {
     this.sharp = 0;
   }
 
-  set({ hills, lakes, forest, river = 0 }) {
+  set({ hills, lakes, forest, river = 0 }, { instant = false } = {}) {
+    // (the trees' and lakes' own transitions held back for a frame: redrawn
+    // under a box moving in, they'd make the whole dialog stutter)
+    if (instant) {
+      this.el.classList.add('instant');
+      requestAnimationFrame(() => requestAnimationFrame(() => this.el.classList.remove('instant')));
+    }
     this.lakes.forEach((g, i) => g.classList.toggle('on', i < lakes));
     this.stream.classList.toggle('on', river === 1);
     this.river.classList.toggle('on', river >= 2);
     this.streams.forEach((g) => g.classList.toggle('on', river === 3));
     this.trees.forEach((g, i) => g.classList.toggle('on', i < TREE_COUNT[forest]));
     const to = [HEIGHT[hills], SHARP[hills]];
-    if (this.height == null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!instant && this.height === to[0] && this.sharp === to[1]) return;
+    if (instant || this.height == null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       cancelAnimationFrame(this.frame);
       [this.height, this.sharp] = to;
       this.draw();

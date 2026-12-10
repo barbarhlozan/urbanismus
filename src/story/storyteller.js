@@ -279,7 +279,7 @@ export class Storyteller {
     return list[Math.floor(Math.random() * list.length)].no;
   }
 
-  // ----- homes: who lives where (the register, ui/register.js) -----
+  // ----- homes: who lives where (named on pointing, ui/annotations.js) -----
 
   // The homes, in the order the story named them: { name, what, who,
   // label, no } – `no` the house number once built, null while it waits.

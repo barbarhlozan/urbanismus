@@ -27,13 +27,15 @@ import { LandscapePreview } from './landscapePreview.js';
 import { t } from '../core/text.js';
 
 // each setting: a slider over its options as [label, value], from least to
-// most; `pick` is the default, `icon` its drawing (icons.js); `pictured`:
+// most; `pick` is the default, `icon` its drawing (icons.js); `rough`: the
+// first option too much to build a village in well (its stretch of the
+// slider dashed); `pictured`:
 // shown in the landscape, not in words (its name and option still the
 // slider's label and tooltip). The setting's name is newmap.<key>, an
 // option's newmap.<key>.<label> (a number shows as is)
 const SETTINGS = [
   {
-    key: 'hills', icon: 'terrain', pick: 1, pictured: true, options: [
+    key: 'hills', icon: 'terrain', pick: 1, rough: 4, pictured: true, options: [
       ['flat', 0.3], ['gentle', 0.6], ['hilly', 1], ['steep', 1.45], ['mountains', 2.5],
     ],
   },
@@ -144,6 +146,7 @@ export class NewMapMenu {
     for (const s of SETTINGS) {
       const slider = new SketchSlider(s.options.length, {
         label: settingName(s),
+        rough: s.rough,
         onChange: (i) => {
           this.choice[s.key] = s.options[i][1];
           this.refresh();
@@ -212,7 +215,7 @@ export class NewMapMenu {
     this.button?.setAttribute('aria-expanded', String(open));
     if (open) {
       this.rollName();
-      this.refresh();
+      this.refresh({ instant: true });
       this.drawSliders();
     }
   }
@@ -225,7 +228,7 @@ export class NewMapMenu {
     this.nameEl.value = townName(randomSeed());
   }
 
-  refresh() {
+  refresh({ instant = false } = {}) {
     const at = {};
     for (const s of SETTINGS) {
       const i = at[s.key] = s.options.findIndex(([, v]) => v === this.choice[s.key]);
@@ -236,7 +239,7 @@ export class NewMapMenu {
       if (s.pictured) this.el.querySelector(`[data-key="${s.key}"]`).title = `${settingName(s)}: ${name}`;
       else this.el.querySelector(`[data-key="${s.key}"] .value`).textContent = name;
     }
-    this.preview.set({ hills: at.hills, lakes: this.choice.lakes, forest: at.forest, river: at.river });
+    this.preview.set({ hills: at.hills, lakes: this.choice.lakes, forest: at.forest, river: at.river }, { instant });
   }
 
   create() {

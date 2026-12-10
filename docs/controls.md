@@ -5,13 +5,14 @@ the time used: Doprava (transport), Bydlení (housing), Výroba (industry, mines
 Občanská vybavenost (civic amenities: shops, pubs, offices, services, school, culture – none of
 it private, so there's no separate "business"), Prostranství (parks and squares) and Památky
 (landmarks). Along its bottom (under the rail on a computer) stand, in this order, Zpět and
-Znovu (undo, redo), Erase, photo mode and Terrain, each a drawing alone (its name shows on pointing at it). Every building is its own thing to build: nothing upgrades into
+Znovu (undo, redo), Erase, the Hammer, photo mode and Terrain, each a drawing alone (its name shows on pointing at it). Every building is its own thing to build: nothing upgrades into
 something else. Open a group to see its tools; click a tool to pick it up and click it
-again (or close its group, or **Esc**) to put it down. A group's drawer shows only its tiles,
-no name over them: the tab's drawing says which group it is. On a computer, its tab clicked
+again (or close its group, or **Esc**) to put it down. A group's drawer shows only its tools,
+no name over them: the tab's drawing says which group it is. On a computer the drawer is one
+column, each tool's drawing with its name beside it. On a computer, its tab clicked
 again folds the drawer; on a phone the **–** folds the menu into a single Build button; picking a tool folds it too, out of the way, and it comes back when you put the
 tool down. A bigger size of a thing is a building of its own, beside the smaller one (the
-Stavení and the Velké stavení, the pond and the big one…). While a tool is in hand, it sits in
+Chalupa and the Stavení, the Rybník and the big one…). While a tool is in hand, it sits in
 the dock at the bottom edge with its options (rotate, another look, bend…) beside it and an
 **×** to put it down.
 
@@ -33,23 +34,28 @@ README says how to draw one and lists them all, and `icons/ui/index.html` shows 
 
 The Build menu offers what the story of Dědina needs and nothing more: the houses and family
 houses, the výměnek (a farmer's little cottage to retire to, as Wenzlová's above the
-church: a room and a kitchen, gable or eaves to the street, a fenced yard), the pub, the penzion, the statek
+church: a room and a kitchen, gable or eaves to the street, a fenced yard), the Jednota (the smíšené zboží in an old house, or the 70s shop under a flat
+roof: **Space**), the pub, the penzion, the statek
 (a farmer's courtyard on four dots: the farmhouse at the street, the stables behind it, the barn
 across the back, apart from them or down the far side, a wall or a plank fence with the vrata), the velký statek on six (four-sided: the long house
 with its eaves to the street, the gateway, a granary on some, the long barn across the back) and
 the stodola standing on its own on two, the JZD (the long kravín, silage towers, a machine
 shed, the office by the road), the chapel and the church, the bus stop, the roads and footpaths, the fields,
-meadow, fence and churchyard wall, trees, benches, the pitch, the village pond, the well and the saint or kašna on the náves. No train comes
+meadow, fence, trees, benches, the pitch, the village pond, the well and the saint or kašna on the náves. No train comes
 to Dědina, and the summer cinema, playground, flower beds and forest park belong to a town:
 `story/unlocks.txt` locks them, and a sandbox can unlock them again.
 
 Shortcuts come in two steps that follow the Build menu: the **number row** opens a group
-(**1** Stavby, **2** Hospodářství – the statek and velký statek, the stodola, the JZD –, **3** Víra – the chapel,
-the wayside cross, the church –, **4** Cesty, **5** Pole a pastviny, **6** Parky a náměstí – the
-numbers are on the tabs), and the **letter rows** pick a tool in the
-group that's open, its tiles in reading order (**Q W E R T Y U I O**, then **A S D F G H J
+(**1** Domy, **2** Obec – the Jednota, the pub, the penzion, the bus stop –, **3** Hospodářství – the
+statek and velký statek, the stodola, the JZD –, **4** Víra – the chapel, the wayside cross, the
+church, the monument –, **5** Cesty, **6** Pole a pastviny – the fence, the fields, the meadow and
+the power line –, **7** Parky, **8** Drobné stavby – the shed, the outhouse, the včelín, the well,
+the phone box, the posed –, **9** Ozdoby – the washing line, the bench, the hay bales, the street
+lamp, the noticeboard, the loudspeaker; the numbers are on the tabs), and the **letter rows**
+pick a tool in the group that's open, its tiles in reading order (**Q W E R T Y U I O**, then **A S D F G H J
 K**, then **Z X C V B N M , . /** – each tile shows its key). The group stays open, so **1**,
-**W** builds the Stavení and then **E** switches to the Velké stavení; pressing the key of the tool in
+**Q** builds the Chalupa and then **A** switches to the Stavení (one column on a computer:
+the keys run down **Q A Z**, then **W S X**…); pressing the key of the tool in
 hand puts it down. A few keys are always the same: **P** photo, **Backspace** erase, and while building **Tab** rotate, **Space** another
 look. They go by where the key sits (a US keyboard), so they work the same on
 a Czech or German layout.
@@ -89,6 +95,14 @@ a Czech or German layout.
   edge and trains start coming through. Cars, cyclists and pedestrians wait at a crossing while
   a train passes – see `crossing` in `src/config.js`. Every crossing has a St Andrew's cross on each
   side; on roads with a box of lights under it that flash while a train is near.
+- **Elektrické vedení** (Pole a pastviny) – clicked point by point as the fence is: a wooden pole with
+  its cross-arm and insulators at every point clicked, more between them where it runs long
+  (one every 35 m or so), the wires sagging from pole to pole. An end, and a sharp bend, gets
+  a strut leant against its pole – but an end at the map's edge doesn't: there the wires run
+  on off the map, fading out, as a road does. The wires pass over roads, railways and fences; a pole that
+  would stand on a road steps off it along the line. Over a river or a pond the line goes
+  straight across, as a bridge does, the wires hanging from bank to bank with no pole in the
+  water. Erase takes it as it takes a fence.
 - **Stations** (**1 T**, each its own tile): **Station** (3×2, a
   passing track that leaves the line and rejoins it, an island platform, a station house), **Main
   station** (4×3, two through tracks and two bay tracks ending at buffers, three platforms, a vaulted
@@ -108,8 +122,7 @@ a Czech or German layout.
   statek, stodola, JZD, státní statek
 - **Prostranství** (**5**): every park and square
 - **Fields** (a tab of their own, **Pole a pastviny**, apart from the roads and paths; the
-  **Ohrada** is there too, a fence that closed all round makes a pasture, and beside it the
-  **Zídka**, a churchyard wall drawn the same way, see Landmarks) – **Obilí**, **Brambory** and **Louka** (a meadow: grass and wild flowers – daisies,
+  **Ohrada** is there too, a fence that closed all round makes a pasture) – **Obilí**, **Brambory** and **Louka** (a meadow: grass and wild flowers – daisies,
   poppies, dandelions, thistles – new maps have one or two now and then) are brushes: their circle follows the pointer and
   shows how much they cover, a press paints the crop there and holding it down paints wherever
   you drag (one ⌘Z for the stroke). The field keeps the brush's uneven edge, and the crop comes

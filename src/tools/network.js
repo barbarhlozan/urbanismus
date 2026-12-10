@@ -28,7 +28,7 @@ import { t, reasonText } from '../core/text.js';
 import { EXIT_REACH } from '../core/world/access.js';
 
 // The tightest bend each kind takes (radius, world units).
-const RADIUS = { road: 1, path: 0.3, rail: 2.5, fence: 0.15, wall: 0.15, field: 0.15 };
+const RADIUS = { road: 1, path: 0.3, rail: 2.5, fence: 0.15, power: 0.15, field: 0.15 };
 const LANE_RADIUS = 0.7;
 const SNAP = 0.35;               // onto a junction or a way
 const ANGLE_SNAP = Math.PI / 30; // 6°: onto the last leg's line, or square to it

@@ -47,6 +47,7 @@ import { createNetworkTool } from './tools/network.js';
 import { createCropBrush } from './tools/cropBrush.js';
 import { createBuildTool } from './tools/build.js';
 import { createBulldozeTool } from './tools/bulldoze.js';
+import { createHammerTool } from './tools/hammer.js';
 import { createPhotoTool } from './tools/photo.js';
 import { contoursSetting } from './tools/terrain.js';
 import { takePhoto } from './render/photo.js';
@@ -57,9 +58,9 @@ import { Hud } from './ui/hud.js';
 import { DevMenus } from './ui/devMenus.js'; // TEMPORARY
 import { ColorMenu } from './ui/colorMenu.js';
 import { NewMapMenu } from './ui/newMapMenu.js';
+import { Tips } from './ui/tips.js';
 import { MainMenu } from './ui/mainMenu.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
-import { Register } from './ui/register.js';
 import { StoryClock } from './ui/storyClock.js';
 import { askLanguage } from './ui/languages.js';
 import { loadIcons } from './ui/uiIcons.js';
@@ -371,6 +372,8 @@ ambience.home = () => {
   const homes = [...world.structures.values()].filter((o) => !o.ruin && !o.burning && matches(STRUCTURE_TYPES[o.type], 'residential'));
   return homes[Math.floor(Math.random() * homes.length)] ?? null;
 };
+// (the village loudspeakers: those standing, and none in ruins)
+ambience.speakers = () => [...world.structures.values()].filter((o) => o.type === 'loudspeaker' && !o.ruin && !o.burning);
 ambience.placeOf = (s) => {
   if (world.structures.get(s.id) !== s || s.ruin) return null;
   const [cx, cy] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
@@ -388,11 +391,15 @@ const groundSvg = document.getElementById('ground'); // (the hills' shadows, ren
 const gloomEl = document.getElementById('gloom');
 // As the weather turns these go over gradually (WeatherSystem.sky), but in
 // steps – each new --sun repaints the whole map – and the CSS eases between.
+// The UI's paper goes over in a few bigger steps and no easing: every pen
+// line of the UI is drawn through the paper's tooth (a mask), so a repaint
+// of it is dear, and --gloom eased would repaint it every frame while the
+// sky turns (seconds of a few frames a second as the rain came on).
 let sunFor = null, gloomFor = null, uiGloomFor = null;
 let wind = 0;
 const showSun = ({ sun, gloom }) => {
   sun = Math.round(sun * 20) / 20;
-  const ui = Math.round(gloom * 50) / 50;
+  const ui = Math.round(gloom * 20) / 20;
   gloom = Math.round(gloom * 50) / 50;
   if (sun !== sunFor) {
     sunFor = sun;
@@ -411,7 +418,7 @@ const renderer = new Renderer(svg, document.getElementById('ground'), { world, c
 renderer.setSun(sunAt(world.time)); // (the sun as the day has it, before the map is first drawn)
 const overlayKit = new OverlayKit(world, camera, CONFIG);
 const popup = new Popup(uiRoot);
-const annotations = new Annotations({ world, camera, clock, heights: () => renderer.contours });
+const annotations = new Annotations({ world, camera, clock, heights: () => renderer.contours, homeOf: (s) => (s.no != null ? story.homes().find((h) => h.no === s.no)?.label : null), roofOf: (s) => renderer.roofPoint(`s${s.id}`) });
 agents.log = growth.log = trains.log = (text, pos) => annotations.log(text, pos);
 
 // the town's chronicle, and the story told along the way (story/story.txt)
@@ -430,6 +437,8 @@ const dialogue = new Bubbles(uiRoot, {
       return [x * camera.zoom + camera.panX, (y - HEAD) * camera.zoom + camera.panY];
     }
     if (!world.structures.has(s.id)) return null;
+    const roof = renderer.roofPoint(`s${s.id}`);
+    if (roof) return roof;
     const top = renderer.objs.get(`s${s.id}`)?.at?.top ?? 1;
     const [ax, ay] = world.anchorOf(s), [cx, cy] = world.centerOf(s);
     const [x, y] = camera.project(cx, cy, world.terrain.heightAt(ax, ay) + top, [cx, cy]);
@@ -571,11 +580,12 @@ tools.register(createNetworkTool(ctx, { kind: 'path', fineGrid: true, group: 'tr
 tools.register(createNetworkTool(ctx, { kind: 'rail', fineGrid: true, group: 'transport' }));
 for (const def of STRUCTURES) tools.register(createBuildTool(ctx, def));
 tools.register(createNetworkTool(ctx, { kind: 'fence', fineGrid: true, group: 'farming' }));
-// churchyard walls, drawn as the fence is (sim/churchyards.js)
-tools.register(createNetworkTool(ctx, { kind: 'wall', fineGrid: true, group: 'farming' }));
+// the power line: wooden poles and their wires (roads/power.js)
+tools.register(createNetworkTool(ctx, { kind: 'power', fineGrid: true, group: 'transport' }));
 // fields and meadows: painted with a brush (tools/cropBrush.js, sim/fields.js)
 for (const crop of CROPS) tools.register(createCropBrush(ctx, { crop, group: 'farming' }));
 tools.register(createBulldozeTool(ctx));
+tools.register(createHammerTool(ctx));
 // while a print is out, photo mode rests (see the input below): no menu
 // left open on the map, the dock and the camera put by
 const photoPrint = new PhotoPrint(uiRoot, {
@@ -629,7 +639,6 @@ const actions = {
   import: () => importCity(),
   fullscreen: () => toggleFullscreen(),
   sound: () => ambience.toggle(),
-  credits: () => showCredits(),
   // the showcase from its beginning (the Menu's, only in the showcase)
   restart: () => playShowcase(),
   mainMenu: () => backToMenu(),
@@ -746,11 +755,8 @@ const hud = new Hud(uiRoot, { world, tools, chronicle, actions, newAtStart: show
 // what stands changes how many more the story allows (the tallies)
 // the story's clock beside the town's name (rules told at an hour)
 new StoryClock(uiRoot, { story, hours: () => DAY.held ?? hourAt(world.time) });
-// who lives where, under the town's name: clicked, the view goes to the house
-new Register(uiRoot, { world, story, onPick: (s) => {
-  const [x, y] = world.centerOf(s), [ax, ay] = world.anchorOf(s);
-  camera.flyTo([x, y, world.terrain.heightAt(ax, ay)], { zoom: Math.max(camera.zoom, CONFIG.camera.talk.zoom) });
-} });
+// hints for a first game, while the story asks for them (ui/tips.js)
+const tips = new Tips(uiRoot, { world, story, tools });
 world.events.on('story:waiting', () => hud.buildMenu.want(story.wanted));
 for (const e of ['structure:added', 'structure:removed', 'structure:changed', 'story:homes']) world.events.on(e, () => hud.buildMenu.refreshMarks());
 // the last one the story allows built: the tool in hand is put down
@@ -799,16 +805,15 @@ uiRoot.addEventListener('click', (e) => {
 }, true);
 world.history.onStep((step) => ambience.built(step));
 
-// Who made what the game uses (the Menu's Credits, under the imprint): the
-// recordings, each with its author, its name on Freesound and its licence.
-function showCredits(from = null) {
-  const at = from ?? uiRoot.querySelector('.controls .imprint').getBoundingClientRect();
+// Who made what the game uses (the main menu's Poděkování, opening beside it):
+// the recordings, each with its author, its name on Freesound and its licence.
+function showCredits(at) {
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const sounds = Object.values(SOUNDS).map((s) => ({
     block: `<span class="credit"><b>${esc(t(s.what))}</b><span>${sourceOf(s) ? link(sourceOf(s), s.title) : esc(s.title)}, ${esc(s.author)}${s.licence ? `, ${link(LICENCES[s.licence], s.licence)}` : ''}</span></span>`,
   }));
-  popup.show(from ? at.right + 16 : at.left, at.top, t('credits'), [{ section: t('credits.sounds') }, ...sounds]);
+  popup.show(at.right + 16, at.top, t('credits'), [{ section: t('credits.sounds') }, ...sounds]);
 }
 
 const colorMenu = new ColorMenu(uiRoot, uiRoot.querySelector('[data-act="colors"]'));
@@ -1027,7 +1032,6 @@ function pickUp() {
   else if (world.paths.hasNode(world.networks.path.nodeAt(...p))) tool = tools.registry.get('path');
   else if (world.rails.hasNode(world.networks.rail.nodeAt(...p))) tool = tools.registry.get('rail');
   else if (world.fences.hasNode(world.networks.fence.nodeAt(...p))) tool = tools.registry.get('fence');
-  else if (world.walls.hasNode(world.networks.wall.nodeAt(...p))) tool = tools.registry.get('wall');
   else if (fieldsOf(world).at(...p) >= 0) tool = tools.registry.get(fieldsOf(world).list[fieldsOf(world).at(...p)].crop); // (in a field: its crop's tool)
   else if (world.hasRoad(node)) tool = tools.registry.get(world.laneOnly(node) ? 'lane' : [...world.roads.neighbors(node)].some((m) => world.hasSidewalk(node, m)) ? 'street' : 'road');
   if (!tool || !UNLOCKS.allowsTool(tool)) return;
@@ -1255,26 +1259,6 @@ openIntro();
 
 // ---------- loop ----------
 
-// A house the pointer rests on: after GREET_AFTER ms one of those at home
-// opens the door and steps out to look (AgentSystem.greet), with the click
-// of its latch, and goes back in as soon as the pointer leaves. Passing
-// over a house on the way somewhere else does nothing.
-const GREET_AFTER = 500;
-const greeting = { id: null, since: 0, done: false };
-function greetFrame(s) {
-  const id = s?.id ?? null, now = performance.now();
-  if (id !== greeting.id) {
-    if (greeting.done) agents.ungreet();
-    Object.assign(greeting, { id, since: now, done: false });
-    return;
-  }
-  if (id == null || greeting.done || now - greeting.since < GREET_AFTER) return;
-  greeting.done = true;
-  if (!agents.greet(s)) return;
-  const box = renderer.buildingBox(`s${id}`);
-  ambience.tap(false, box ? (box.left + box.right) / 2 / innerWidth : 0.5);
-}
-
 let last = performance.now();
 let reported = false;
 function loop(now) {
@@ -1303,14 +1287,9 @@ function loop(now) {
     camera.coast(dt); // (a turn let go: in real time, whatever the clock)
     camera.fly(); // (a glide: camera.flyTo)
     driftFrame(dt); // (the main menu's drift)
-    // the building under the pointer, with nothing in hand: held there a
-    // moment, somebody comes out of its door (greetFrame); its name is on
-    // the card a click opens
+    // the building under the pointer, with nothing in hand
     const hovered = tools.active?.id === 'inspect' && !popup.open && !photoPrint.open && tools.point
       ? world.structureAtPoint(...tools.point) : null;
-    // (not while a story is told: someone come out of a door would be taken
-    // for one of its people)
-    greetFrame(showcase.on || story.telling ? null : hovered);
     // a house being talked in (or with dots over it) is clicked to go on: the hand over it
     inputEl.classList.toggle('talk-here', !!hovered && (kecy.listens(hovered) || dialogue.talkingAt(hovered)));
     renderer.frame((dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));
@@ -1333,6 +1312,7 @@ function loop(now) {
     renderer.fireFrame(world.time, { wind, rain: sky.rain });
     dreams?.update(dt, simDt); // (a dream's or an omen's, sim/dreams.js)
     hud.update();
+    tips.frame();
     chronicle.update(dt);
     if (!opening && !atMenu) story.update(dt); // (the story waits for the map to be drawn, and for the player)
     if (!opening && !atMenu) kecy.update(dt);

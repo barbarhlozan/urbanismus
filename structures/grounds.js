@@ -1,14 +1,14 @@
-// Fenced grounds: the town cemetery, 2×2 – a walled graveyard with a lime
-// alley, rows of graves, a mourning chapel at the back. People go there for
-// walks (residential sim.leisure).
+// Fenced grounds: the town cemetery, 2×2 – a graveyard with a lime alley,
+// rows of graves, a mourning chapel at the back; Space steps between a
+// walled one and one open to the fields. People go there for walks
+// (residential sim.leisure).
 
-import { tree, bench, door, star } from './kit.js';
+import { tree, bench, door, star, kindOf } from './kit.js';
 
 // ----- cemetery -----
 
 // Graves in rows between x0 and x1, from y0 to y1: a mound outline on the
-// ground and, close up, a headstone at the head of each. (A churchyard the
-// player walls in has graves drawn after these: sim/churchyards.js.)
+// ground and, close up, a headstone at the head of each.
 export function graves(g, x0, x1, y0, y1) {
   for (let y = y0; y < y1 - 0.06; y += 0.14) {
     for (let x = x0; x < x1 - 0.03; x += 0.08) {
@@ -38,15 +38,19 @@ export const cemetery = {
   stats: { jobs: 1 },
   agents: 0,
   yards: ['trees', 'plaza'],
-  draw(g) {
+  //   walled  a low wall all round, a gateway in the middle of the front
+  //   open    no wall: the graves end in the grass
+  kinds: ['walled', 'open'],
+  draw(g, s) {
     const [x0, y0, x1, y1] = [-0.38, -0.3, 1.38, 1.4];
-    // wall with a gateway in the middle of the front
-    g.box(x0, y0 - 0.03, 0, 0.8, 0.03, 0.08);
-    g.box(0.58, y0 - 0.03, 0, x1 - 0.58, 0.03, 0.08);
-    for (const x of [0.42, 0.55]) g.box(x - 0.02, y0 - 0.04, 0, 0.05, 0.05, 0.14);
-    g.box(x0, y0, 0, 0.03, y1 - y0, 0.08);
-    g.box(x1 - 0.03, y0, 0, 0.03, y1 - y0, 0.08);
-    g.box(x0, y1 - 0.03, 0, x1 - x0, 0.03, 0.08);
+    if (kindOf(g, s, this.kinds) === 'walled') {
+      g.box(x0, y0 - 0.03, 0, 0.8, 0.03, 0.08);
+      g.box(0.58, y0 - 0.03, 0, x1 - 0.58, 0.03, 0.08);
+      for (const x of [0.42, 0.55]) g.box(x - 0.02, y0 - 0.04, 0, 0.05, 0.05, 0.14);
+      g.box(x0, y0, 0, 0.03, y1 - y0, 0.08);
+      g.box(x1 - 0.03, y0, 0, 0.03, y1 - y0, 0.08);
+      g.box(x0, y1 - 0.03, 0, x1 - x0, 0.03, 0.08);
+    }
     // the main alley, lined with lindens or spruces, and a cross road
     const kind = g.pick(['spreading', 'spruce']);
     g.groundLine([[0.44, y0], [0.44, 1.05]], { lod: 1 });

@@ -3,7 +3,8 @@
 // bring; the night in the fields (night.js); the rain in the woods and the wind in the trees before it (bed.js),
 // as hard as they are; the church bells at noon and in the evening
 // (bells.js), while a church stands; a song now and then from a radio in a
-// house or the village loudspeakers (radio.js); a dog barking when the
+// house or the village loudspeakers (radio.js), while one stands, every
+// day at noon too; a dog barking when the
 // story has it (dog.js), a herd trampling by (hooves.js); the murmur of whoever is
 // talking in the story or the kecy (voice.js); the pencil when the player builds and a tap of wood
 // on the buttons (effects.js). The weather's follow what is seen of it
@@ -90,6 +91,8 @@ export class Ambience {
     // is seen (main.js; radio.js says what)
     this.home = () => null;
     this.placeOf = () => null;
+    // …and the village loudspeakers standing (main.js)
+    this.speakers = () => [];
     // …and who speaks in which voice (story/voices.txt, main.js)
     this.voices = new Map();
     // the story's say (storySound): everything out there gone quiet, and
@@ -182,7 +185,7 @@ export class Ambience {
     // (in a silence nothing by itself: the bells and the radio only when called)
     this.bells.frame(this.hour, () => !this.hushed && this.church());
     this.dog.frame();
-    this.radio.frame(this.hour, this.home, this.placeOf, !this.hushed && this.songs);
+    this.radio.frame(this.hour, this.home, this.placeOf, !this.hushed && this.songs, this.speakers, () => this.bells.ringing);
   }
 
   // The story's say over the sound (story/README.md): `silence` – the
@@ -254,8 +257,9 @@ export class Ambience {
     return !!(this.ctx && this.on && this.radio.radio(house, this.placeOf));
   }
 
+  // (not without a loudspeaker standing)
   announce() {
-    return !!(this.ctx && this.on && this.radio.announce());
+    return !!(this.ctx && this.on && this.radio.announce(this.speakers(), this.placeOf));
   }
 
   quiet() {

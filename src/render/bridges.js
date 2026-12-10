@@ -57,7 +57,10 @@ export function findBridges(world) {
       if (kind === 'road' && [...span, ...ends].some((n) => world.sidewalksAt(n).length)) half = CONFIG.road.kerb + 0.006; // past the sidewalk
       else if (kind === 'road' && span.every((n) => [...graph.neighbors(n)].every((m) => world.isLane(n, m)))) half = CONFIG.lane.edge + 0.015; // a lane's
       const a = layer.pos(ends[0]), b = layer.pos(ends[1]);
-      const { from, to, water } = banks(field, a, b);
+      const { from, to, water, dry } = banks(field, a, b);
+      // (water dots beside a stream that miss its water: the way runs on
+      // over the grass, no bridge over nothing)
+      if (dry) continue;
       const clearance = BRIDGE.clearance * Math.min(1, 0.4 + water / (2 * BRIDGE.low));
       const piers = water < BRIDGE.low ? [] : span.map((n) => layer.pos(n)).filter((p) => {
         const t = along({ a, b }, ...p)[0];
@@ -71,21 +74,20 @@ export function findBridges(world) {
 
 // Where the water is along a -> b, from the rivers' field: the deck's ends
 // (`from`, `to`: shares of a -> b, a bank plus BRIDGE.abutment) and the
-// water's width under it (grid units). Over water dots that miss the
-// water itself (a stream's grass beside it) just a short deck where it
-// comes nearest. Without a field (water dots alone, in the tests) the deck
-// reaches from land dot to land dot.
+// water's width under it (grid units); `dry` when it misses the water
+// itself (water dots on a stream's grass beside it). Without a field
+// (water dots alone, in the tests) the deck reaches from land dot to land
+// dot.
 function banks(field, a, b) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (!field) return { from: 0, to: 1, water: len - 1 };
   const n = Math.ceil(len / 0.02);
-  let t0 = null, t1 = null, best = -Infinity, nearest = 0.5;
+  let t0 = null, t1 = null;
   for (let i = 0; i <= n; i++) {
     const t = i / n, depth = field.depth(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
     if (depth > 0) { t0 ??= t; t1 = t; }
-    if (depth > best) { best = depth; nearest = t; }
   }
-  if (t0 == null) t0 = t1 = nearest;
+  if (t0 == null) return { dry: true };
   const pad = BRIDGE.abutment / len;
   return { from: Math.max(0, t0 - pad), to: Math.min(1, t1 + pad), water: (t1 - t0) * len };
 }

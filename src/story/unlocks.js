@@ -58,7 +58,7 @@
 //   UNLOCKS.allows(type)              is this type offered (in the Build menu)?
 //   UNLOCKS.left(type)                how many more may stand (Infinity: no limit)
 //   UNLOCKS.allowsTool(tool)          may this tool be picked up?
-//   UNLOCKS.allowsNetwork(kind)       'street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'wall' | 'grain' | 'potatoes' | 'meadow'
+//   UNLOCKS.allowsNetwork(kind)       'street' | 'road' | 'lane' | 'path' | 'rail' | 'fence' | 'power' | 'grain' | 'potatoes' | 'meadow'
 //   UNLOCKS.allowsControl(id)         a button at the top, by its data-act ('colors'…)
 //   UNLOCKS.allowsVehicle(kind)       'cars' | 'trucks' | 'buses'
 //   UNLOCKS.scheme                    the file's `scheme` line: { value, line } or null
@@ -77,7 +77,7 @@ const NETWORKS = {
   path: ['footpath', 'footpaths', 'path', 'paths'],
   rail: ['railway', 'railways', 'rail', 'rails'],
   fence: ['fence', 'fences', 'pasture', 'pastures'],
-  wall: ['churchyard_wall', 'churchyard_walls', 'zidka', 'churchyard', 'churchyards'],
+  power: ['power', 'power_line', 'power_lines', 'electricity', 'elektrina', 'vedeni'],
   grain: ['grain', 'grain_field', 'grain_fields', 'field', 'fields'],
   potatoes: ['potatoes', 'potato', 'potato_field', 'potato_fields', 'field', 'fields'],
   meadow: ['meadow', 'meadows'],
@@ -89,6 +89,7 @@ const CONTROLS = {
   chronicle: ['chronicle', 'book'],
   photo: ['photo', 'photos', 'camera'],
   terrain: ['terrain', 'contours'],
+  hammer: ['hammer', 'kladivo'],
   colors: ['colors', 'colours', 'color_schemes', 'colour_schemes', 'schemes'],
   assets: ['assets'],
   export: ['export'],
@@ -298,11 +299,12 @@ class Unlocks {
   }
 
   // A build tool needs its structure allowed; a network tool its network;
-  // photo mode its button.
+  // photo mode and the hammer their buttons.
   allowsTool(tool) {
     if (tool.def) return this.allows(tool.def.id);
     if (tool.id in NETWORKS) return this.allowsNetwork(tool.id);
     if (tool.id === 'photo') return this.allowsControl('photo');
+    if (tool.id === 'hammer') return this.allowsControl('hammer');
     return true; // select, erase
   }
 }

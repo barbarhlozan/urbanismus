@@ -8,7 +8,8 @@ import { GLObjects } from '../gl/objects.js';
 import { joinedRow } from '../../../structures/index.js';
 import { freeTest, pathIndex, railIndex } from '../lots.js';
 import { streetLamp, FURNITURE } from '../../roads/furniture.js';
-import { lamp, lampHead } from '../../../structures/kit.js';
+import { lamp, lampHead, powerPole, powerSpan } from '../../../structures/kit.js';
+import { powerLayout, POWER } from '../../roads/power.js';
 import { networkPolylines } from '../../roads/geometry.js';
 import { SegmentIndex } from '../../core/geom2d.js';
 import { FEATURE_TYPES } from '../../../features/index.js';
@@ -29,7 +30,9 @@ const ROOF_TIER_CLASS = / rh[1-3]\b/g;
 function strokesOf(e) {
   return [e.lg, e.g].flatMap((g) => [...g.querySelectorAll('path,polygon,polyline,circle,ellipse,line,rect')]).filter((el) => !el.closest('.mist-cover'));
 }
-const FEATURE_PAD = 0.4; // forest trees stand in clumps around their dot
+const FEATURE_PAD = 0.4;
+// a seed from an object's key ('ep…', 'ew…')
+const hashOf = (key) => [...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0; // forest trees stand in clumps around their dot
 
 export class ObjectDrawing {
   // The buildings, trees and lamps drawn with WebGL (gl/objects.js) from
@@ -203,6 +206,7 @@ export class ObjectDrawing {
       for (const id of world.structures.keys()) keys.add(`s${id}`);
       for (const id of world.features.keys()) keys.add(`f${id}`);
       for (const key of world.sidewalks) keys.add(`k${key}`);
+      for (const key of this.powerKeys()) keys.add(key);
     } else {
       // a street front shares one lift (buildStructure): redraw whole rows
       for (const key of [...keys]) {
@@ -242,7 +246,8 @@ export class ObjectDrawing {
       }
       const built = key[0] === 's' ? this.buildStructure(world.structures.get(id))
         : key[0] === 'f' ? this.buildFeature(world.features.get(id))
-          : this.buildStreet(key.slice(1));
+          : key[0] === 'e' ? this.buildPower(key)
+            : this.buildStreet(key.slice(1));
       if (!built) {
         if (entry) {
           this.objs.delete(key);
@@ -313,6 +318,7 @@ export class ObjectDrawing {
       entry.band = built.band;
       entry.vents = built.vents?.length ? built.vents : null;
       entry.ventsTurn = this.camera.angle;
+      if (key[0] === 's') entry.lampHead = built.lampHead; // (a lamp set down by itself, light.js)
       this.coverMist(entry);
       if (entry.hide) {
         for (const g of [entry.g, entry.lg]) g.classList.remove(entry.hide);
@@ -392,16 +398,23 @@ export class ObjectDrawing {
     }
   }
 
-  // Drop erased objects whose pen is done (all of them with `all`).
+  // Drop erased objects whose pen is done (all of them with `all`) – out
+  // of the painter's order too, and the lights drawn again: the night's
+  // outlines and lit windows are read from that order (renderLights), and
+  // a building gone would leave its windows lit and its outline grey.
   reapGhosts(all = false) {
-    const now = performance.now();
+    const now = performance.now(), gone = new Set();
     for (const [key, e] of this.ghosts) {
       if (!all && now < e.until) continue;
       e.g.remove();
       e.lg.remove();
       e.sg.remove();
       this.ghosts.delete(key);
+      gone.add(e);
     }
+    if (!gone.size) return;
+    if (this.order) this.order = this.order.filter((e) => !gone.has(e));
+    this.dirty.add('lights');
   }
 
   // Local free-space test for a painter (footpaths and roads keep clear).
@@ -414,6 +427,7 @@ export class ObjectDrawing {
   exists(key) {
     const { world } = this;
     if (key[0] === 'k') return world.sidewalks.has(key.slice(1));
+    if (key[0] === 'e') return this.powerKeys().has(key);
     return (key[0] === 's' ? world.structures : world.features).has(Number(key.slice(1)));
   }
 
@@ -431,6 +445,63 @@ export class ObjectDrawing {
       this.dying.add(k);
       this.objsDirty.add(k);
     }
+  }
+
+  // The power line's poles ('ep…') and spans of wire ('ew…', roads/power.js)
+  // come and go with it, and move a little when a road comes by: redraw
+  // them all, sketching in the new ones.
+  touchPower() {
+    const keys = this.powerKeys();
+    for (const k of keys) {
+      if (!this.objs.has(k)) this.born.set(k, null);
+      this.objsDirty.add(k);
+    }
+    for (const k of this.objs.keys()) {
+      if (k[0] !== 'e' || keys.has(k)) continue;
+      this.dying.add(k);
+      this.objsDirty.add(k);
+    }
+  }
+
+  powerKeys() {
+    const { poles, spans } = powerLayout(this.world);
+    if (this._powerKeys?.poles !== poles) {
+      this._powerKeys = { poles, keys: new Set([...[...poles.keys()].map((k) => `ep${k}`), ...[...spans.keys()].map((k) => `ew${k}`)]) };
+    }
+    return this._powerKeys.keys;
+  }
+
+  buildPower(key) {
+    const out = this.paintPower(key);
+    if (!out) return null;
+    const { painter, points } = out;
+    const band = this.bandFor(key), detail = this.drawBare ? bareOf(band) : band;
+    return { band, detail, svg: mergeRuns(this.atDetail(painter.toSVG(), detail)), ground: '', shade: this.shadeOf(painter), night: this.nightOf(painter), ...this.placeOf({ points, pad: 0.05, top: painter.top }) };
+  }
+
+  // A pole, or the wires of a span drawn from its first pole – each point
+  // of them lifted with the ground under it, so they sag over a hollow too.
+  paintPower(key, camera = this.camera) {
+    const { world } = this;
+    const { poles, spans } = powerLayout(world);
+    if (key[1] === 'p') {
+      const p = poles.get(key.slice(2));
+      if (!p) return null;
+      const painter = new Painter(camera, { x: p.x, y: p.y, z: world.terrain.heightAt(p.x, p.y) }, 0, hashOf(key));
+      painter.rigid = [p.x, p.y];
+      powerPole(painter, p.arm, p.strut);
+      return { painter, points: [[p.x, p.y]] };
+    }
+    const s = spans.get(key.slice(2));
+    const a = s && poles.get(s.a);
+    // (off the map: on to a pole a span out, not drawn, standing as high)
+    const b = s?.out && a ? { x: a.x + s.out[0] * POWER.spacing, y: a.y + s.out[1] * POWER.spacing, arm: a.arm } : s && poles.get(s.b);
+    if (!a || !b) return null;
+    const painter = new Painter(camera, { x: a.x, y: a.y, z: world.terrain.heightAt(a.x, a.y) }, 0, hashOf(key));
+    const dz = s.out ? 0 : world.terrain.heightAt(b.x, b.y) - world.terrain.heightAt(a.x, a.y);
+    if (s.out) painter.rigid = [a.x, a.y];
+    powerSpan(painter, [b.x - a.x, b.y - a.y], a.arm, b.arm, dz, POWER.spacing, !!s.out);
+    return { painter, points: [[a.x, a.y], [b.x, b.y]] };
   }
 
   // A street segment's lamp (roads/furniture.js), or null where it has none.
@@ -512,7 +583,7 @@ export class ObjectDrawing {
     if (!out) return null;
     const { painter, points } = out;
     const band = this.bandFor(`s${s.id}`), detail = this.drawBare ? bareOf(band) : band;
-    return { band, detail, svg: mergeRuns(this.atDetail(painter.toSVG(), detail)), ground: mergeRuns(this.atDetail(painter.toGroundSVG(), detail)), shade: this.shadeOf(painter), night: this.nightOf(painter), vents: painter.vents, ...this.placeOf({ points, pad: STRUCTURE_PAD, top: painter.top, anchor: painter.rigid }) };
+    return { band, detail, svg: mergeRuns(this.atDetail(painter.toSVG(), detail)), ground: mergeRuns(this.atDetail(painter.toGroundSVG(), detail)), shade: this.shadeOf(painter), night: this.nightOf(painter), vents: painter.vents, lampHead: painter.lamps?.[0], ...this.placeOf({ points, pad: STRUCTURE_PAD, top: painter.top, anchor: painter.rigid }) };
   }
 
   cull(entries = [...this.objs.values(), ...this.ghosts.values()]) {

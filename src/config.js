@@ -225,21 +225,6 @@ export const CONFIG = {
     gate: 0.07,          // grid steps from a gate's middle to its pillars, either side of the footpath through it
   },
 
-  // churchyard walls (the 'wall' network, render/renderer/networks.js
-  // wallItems): a low plastered wall under a pitched capping, stepping
-  // with the ground; where a footpath goes through, an arched gateway
-  wall: {
-    cornerRadius: 0,
-    curveSamples: 1,
-    wander: 0.02,        // how far it drifts off true: laid by hand, but a mason's hand
-    height: 0.065,       // to the capping, below a walker's shoulder (a walker is about 0.08)
-    thick: 0.04,
-    cap: 0.01,           // the capping's ridge above the wall's top
-    gate: 0.055,         // half the gateway's opening
-    pier: 0.04,          // the gateway's piers either side of it
-    gateHeight: 0.14,    // the gateway's top
-  },
-
   // cows and sheep in fenced pastures (sim/livestock.js)
   livestock: {
     steep: 6,                       // average slope (World.slopeAt) from which a pasture keeps sheep, below it cows
@@ -396,7 +381,7 @@ export const CONFIG = {
   //   leave    off the map for a while, by bus / train or car (see transit)
   //   lunch    workers: a park if one is in reach, else a stroll
   //   delivery workers: a drive to one of def.sim.destinations and back
-  //   garden   work round the house, a hoe in hand (village.garden)
+  //   garden   potter about the house, hands empty (village.garden)
   //   sit      a chair carried out of the house and sat on a while: by the
   //            front wall towards evening, else out in the garden (village.sit)
   //   forest   to the nearest wood for mushrooms, a basket on the arm: about
@@ -447,7 +432,7 @@ export const CONFIG = {
     homeWork: 0.8,      // of the work trips there are no jobs in town for, this share stay to work at home
     garden: [60, 150],  // seconds working round the house
     fieldShare: 0.7,    // where the house has a field (structures' fields), this share of that work is out on it…
-    hoe: [0.04, 0.09],  // …along a furrow this far between strokes
+    furrow: [0.04, 0.09], // …along a furrow this far between stops
     sit: [90, 200],     // seconds sat out on a chair…
     sitFront: 17,       // …by the front wall from this hour, in the garden before it
     forest: [40, 100],  // seconds about among the trees

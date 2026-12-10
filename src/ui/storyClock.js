@@ -1,8 +1,8 @@
 // The clock beside the town's name, in a story told by the clock (rules
 // `at 10:00`, storyteller.js): a face drawn in the pen, its hands at the
 // hour, four strokes for 12, 3, 6 and 9 – no figures: the story goes by
-// the hour, not the minute, and the hour is written in its title for
-// whoever points at it. When the next scene's hour
+// the hour, not the minute, and the hour is written beside it for
+// whoever points at it (7:42). When the next scene's hour
 // is still to come and what it needs is built, the clock can be clicked to
 // turn it on to that hour (Přetočit na 10:00) – for a player who has done
 // what they wanted to meanwhile. While a scene waits for a building the
@@ -26,11 +26,14 @@ export class StoryClock {
     }).join('');
     root.querySelector('.hud .name-label').insertAdjacentHTML('afterend', `
       <button class="close story-clock hidden">
-        <svg class="icon stat-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${face}"/><path class="ticks" d="${ticks}"/><path class="hands"/></svg>
+        <svg class="icon stat-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${face}"/><path class="ticks" d="${ticks}"/><path class="hands"/></svg><span class="clock-time"></span>
       </button>`);
     this.el = root.querySelector('.hud .story-clock');
     this.hands = this.el.querySelector('.hands');
-    this.el.addEventListener('click', () => { if (story.windOn()) this.draw(); });
+    this.timeEl = this.el.querySelector('.clock-time');
+    // (never `disabled`: a disabled button isn't pointed at, and the time
+    // has to show when it can't be wound on as well)
+    this.el.addEventListener('click', () => { if (this.wind && story.windOn()) this.draw(); });
     setInterval(() => this.draw(), 500);
   }
 
@@ -51,11 +54,14 @@ export class StoryClock {
     const n = this.story.next, stopped = !!this.story.state?.stopped;
     const wind = !stopped && !this.story.telling && n?.ready && n.at != null && this.story.state.due !== n.branch;
     this.el.classList.toggle('stopped', stopped);
-    this.el.disabled = !wind;
+    this.wind = wind;
+    this.el.setAttribute('aria-disabled', String(!wind));
     const title = stopped ? t('clock.stopped', { time: time(h) }) : wind ? t('clock.wind', { time: time(n.at) }) : time(h);
     if (this.el.title !== title) {
       this.el.title = title;
       this.el.setAttribute('aria-label', title);
     }
+    const shown = wind ? title : time(h);
+    if (this.timeEl.textContent !== shown) this.timeEl.textContent = shown;
   }
 }

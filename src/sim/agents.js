@@ -75,8 +75,8 @@
 // mornings are for the shop and the doctor, evenings for the bench in
 // front of the house and the pub (see rhythm()).
 //
-// A village (config.village): people of houses and farms work round the
-// house with a hoe (garden: startYard), and where the town has no jobs for
+// A village (config.village): people of houses and farms potter about the
+// house (garden: startYard), and where the town has no jobs for
 // them most do that rather than go off the map; and they go to the woods
 // for mushrooms with a basket (forest: a walk to the nearest wood, a while
 // about among its trees, home again). a.carry is what they hold

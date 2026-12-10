@@ -50,3 +50,24 @@ test('the story lets a house go', async () => {
   for (let i = 0; i < 20 && story.telling; i++) await new Promise((r) => setTimeout(r, 0));
   assert.equal(s.data.decay, 3);
 });
+
+// The Kladivo (tools/hammer.js): each click one step worse, from the worst
+// back to kept, and ⌘Z takes a blow back.
+test('the hammer goes round the four levels', async () => {
+  const { createHammerTool } = await import('../src/tools/hammer.js');
+  const w = flatWorld(20, 20);
+  road(w, [1, 5], [18, 5]);
+  const s = w.placeStructure('house', w.grid.index(6, 6));
+  const hammer = createHammerTool({ world: w });
+  const [x, y] = w.centerOf(s);
+  const levels = [];
+  for (let i = 0; i < 5; i++) {
+    hammer.snap(x, y);
+    hammer.click();
+    levels.push(s.data.decay ?? 0);
+    await new Promise((r) => setTimeout(r)); // (each click a step of its own)
+  }
+  assert.deepEqual(levels, [1, 2, 3, 0, 1]);
+  w.history.undo();
+  assert.equal(s.data.decay ?? 0, 0);
+});

@@ -50,7 +50,7 @@ const TICKED = '.scheme, .choice';
 const SETTING = '.bm-opts button[aria-pressed], .bm-act[aria-pressed], .toggle[aria-pressed]';
 const STRUCK = '.popup button, .bm-act, .bm-tool';
 // what can be new, and so dotted
-const DOTTED = '.bm-tool, .bm-tab, .bm-toggle, .hud-photo, .register-open';
+const DOTTED = '.bm-tool, .bm-tab, .bm-toggle, .hud-photo';
 // not part of the word that's underlined (a key, a value, a number, a Menu
 // item's name written beside its drawing)
 const ASIDE = '.pm, .key, .note, .cap-n, .controls .label';

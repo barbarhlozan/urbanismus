@@ -2,8 +2,12 @@
 // for the track, a short stroke at each stop, and a circled knob that snaps
 // to the stops. Drag it, tap along it, or use the arrow keys.
 //
-//   const s = new SketchSlider(stops, { label, onChange })
+//   const s = new SketchSlider(stops, { label, onChange, rough })
 //   root.appendChild(s.el); s.value = 2; s.draw()  // draw() once it's on screen
+//
+// `rough`: the stops from this one on are too much to play well (mountains
+// a village can hardly be built in), and the track to them is dashed – still
+// there to pick, but marked as the far end.
 
 import { sketchLine, sketchEllipse, seedOf } from '../render/sketch.js';
 
@@ -15,8 +19,9 @@ const KNOB = 6.5;
 let count = 0;
 
 export class SketchSlider {
-  constructor(stops, { label = '', onChange = () => {} } = {}) {
+  constructor(stops, { label = '', onChange = () => {}, rough = null } = {}) {
     this.stops = stops; // how many
+    this.rough = rough != null && rough > 0 && rough < stops ? rough : null;
     this.index = 0;
     this.onChange = onChange;
     this.seed = seedOf(++count, 31);
@@ -34,11 +39,16 @@ export class SketchSlider {
     this.track.setAttribute('class', 'sk-track');
     this.fill = document.createElementNS(NS, 'path');
     this.fill.setAttribute('class', 'sk-fill');
+    // (the rough end's stretches, dashed)
+    this.roughTrack = document.createElementNS(NS, 'path');
+    this.roughTrack.setAttribute('class', 'sk-track sk-rough');
+    this.roughFill = document.createElementNS(NS, 'path');
+    this.roughFill.setAttribute('class', 'sk-fill sk-rough');
     this.knob = document.createElementNS(NS, 'g');
     this.knob.setAttribute('class', 'sk-knob');
     this.knobPath = document.createElementNS(NS, 'path');
     this.knob.appendChild(this.knobPath);
-    this.svg.append(this.track, this.fill, this.knob);
+    this.svg.append(this.track, this.roughTrack, this.fill, this.roughFill, this.knob);
     this.el.appendChild(this.svg);
 
     // drag or tap anywhere along it
@@ -91,7 +101,9 @@ export class SketchSlider {
     this.w = w;
     const y = H / 2;
     this.svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
-    let d = sketchLine([PAD, y], [w - PAD, y], this.seed, { over: 2 });
+    const edge = this.rough ? this.xOf(this.rough - 1) : w - PAD;
+    let d = sketchLine([PAD, y], [edge, y], this.seed, { over: 2 });
+    this.roughTrack.setAttribute('d', this.rough ? sketchLine([edge, y], [w - PAD, y], this.seed + 70, { bow: 0.5 }) : '');
     for (let i = 0; i < this.stops; i++) {
       const x = this.xOf(i);
       d += sketchLine([x, y - 4], [x, y + 4], this.seed + i + 1, { bow: 0.4 });
@@ -106,6 +118,8 @@ export class SketchSlider {
     if (!this.w) return;
     const x = this.xOf(this.index), y = H / 2;
     this.knob.style.transform = `translateX(${x.toFixed(1)}px)`;
-    this.fill.setAttribute('d', x > PAD + 1 ? sketchLine([PAD, y - 0.6], [x, y + 0.6], this.seed + 50, { bow: 0.6 }) : '');
+    const edge = this.rough ? Math.min(x, this.xOf(this.rough - 1)) : x;
+    this.fill.setAttribute('d', edge > PAD + 1 ? sketchLine([PAD, y - 0.6], [edge, y + 0.6], this.seed + 50, { bow: 0.6 }) : '');
+    this.roughFill.setAttribute('d', x > edge + 1 ? sketchLine([edge, y], [x, y], this.seed + 51, { bow: 0.4 }) : '');
   }
 }

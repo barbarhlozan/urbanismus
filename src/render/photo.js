@@ -2,7 +2,7 @@
 // same pen as the map. takePhoto() returns a standalone <svg> string.
 //
 // Everything draws through a PerspectiveCamera (perspective.js): the
-// structures, trees and street lamps with their own draw code (the
+// structures, trees, street lamps and the power line with their own draw code (the
 // renderer's paint* functions) – the shadows they cast only with
 // PHOTO.shadows –, the roads, footpaths, fences and railways with the
 // renderer's ink items; deer, cows and sheep as the map's figures.
@@ -160,7 +160,7 @@ const TREE = /class="[^"]*\b(tree|crown-line|leaf|hedge)\b/;
 const TUFT = /class="[^"]*\btuft\b/;
 const pt = (p) => `${r2(p[0])} ${r2(p[1])}`;
 // how ink items are layered, back to front (as on the map)
-const NET_ORDER = ['photo-reflect', 'photo-shore', 'footpath', 'fence-post', 'fence-pillar', 'fence', 'grave', 'grave-stone', 'wall', 'wall-cap', 'track-bed', 'track-sleeper', 'track-rail', 'track-exit', 'rail-buffer', 'driveway', 'road', 'kerb', 'zebra', 'road-exit', 'bridge', 'bridge-post'];
+const NET_ORDER = ['photo-reflect', 'photo-shore', 'footpath', 'fence-post', 'fence-pillar', 'fence', 'track-bed', 'track-sleeper', 'track-rail', 'track-exit', 'rail-buffer', 'driveway', 'road', 'kerb', 'zebra', 'road-exit', 'bridge', 'bridge-post'];
 
 // What a thing draws above the ground through camera `cam` (`paint(cam)`
 // draws it): `out`, as it was drawn, and each point it drew there, as
@@ -426,6 +426,16 @@ export function takePhoto(renderer, shot) {
     const out = whole((c) => renderer.paintStreet(key, c));
     if (out && Math.hypot(out.x - x, out.y - y) >= PHOTO.lamps) take(out, 'tree');
   }
+  // the power line: its poles as the lamps are (none right against the
+  // photographer), its wires from pole to pole even where the frame cuts
+  // them – a line running out of the picture is a line still
+  for (const key of renderer.powerKeys()) {
+    const pole = key[1] === 'p';
+    const out = renderer.paintPower(key, cam);
+    if (!out || !out.points.some(([px, py]) => seen(px, py, 1))) continue;
+    if (pole && Math.hypot(out.points[0][0] - x, out.points[0][1] - y) < PHOTO.lamps) continue;
+    take(pole ? whole(() => out) : out, 'tree');
+  }
 
   // ----- roads, footpaths and railways -----
 
@@ -437,7 +447,7 @@ export function takePhoto(renderer, shot) {
   let items;
   renderer.camera = deep;
   try {
-    items = [...renderer.pathItems(), ...renderer.fenceItems(), ...renderer.wallItems(), ...renderer.railItems(), ...renderer.roadItems(false)];
+    items = [...renderer.pathItems(), ...renderer.fenceItems(), ...renderer.railItems(), ...renderer.roadItems(false)];
   } finally {
     renderer.camera = base;
   }
@@ -449,23 +459,6 @@ export function takePhoto(renderer, shot) {
   // up on a bridge: each piece sorted on its own with the decks (below),
   // so the deck hides what is under it and not what is on it
   const raised = [];
-  // the churchyard walls and headstones stand: each piece of them sorted on
-  // its own with the buildings, the wall's faces filled, so a wall hides
-  // what is behind it (and its own lines lie on its faces, a little nearer)
-  const STANDING = new Set(['wall-face', 'wall', 'wall-cap', 'grave-stone']);
-  const ahead = (ps) => ps.reduce((sum, p) => sum + p[2], 0) / ps.length;
-  for (const { cls, pts } of items) {
-    if (!STANDING.has(cls)) continue;
-    if (cls === 'wall-face') {
-      raised.push({ depth: -ahead(pts), dist: ahead(pts), svg: `<path class="photo-wall" d="M${pts.map(pt).join('L')}Z"/>` });
-      continue;
-    }
-    for (let i = 1; i < pts.length; i++) {
-      const d = ahead([pts[i - 1], pts[i]]);
-      raised.push({ depth: -d + 0.03, dist: d, svg: `<path class="${cls}" d="M${pt(pts[i - 1])}L${pt(pts[i])}"/>` });
-    }
-  }
-  items = items.filter((it) => !STANDING.has(it.cls));
   for (const { cls, pts } of items) {
     let run = [pts[0]], band = -1;
     for (let i = 1; i < pts.length; i++) {

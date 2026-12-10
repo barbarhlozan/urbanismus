@@ -1,6 +1,6 @@
 // What the eraser takes at a point (x, y in main-dot units): building, then
-// footpath, then road (a street with its sidewalks, all at once), then railway, then fence or
-// churchyard wall,
+// footpath, then road (a street with its sidewalks, all at once), then railway, then fence
+// or power line,
 // then a field (the whole of it, and the crop sinks back into the ground
 // from where it was touched), then trees. null if there is nothing. Used by the eraser tool and by cmd.erase.
 // { key, field, run }: `key` is the drawing that turns to the secondary
@@ -27,8 +27,8 @@ export function eraseTarget(world, point) {
   if (rail) return { run: () => world.removeWay(rail.edge.id) };
   const fence = way('fence', 0.2);
   if (fence) return { run: () => world.removeWay(fence.edge.id) };
-  const wall = way('wall', 0.2);
-  if (wall) return { run: () => world.removeWay(wall.edge.id) };
+  const power = way('power', 0.2);
+  if (power) return { run: () => world.removeWay(power.edge.id) };
   // a field: the whole of it, as the field eraser takes it
   const field = fieldCellsAt(world, ...point);
   if (field.length) return { field, run: () => world.setCrops(field.map((c) => [c, 0]), { from: point }) };

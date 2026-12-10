@@ -5,9 +5,8 @@
 // same spot of paper.
 
 // One tile across, in scene px (screen px at zoom 1). The photo is 1500 px
-// square: 200 makes it 440 screen px at the starting zoom (2.2) and 800
-// zoomed all the way in (4), where its fibres are about their own size on a
-// 2× screen – finer than that further out.
+// square: 100 makes it 220 screen px at the starting zoom (2.2; styles.css
+// #paper starts at that) and 400 zoomed all the way in (4).
 export const PAPER = { tile: 100 };
 
 export class Paper {

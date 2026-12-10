@@ -159,7 +159,7 @@ test('no cars: nobody drives; no trucks: industry keeps none', async () => {
 });
 
 // The showcase's own files (story/showcase/, docs/showcase-plan.md) read
-// without a mistake, and start with three cottages only (the illustrations
+// without a mistake, and start with three cottages and the footpath only (the illustrations
 // open by the church).
 test('the showcase starts with three cottages', async () => {
   const { readFileSync } = await import('node:fs');
@@ -181,7 +181,10 @@ test('the showcase starts with three cottages', async () => {
   assert.equal(UNLOCKS.allows('house-wide'), false); // (only the small one)
   assert.equal(UNLOCKS.allows('church'), false);
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
+  assert.equal(UNLOCKS.allowsNetwork('path'), true); // (the footpath from the start)
+  for (const id of ['bench', 'well', 'planted_tree']) assert.equal(UNLOCKS.allows(id), true, id);
   assert.equal(UNLOCKS.allowsControl('photo'), false);
+  assert.equal(UNLOCKS.allowsControl('hammer'), false); // (the story lets its own buildings go)
   assert.equal(UNLOCKS.allowsControl('mainMenu'), false);
   // (played from the main menu, the way back there stays)
   UNLOCKS.kept.add('mainMenu');

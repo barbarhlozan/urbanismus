@@ -112,36 +112,60 @@ benzina.blurb
 # ---------- Bydlení ----------
 
 house
-  cs: Stavení
-  en: Village house
+  cs: Chalupa
+  en: Cottage
 
 house.blurb
   cs: Chalupa, statek, dlouhé stavení
   en: A cottage, a farmhouse, a long house
 
 house-wide.name
-  cs: Velké stavení
-  en: Large village house
+  cs: Stavení
+  en: Village house
 
 house-wide.blurb
   cs: Dvojdomek, stavení se stodolou nebo políčkem
   en: Two houses under one roof, a house with a barn or a field
 
 family_house
-  cs: Rodinný domek
-  en: Family house
+  cs: Domek
+  en: Little house
 
 family-house.blurb
   cs: Kostka nebo vila se zahrádkou
   en: A cube house or a villa with a garden
 
 vymenek
-  cs: Výměnek
-  en: Retirement cottage
+  cs: Domek se zahradou
+  en: House with a garden
 
 vymenek.blurb
   cs: Chaloupka na stáří, světnice a kuchyně, dvorek
   en: A cottage to grow old in: a room, a kitchen, a little yard
+
+shed
+  cs: Kůlna
+  en: Shed
+
+shed.blurb
+  cs: Z prken, na nářadí
+  en: Boards and a gable roof, for the tools
+
+outhouse
+  cs: Kadibouda
+  en: Outhouse
+
+outhouse.blurb
+  cs: Na konci zahrady
+  en: At the bottom of the garden
+
+washing_line
+  cs: Sušák na prádlo
+  en: Washing line
+
+washing-line.blurb
+  cs: Dva sloupky a šňůry
+  en: Two posts and the lines
 
 apartments
   cs: Činžovní dům
@@ -377,6 +401,22 @@ stodola.blurb
   cs: Bedněná stodola s vraty skrz
   en: A boarded barn, its doors right through
 
+hay_bales
+  cs: Balíky sena
+  en: Hay bales
+
+hay-bales.blurb
+  cs: Kulaté, na louce po senoseči
+  en: Round, out on the meadow after the mowing
+
+bee_house
+  cs: Úl
+  en: Beehives
+
+bee-house.blurb
+  cs: Stěna úlů pod jednou střechou, nebo úly na lavici
+  en: A wall of hives under one roof, or hives on a bench
+
 hospodarstvi
   cs: Farma
   en: Farm
@@ -470,8 +510,8 @@ hospoda.blurb
   en: A taproom and a hall
 
 hospoda-wide.name
-  cs: Velká hospoda
-  en: Large pub
+  cs: Kulturák
+  en: Village hall
 
 obchodni_dum
   cs: Obchodní dům
@@ -619,9 +659,13 @@ sports_ground.blurb
   cs: Fotbalové hřiště
   en: A football pitch
 
+playing-field.name
+  cs: Plácek
+  en: Kickabout pitch
+
 playing-field-large.name
-  cs: Velké hřiště
-  en: Large sports ground
+  cs: Fotbalák
+  en: Football pitch
 
 flower_beds
   cs: Záhony
@@ -647,13 +691,17 @@ village_pond.blurb
   cs: Voda pro hasiče
   en: Water for the firemen
 
+pond.name
+  cs: Rybník
+  en: Pond
+
 pond-large.name
-  cs: Velký návesní rybník
-  en: Large village pond
+  cs: Koupák
+  en: Bathing pond
 
 monument
-  cs: Socha a kašna
-  en: Monument
+  cs: Socha
+  en: Statue
 
 monument.blurb
   cs: Svatý, sloup nebo kašna
@@ -662,6 +710,10 @@ monument.blurb
 tree
   cs: Strom
   en: Tree
+
+planted-tree.name
+  cs: Stromy
+  en: Trees
 
 tree.blurb
   cs: Sázený jeden po druhém
@@ -674,6 +726,38 @@ well
 well.blurb
   cs: Voda pro chalupy kolem
   en: Water for the cottages round it
+
+village_loudspeaker
+  cs: Obecní rozhlas
+  en: Village loudspeaker
+
+loudspeaker.blurb
+  cs: Sloup s amplionem, hlášení i písnička
+  en: A pole with its horns: announcements and a song
+
+phone_box
+  cs: Telefonní budka
+  en: Phone box
+
+phone-box.blurb
+  cs: Plechová s okny, u silnice
+  en: Steel and glass, by the road
+
+noticeboard
+  cs: Nástěnka
+  en: Noticeboard
+
+noticeboard.blurb
+  cs: Co má obec vědět
+  en: What the village should know
+
+street_lamp
+  cs: Lampa
+  en: Lamp
+
+street-lamp.blurb
+  cs: K pěšině nebo na náves
+  en: For a path or the náves
 
 high_seat
   cs: Posed
@@ -726,8 +810,8 @@ chapel.blurb
   en: A little chapel by the road
 
 wayside_cross
-  cs: Boží muka a křížek
-  en: Shrine and cross
+  cs: Boží muka
+  en: Wayside shrine
 
 wayside_cross.blurb
   cs: U cesty, kamenná nebo železná

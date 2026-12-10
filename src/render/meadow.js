@@ -50,8 +50,9 @@ export const MEADOW = {
   potatoes: { rows: 0.13, step: 0.08, r: 0.03, flowers: 0.18 },
   // a meadow sown: no rows, a plant every `step` or so each way, most of
   // them grass, a good share flowering (the shares of each, in order)
-  // (`h` the flowers' height, the grass `grass` of it)
-  meadow: { rows: 0.15, step: 0.15, gaps: 0.25, h: [0.075, 0.105], grass: 0.65, mix: { tuft: 0.4, seedGrass: 0.16, daisy: 0.17, poppies: 0.13, dandelion: 0.08, thistle: 0.06 } },
+  // (`h` the height of a tall tuft, the grass `grass` of it and the
+  // flowers `flowers` – small, wild flowers in the grass, not a garden's)
+  meadow: { rows: 0.15, step: 0.15, gaps: 0.25, h: [0.075, 0.105], grass: 0.65, flowers: 0.7, mix: { tuft: 0.4, seedGrass: 0.16, daisy: 0.17, poppies: 0.13, dandelion: 0.08, thistle: 0.06 } },
 };
 
 // ---------- where ----------
@@ -153,15 +154,15 @@ export function plant(world, ground, cx, cy) {
     if (at.shore < 0.45) {
       if (roll < MEADOW.chance.shore) grow(x, y, g, pick < 0.6 ? cattail : tuft, pick < 0.6 ? 0.2 : 0.12, 1);
     } else if (at.verge) {
-      if (roll < MEADOW.chance.verge) grow(x, y, g, pick < 0.35 ? poppies : pick < 0.55 ? daisy : pick < 0.65 ? dandelion : tuft, 0.1, pick < 0.65 ? 2 : 1);
+      if (roll < MEADOW.chance.verge) grow(x, y, g, pick < 0.35 ? poppies : pick < 0.55 ? daisy : pick < 0.65 ? dandelion : tuft, pick < 0.65 ? 0.07 : 0.1, pick < 0.65 ? 2 : 1);
     } else if (at.yard) {
       if (roll < MEADOW.chance.yard) grow(x, y, g, pick < 0.5 ? nettles : tuft, pick < 0.5 ? 0.15 : 0.11, pick < 0.5 ? 2 : 1);
     } else if (roll < MEADOW.chance.meadow * at.patch) {
       if (pick < 0.62) grow(x, y, g, tuft, g.range(0.09, 0.13), g.chance(0.4) ? 0 : 1);
       else if (pick < 0.76) grow(x, y, g, seedGrass, 0.13, 2);
-      else if (pick < 0.83) grow(x, y, g, daisy, 0.08, 2);
-      else if (pick < 0.89) grow(x, y, g, dandelion, 0.09, 2);
-      else if (pick < 0.92) grow(x, y, g, thistle, 0.14, 2);
+      else if (pick < 0.83) grow(x, y, g, daisy, 0.056, 2);
+      else if (pick < 0.89) grow(x, y, g, dandelion, 0.063, 2);
+      else if (pick < 0.92) grow(x, y, g, thistle, 0.1, 2);
       else grow(x, y, g, stones, 0.1, 1);
     }
   }
@@ -285,7 +286,7 @@ function wildMeadow(world, cx, cy, v, C, grows, edge, out) {
         kind = name;
         if ((pick -= share) < 0) break;
       }
-      const h = g.range(...C.h) * (rim ? 0.75 : 1) * (kind === 'tuft' || kind === 'seedGrass' ? C.grass : 1);
+      const h = g.range(...C.h) * (rim ? 0.75 : 1) * (kind === 'tuft' || kind === 'seedGrass' ? C.grass : C.flowers);
       let parts = draw[kind](g, h);
       // (the flowers, not the grass, in the flowers' pens)
       const flower = kind !== 'tuft' && kind !== 'seedGrass';
