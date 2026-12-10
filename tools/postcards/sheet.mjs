@@ -1,14 +1,14 @@
-// The postcards laid out for printing: 12 to a sheet of A4, three across
-// and four down, each picture running out past its card by the bleed, with
+// The postcards laid out for printing: 18 to a sheet of A4, three across
+// and six down, each picture running out past its card by the bleed, with
 // crop marks in the margin. Two PDFs in press/postcards/: the fronts (the
 // pictures, each with its village's name) and the backs (the QR code and
 // where to get the game, faces.mjs), the backs' columns the other way round, so that
 // printed on both sides of the sheet (turned over its long edge) each back
 // lands behind its card.
 //
-//   node tools/postcards/sheet.mjs            the first 12 shots, or cards.json's
+//   node tools/postcards/sheet.mjs            the first 18 shots, or cards.json's
 //
-// cards.json (beside the shots): the 12 shots' ids, in order, left to right
+// cards.json (beside the shots): the 18 shots (one may come more than once)' ids, in order, left to right
 // and top to bottom on the front.
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
