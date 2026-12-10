@@ -710,5 +710,17 @@
     "name": "Lipnice pod Radhoštěm",
     "kind": "photo",
     "what": "ruční: kaplička v kopcích"
+  },
+  "r3": {
+    "seed": null,
+    "name": "Nový Habrov",
+    "kind": "photo",
+    "what": "ruční: domy u jezera"
+  },
+  "r4": {
+    "seed": null,
+    "name": "Dlouhé Dolany",
+    "kind": "photo",
+    "what": "ruční: statek za polem"
   }
 }
