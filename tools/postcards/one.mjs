@@ -9,9 +9,8 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, server } from '../perf/chrome.mjs';
-import { mulberry32 } from '../../src/core/random.js';
 import { CARD, FORMAT, SHOTS, BACK } from './card.mjs';
-import { qrSVG } from './qr.mjs';
+import { facesCSS, frontHTML, backHTML, fitScript } from './faces.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = join(ROOT, 'press/postcards');
@@ -23,69 +22,16 @@ if (!shot) throw new Error(`No shot ${id} in press/postcards/${SHOTS}/`);
 
 const { w, h, bleed } = CARD;
 const [pw, ph] = [w + 2 * bleed, h + 2 * bleed];
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-// a rim of paper round the letters, so they read over the lines
-const rim = (r) => Array.from({ length: 16 }, (_, k) => `${(Math.cos(k * 0.3927) * r).toFixed(2)}mm ${(Math.sin(k * 0.3927) * r).toFixed(2)}mm 0.5mm ${BACK.paper}`).join(', ');
-
-const page = (body, css) => `<!doctype html><html lang="cs"><head><meta charset="utf-8"><style>
+const page = (body) => `<!doctype html><html lang="cs"><head><meta charset="utf-8"><style>
 @font-face { font-family: "Basteleur"; src: url("/fonts/Basteleur-Moonlight.woff2") format("woff2"); }
 @page { size: ${pw}mm ${ph}mm; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: ${pw}mm; height: ${ph}mm; overflow: hidden; }
 body { position: relative; font-family: "Basteleur", serif; color: ${BACK.ink}; background: ${BACK.paper}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-${css}
-</style></head><body>${body}</body></html>`;
-
-// The front: the picture over the whole card and its bleed, the village's
-// name at the bottom left, over the meadow in front.
-const front = page(`<img src="/press/postcards/${SHOTS}/${id}.png"><div class="name">${esc(shot.name)}</div>`, `
-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.name { position: absolute; left: ${bleed + CARD.name.left}mm; bottom: ${bleed + CARD.name.bottom}mm; font-size: ${CARD.name.pt}pt; line-height: 1; text-shadow: ${rim(0.7)}; }`);
-
-// The back, as a postcard's is, the left half left free to write on; a
-// line down the middle; on the right, where the stamp goes, the link as
-// a QR code, and on the address lines the game's name, where to get it and who made
-// it. The lines drawn by hand, a little unsteady, as the game's are.
-const rnd = mulberry32(7);
-const hand = (pts) => {
-  // a pen line through the points, wavering by up to `wob` mm
-  const wob = 0.18, out = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
-    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 12));
-    for (let k = i ? 1 : 0; k <= n; k++) {
-      const t = k / n, edge = k === 0 || k === n ? 0.3 : 1;
-      out.push([x0 + (x1 - x0) * t + (rnd() - 0.5) * wob * edge, y0 + (y1 - y0) * t + (rnd() - 0.5) * wob * edge]);
-    }
-  }
-  return `<path d="M${out.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')}"/>`;
-};
-// (in mm from the card's top left, as cut)
-const mid = w * 0.5;
-const right = [mid + 6, w - 8];
-const rows = [56, 70, 84]; // the address lines
-const stamp = [w - 8 - 24, 8, 24]; // its box: left, top, size
-const lines = [hand([[mid, 12], [mid, h - 12]]), ...rows.map((y) => hand([[right[0], y], [right[1], y]]))];
-const at = (x, y, size) => `left:${bleed + x}mm;top:${bleed + y}mm;width:${size}mm`;
-const back = page(`
-<svg class="lines" viewBox="${-bleed} ${-bleed} ${pw} ${ph}">${lines.join('')}</svg>
-<div class="qr" style="${at(...stamp)}">${qrSVG(BACK.url, { quiet: 0, ink: BACK.ink })}</div>
-${BACK.lines.map((t, i) => `<div class="on-line" style="left:${bleed + right[0] + 2}mm;top:${bleed + rows[i]}mm">${esc(t)}</div>`).join('')}
-<script>
-// a line longer than its line (the link) written smaller till it fits
-window.fit = () => {
-  const room = ${right[1] - right[0] - 3} * 96 / 25.4;
-  for (const el of document.querySelectorAll('.on-line')) {
-    for (let pt = 13; el.offsetWidth > room && pt > 6; pt -= 0.25) el.style.fontSize = pt + 'pt';
-  }
-};
-</script>`, `
-.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lines path { fill: none; stroke: ${BACK.ink}; stroke-width: 0.25; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-.qr { position: absolute; }
-.qr svg { display: block; width: 100%; height: auto; }
-/* written on the line: the letters' foot on it */
-.on-line { position: absolute; white-space: nowrap; transform: translateY(-100%); padding-bottom: 0.9mm; font-size: 13pt; line-height: 1; }`);
+${facesCSS(CARD)}
+</style></head><body>${body}${fitScript}</body></html>`;
+const front = page(frontHTML(CARD, `/press/postcards/${SHOTS}/${id}.png`, shot.name, 'left:0;top:0'));
+const back = page(backHTML(CARD, { style: 'left:0;top:0' }));
 
 const origin = await server(process.env.ORIGIN);
 const mm = 96 / 25.4; // CSS px to the mm

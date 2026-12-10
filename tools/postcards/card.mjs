@@ -6,10 +6,12 @@
 // so the A6 back fits the mini card too. `horizon`: where the photos' horizon is (PHOTO.horizon),
 // lower on the nearly square mini card, for less of the meadow in front.
 // `name`: the village's name on the front, its size and how far in from
-// the card's bottom left corner (mm).
+// the card's bottom left corner (mm). `back`: the QR code's size (mm; on the
+// mini card bigger than the A6's would be scaled, for a phone to read it)
+// and the address lines' letters (pt).
 export const FORMATS = {
-  mini: { w: 62, h: 44, bleed: 2, horizon: 0.62, name: { pt: 9, left: 4, bottom: 3.5 } },
-  a6: { w: 148, h: 105, bleed: 2, horizon: 0.62, name: { pt: 15, left: 7, bottom: 6 } },
+  mini: { w: 62, h: 44, bleed: 2, horizon: 0.62, name: { pt: 9, left: 4, bottom: 3.5 }, back: { qr: 13, pt: 7 } },
+  a6: { w: 148, h: 105, bleed: 2, horizon: 0.62, name: { pt: 15, left: 7, bottom: 6 }, back: { qr: 24, pt: 13 } },
 };
 export const FORMAT = process.env.CARD ?? 'mini';
 export const CARD = FORMATS[FORMAT];
@@ -25,7 +27,7 @@ export const BACK = {
   paper: '#ebe7dd', // the game's paper, round the names on the fronts
   text: 'Malá černobílá hra o stavění vesnice, celá kreslená perem. Vyveď cestu, postav chalupy, kostel a hospodu – a dívej se, jak se ve vsi žije.',
   link: 'mlozanek.itch.io/dedina',
-  // the A6 card's back: written on its address lines, and in its QR code
+  // the back: written on its address lines, and in its QR code
   lines: ['Dědina', 'mlozanek.itch.io/dedina', '@mlozanek'],
   url: 'https://mlozanek.itch.io/dedina',
   // under it, small: which village is on the front
