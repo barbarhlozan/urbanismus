@@ -27,11 +27,11 @@ const page = (body) => `<!doctype html><html lang="cs"><head><meta charset="utf-
 @page { size: ${pw}mm ${ph}mm; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: ${pw}mm; height: ${ph}mm; overflow: hidden; }
-body { position: relative; font-family: "Basteleur", serif; color: ${BACK.ink}; background: ${BACK.paper}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { position: relative; font-family: "Basteleur", serif; color: ${BACK.ink}; background: ${BACK.blank ? '#fff' : BACK.paper}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 ${facesCSS(CARD)}
 </style></head><body>${body}${fitScript}</body></html>`;
-const front = page(frontHTML(CARD, `/press/postcards/${SHOTS}/${id}.png`, shot.name, 'left:0;top:0'));
-const back = page(backHTML(CARD, { style: 'left:0;top:0' }));
+const front = page(frontHTML(CARD, `/press/postcards/${SHOTS}/${id}.png`, shot.name, { style: 'left:0;top:0', ink: BACK.inks[shot.ink] ?? BACK.ink }));
+const back = page(backHTML(CARD, { style: 'left:0;top:0', ink: BACK.inks[shot.ink] ?? BACK.ink }));
 
 const origin = await server(process.env.ORIGIN);
 const mm = 96 / 25.4; // CSS px to the mm
@@ -42,7 +42,7 @@ try {
     writeFileSync(join(OUT, `${side}.html`), html);
     await b.send('Page.navigate', { url: `${origin}/press/postcards/${FORMAT}/${side}.html` });
     await b.evaluate(`new Promise((r) => { const go = () => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => r(true)); document.readyState === 'complete' ? go() : addEventListener('load', go); })`);
-    await b.evaluate('window.fit?.(), true');
+    await b.evaluate('(async () => { await window.whiten?.(); window.fit?.(); return true; })()');
     const pdf = await b.send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 });
     writeFileSync(join(OUT, `${id}-${side}.pdf`), Buffer.from(pdf.data, 'base64'));
     // the PNG: as cut, without the bleed, three times as fine as the page

@@ -60,7 +60,7 @@ ${facesCSS(CARD)}
 // the fronts: each card's picture and its village's name (faces.mjs)
 const front = page(cards.map((c, i) => {
   const [x, y] = cell(i);
-  return frontHTML(CARD, `shots/${c.id}.png`, c.name, `left:${x}mm;top:${y}mm`);
+  return frontHTML(CARD, `shots/${c.id}.png`, c.name, { style: `left:${x}mm;top:${y}mm`, ink: BACK.inks[c.ink] ?? BACK.ink });
 }).join(''));
 
 // the backs: all alike but for their hand-drawn lines and the ink, the
@@ -79,7 +79,7 @@ try {
   for (const side of ['front', 'back']) {
     await b.send('Page.navigate', { url: `${origin}/press/postcards/${side}.html` });
     await b.evaluate(`new Promise((r) => { const go = () => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => r(true)); document.readyState === 'complete' ? go() : addEventListener('load', go); })`);
-    await b.evaluate('window.fit?.(), true');
+    await b.evaluate('(async () => { await window.whiten?.(); window.fit?.(); return true; })()');
     const pdf = await b.send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 });
     writeFileSync(join(DIR, `pohledy-${side === 'front' ? 'lic' : 'rub'}.pdf`), Buffer.from(pdf.data, 'base64'));
     console.log(`press/postcards/pohledy-${side === 'front' ? 'lic' : 'rub'}.pdf`);

@@ -28,6 +28,10 @@ export const BACK = {
   // pen's for the pictures drawn in blue
   inks: { blue: '#424493' },
   paper: '#ebe7dd', // the game's paper, round the names on the fronts
+  // printed on a paper of its own ($PAPER=game: on white, the game's
+  // printed too): the game's paper taken out of the pictures (faces.mjs
+  // whiten), the backs left bare
+  blank: process.env.PAPER !== 'game',
   text: 'Malá černobílá hra o stavění vesnice, celá kreslená perem. Vyveď cestu, postav chalupy, kostel a hospodu – a dívej se, jak se ve vsi žije.',
   link: 'mlozanek.itch.io/dedina',
   // the back: written on its address lines, and in its QR code
