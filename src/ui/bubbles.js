@@ -54,7 +54,7 @@ const FRAME = 11;    // px: the sprite's border slice, on screen
 // (1.3 × --stroke) – paper inside. 120×72, sliced 26 in.
 const TOOTH_PX = 96; // (the tooth's tile, as ui/sketchFrame.js lays it)
 let sprite = null;
-function chatSprite() {
+export function chatSprite() {
   const css = getComputedStyle(document.documentElement);
   const ink = css.getPropertyValue('--main').trim() || '#3a2c24', paper = css.getPropertyValue('--bg').trim() || '#f3eee2';
   const pen = 1.3 * (parseFloat(getComputedStyle(document.getElementById('ui') ?? document.documentElement).getPropertyValue('--stroke')) || 1);

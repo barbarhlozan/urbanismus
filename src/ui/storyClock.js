@@ -57,10 +57,11 @@ export class StoryClock {
     this.wind = wind;
     this.el.setAttribute('aria-disabled', String(!wind));
     const title = stopped ? t('clock.stopped', { time: time(h) }) : wind ? t('clock.wind', { time: time(n.at) }) : time(h);
-    if (this.el.title !== title) {
-      this.el.title = title;
-      this.el.setAttribute('aria-label', title);
-    }
+    if (this.el.getAttribute('aria-label') !== title) this.el.setAttribute('aria-label', title);
+    // why it stands still in a hint bubble (ui/hint.js); the time, or where
+    // it would wind on to, written beside it while pointed at
+    if (stopped) this.el.dataset.hint = title;
+    else delete this.el.dataset.hint;
     const shown = wind ? title : time(h);
     if (this.timeEl.textContent !== shown) this.timeEl.textContent = shown;
   }

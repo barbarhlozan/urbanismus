@@ -46,6 +46,7 @@ export class SketchSlider {
     this.roughFill.setAttribute('class', 'sk-fill sk-rough');
     this.knob = document.createElementNS(NS, 'g');
     this.knob.setAttribute('class', 'sk-knob');
+    this.knob.setAttribute('data-hint-anchor', ''); // (a hint over the slider points here: ui/hint.js)
     this.knobPath = document.createElementNS(NS, 'path');
     this.knob.appendChild(this.knobPath);
     this.svg.append(this.track, this.roughTrack, this.fill, this.roughFill, this.knob);

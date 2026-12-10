@@ -47,7 +47,9 @@ all: boxes come and go with `src/ui/motion.js`, have pen frames from `sketchFram
 on their controls from `penMarks.js` (underlined when pointed at or in keyboard focus,
 `.choice` ticked when picked, `.toggle` boxed and crossed while on); a box of settings is a
 `.panel` with a `.panel-head`, `.setting-row`s and a `.panel-foot` (`styles.css`, Panels), its
-sliders `sketchSlider.js`.
+sliders `sketchSlider.js`. What a drawing does is said in a small bubble like the talk's, pointed
+at it, never the browser's tooltip: `data-hint="…"` (and `data-hint-key="Tab"`) on the control,
+`hint.js`.
 
 ## Controls
 
@@ -99,10 +101,11 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - The **Landmarks** group has the old town (a chapel, a church, a town hall in three sizes, a
   war memorial, a castle) and the new one (a stadium or Sokol hall, and a TV
   tower or lookout, which only goes on a hilltop). A church sometimes appears by itself in a
-  big enough neighbourhood without one. A church stands on its own, a path from its door and
-  nothing round it: a **Hřbitov** (in Občanská vybavenost) can go beside it – rows of graves,
-  a lime alley, a mourning chapel at the back; **Space** steps between one walled all round and
-  one open to the fields.
+  big enough neighbourhood without one. A church stands on its own in the grass, as the houses do, and
+  nothing round it: a **Hřbitov** (in Víra, after the church) can go beside it – rows of graves,
+  a lime alley, a mourning chapel at the back; **Space** steps between one walled all round,
+  one open to the fields, and the old village one: no wall, no rows, the graves scattered
+  among a few old trees, a little room for the last rites at the back of some, a cross on others.
 - With the farms, **Balíky sena**: round bales of hay lying on their sides, to set out on a
   meadow, one at a time and each turned its own way, as close together as you like.
   (There is no mowing in the game's year yet: they lie where they're put.)
@@ -171,7 +174,7 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   chimney broken off, the fence falling apart and the garden grown over with
   weeds and saplings – drawn only, whoever lives there stays (`src/render/decay.js`; the story's
   `decay farm 3`, `cmd.decay(4, 2)`; in the showcase Bohouš's statek stands so). In the
-  sandbox the **Kladivo** beside Erase does it by hand: each click on a building one step
+  sandbox **Poničit** (the hammer) beside Erase does it by hand: each click on a building one step
   worse, and from the worst back to kept (⌘Z takes a blow back; locked in the showcase).
 - Whoever speaks in the story or the kecy is heard as a murmur of syllables in their own
   kind of voice (deep, old, regular, woman, kid: `story/voices.txt`, `src/audio/voice.js`;

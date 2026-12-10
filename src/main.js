@@ -8,6 +8,7 @@ import { makeWarp, makeLift } from './render/warp.js';
 import { ELEVATION } from './terrain/elevation.js';
 import { Annotations } from './ui/annotations.js';
 import { Bubbles } from './ui/bubbles.js';
+import { startHints } from './ui/hint.js';
 import { ChronicleBook } from './ui/chronicleBook.js';
 import { Chronicle } from './sim/chronicle.js';
 import { Storyteller } from './story/storyteller.js';
@@ -327,6 +328,7 @@ function demoVillage(world) {
 
 const svg = document.getElementById('world');
 const uiRoot = document.getElementById('ui');
+startHints();
 
 const camera = new Camera(world.grid, CONFIG.camera);
 camera.warp = makeWarp(world.seed, STYLE.warp, STYLE.tremor);

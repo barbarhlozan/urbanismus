@@ -107,6 +107,5 @@ export class ColorMenu {
     for (const input of this.el.querySelectorAll('.custom-fields input')) {
       if (input !== editing) input.value = CUSTOM[input.dataset.c];
     }
-    this.button.title = `${t('control.colors')}: ${schemeName(schemeChoice === 'custom' ? CUSTOM : SCHEMES[schemeChoice])}`;
   }
 }

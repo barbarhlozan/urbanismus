@@ -47,13 +47,12 @@ const CELLS = '.close, .bm-tab, .bm-tool, .bm-act, .bm-toggle, .bm-opts button, 
 // what can be picked or set, by the mark it gets (styles.css shows it;
 // a tab, a tile and the like show they're chosen by their line, .pm-u)
 const TICKED = '.scheme, .choice';
-const SETTING = '.bm-opts button[aria-pressed], .bm-act[aria-pressed], .toggle[aria-pressed]';
+const SETTING = '.bm-opts button[aria-pressed], .bm-act[aria-pressed]:not(.hud-photo), .toggle[aria-pressed]'; // (the camera: just underlined while on)
 const STRUCK = '.popup button, .bm-act, .bm-tool';
 // what can be new, and so dotted
 const DOTTED = '.bm-tool, .bm-tab, .bm-toggle, .hud-photo';
-// not part of the word that's underlined (a key, a value, a number, a Menu
-// item's name written beside its drawing)
-const ASIDE = '.pm, .key, .note, .cap-n, .controls .label';
+// not part of the word that's underlined (a key, a value, a number)
+const ASIDE = '.pm, .key, .note, .cap-n';
 
 let count = 0;
 const parts = ['u', 'tick', 'box', 'x', 'strike', 'dot'];

@@ -34,6 +34,8 @@ its own, so that a change in one place reaches the whole game:
   and crossed while on, struck through when it can't be used. Plain `<button>`s get these by
   themselves.
 - `src/ui/sketchSlider.js` – the pen-drawn slider (New map, Settings).
+- `src/ui/hint.js` – what a control does, in a small talk bubble pointed at it: `data-hint`
+  (and `data-hint-key`), never a `title` (the browser's tooltip).
 - `styles.css`, section "Panels": `.panel`, `.panel-head`, `.panel-body`, `.panel-group`,
   `.setting-row` (`.field-name`, `.slot`, `.value`), `.choices`, `.panel-foot` – the New map
   dialog and Settings are built of them.

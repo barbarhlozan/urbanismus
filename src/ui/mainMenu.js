@@ -58,7 +58,7 @@ const listHTML = (begun, town, back = false) => `
   ${begun ? `<button data-mm="resume"><span>${t(back ? 'mainmenu.continueStory' : 'mainmenu.continue')}</span>${note(begun)}</button>` : ''}
   <button data-mm="play">${t('mainmenu.play')}</button>
   ${back ? '' : `<button data-mm="sandbox"><span>${t('mainmenu.sandbox')}</span>${note(town)}</button>`}
-  <button data-mm="open">${t('control.import')}</button>
+  <button data-mm="open">${t('mainmenu.open')}</button>
   <button data-mm="settings">${t('mainmenu.settings')}</button>
   ${DESKTOP ? `<button data-mm="quit">${t('mainmenu.quit')}</button>` : ''}
   <button data-mm="credits" class="mm-quiet">${t('credits')}</button>`;

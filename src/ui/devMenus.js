@@ -49,11 +49,11 @@ export class DevMenus {
 
     const book = root.querySelector('.hud .name-label');
     book.insertAdjacentHTML('afterend',
-      `<button class="close dev-menu" data-dev="time" title="${t('dev.time')}" aria-label="${t('dev.time')}">${iconSvg('dev-time', 'class="icon stat-icon" aria-hidden="true"', CLOCK)}</button>` +
-      `<button class="close dev-menu" data-dev="fire" title="${t('dev.fire')}" aria-label="${t('dev.fire')}">${iconSvg('dev-fire', 'class="icon stat-icon" aria-hidden="true"', FLAME)}</button>` +
-      `<button class="close dev-menu" data-dev="radio" title="${t('dev.radio')}" aria-label="${t('dev.radio')}">${iconSvg('dev-radio', 'class="icon stat-icon" aria-hidden="true"', RADIO)}</button>` +
-      `<button class="close dev-menu" data-dev="kecy" title="${t('dev.kecy')}" aria-label="${t('dev.kecy')}">${iconSvg('dev-kecy', 'class="icon stat-icon" aria-hidden="true"', DOTS)}</button>` +
-      `<button class="close dev-menu" data-dev="off" title="${t('dev.off')}" aria-label="${t('dev.off')}">${iconSvg('dev-off', 'class="icon stat-icon" aria-hidden="true"', OFF)}</button>`);
+      `<button class="close dev-menu" data-dev="time" data-hint="${t('dev.time')}" aria-label="${t('dev.time')}">${iconSvg('dev-time', 'class="icon stat-icon" aria-hidden="true"', CLOCK)}</button>` +
+      `<button class="close dev-menu" data-dev="fire" data-hint="${t('dev.fire')}" aria-label="${t('dev.fire')}">${iconSvg('dev-fire', 'class="icon stat-icon" aria-hidden="true"', FLAME)}</button>` +
+      `<button class="close dev-menu" data-dev="radio" data-hint="${t('dev.radio')}" aria-label="${t('dev.radio')}">${iconSvg('dev-radio', 'class="icon stat-icon" aria-hidden="true"', RADIO)}</button>` +
+      `<button class="close dev-menu" data-dev="kecy" data-hint="${t('dev.kecy')}" aria-label="${t('dev.kecy')}">${iconSvg('dev-kecy', 'class="icon stat-icon" aria-hidden="true"', DOTS)}</button>` +
+      `<button class="close dev-menu" data-dev="off" data-hint="${t('dev.off')}" aria-label="${t('dev.off')}">${iconSvg('dev-off', 'class="icon stat-icon" aria-hidden="true"', OFF)}</button>`);
 
     // the hour `step` hours from the one shown now (0: this one), whole, 0…23
     const hourFrom = (step) => (((Math.floor(DAY.held ?? hourAt(world.time)) + step) % 24) + 24) % 24;

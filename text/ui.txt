@@ -27,7 +27,7 @@ town.name
   en: Name of the town
 
 # the clock beside the town's name, in a story told by the clock
-# (ui/storyClock.js): its title while it waits for a building, and when it
+# (ui/storyClock.js): its hint while it waits for a building, and when it
 # can be turned on to the next scene
 clock.stopped
   cs: {time} – hodiny stojí, dokud se nepostaví, na co se čeká
@@ -73,12 +73,12 @@ control.assets
   en: Catalogue
 
 control.export
-  cs: Uložit do souboru
-  en: Save to a file
+  cs: Export
+  en: Export
 
 control.import
-  cs: Otevřít ze souboru
-  en: Open from a file
+  cs: Import
+  en: Import
 
 control.newMap
   cs: Nová mapa
@@ -576,8 +576,8 @@ tool.erase.blurb
   en: Remove anything
 
 tool.hammer
-  cs: Kladivo
-  en: Hammer
+  cs: Poničit
+  en: Damage
 
 tool.hammer.blurb
   cs: Nechat budovu chátrat, dokola
@@ -632,7 +632,7 @@ rotate
   en: Turn
 
 another-look
-  cs: Jiná podoba
+  cs: Jiný vzhled
   en: Another look
 
 # the contour lines, beside the options of a tool that changes the town;
@@ -645,8 +645,14 @@ terrain
 # name and options in the dock while it's in hand
 
 control.photo
-  cs: Fotografie
-  en: Photograph
+  cs: Vyfotit
+  en: Take a photo
+
+# the camera under the Build menu, in its hint bubble: the village is
+# drawn, not photographed
+control.photo.hint
+  cs: Nakreslit
+  en: Draw
 
 photo.take
   cs: Nakreslit
@@ -1284,6 +1290,10 @@ end.again
 end.continue
   cs: Pokračovat
   en: Continue
+
+mainmenu.open
+  cs: Otevřít ze souboru
+  en: Open from a file
 
 mainmenu.settings
   cs: Nastavení

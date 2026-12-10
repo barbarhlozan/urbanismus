@@ -98,14 +98,14 @@ function residents(def) {
   const figure = iconSvg('person', 'class="icon" aria-hidden="true"', PERSON);
   const one = (i) => `<span class="fig" style="--lift:${((i * 7) % 5) - 2}">${figure}</span>`;
   const label = esc(t('stat.residents.n', { n }));
-  return `<span class="bi-people${n > 12 ? ' crowd' : ''}" role="img" title="${label}" aria-label="${label}">${Array.from({ length: n }, (_, i) => one(i)).join('')}</span>`;
+  return `<span class="bi-people${n > 12 ? ' crowd' : ''}" role="img" data-hint="${label}" aria-label="${label}">${Array.from({ length: n }, (_, i) => one(i)).join('')}</span>`;
 }
 
 // The house number as the little enamel plate by the door: "č. p." and
 // the number, in a frame.
 function plate(no) {
   const full = esc(t('inspect.no.full', { no }));
-  return `<span class="bi-no" role="img" title="${full}" aria-label="${full}"><small>${esc(t('inspect.no'))}</small>${no}</span>`;
+  return `<span class="bi-no" role="img" data-hint="${full}" aria-label="${full}"><small>${esc(t('inspect.no'))}</small>${no}</span>`;
 }
 
 // What a role is called, for a man or a woman (text/buildings.txt).

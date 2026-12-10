@@ -106,7 +106,7 @@ export class Popup {
     this.items = items;
     const html = items.map((item, i) => {
       if (item.icon) {
-        return `<button data-i="${i}" class="popup-icon" title="${esc(item.label)}" aria-label="${esc(item.label)}">${item.icon}</button>`;
+        return `<button data-i="${i}" class="popup-icon" data-hint="${esc(item.label)}" aria-label="${esc(item.label)}">${item.icon}</button>`;
       }
       if (item.block != null) return `<div class="popup-block">${item.block}</div>`;
       if (item.section != null) return `<div class="popup-section">${esc(item.section)}</div>`;

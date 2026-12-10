@@ -31,7 +31,7 @@ import { t } from '../core/text.js';
 // first option too much to build a village in well (its stretch of the
 // slider dashed); `pictured`:
 // shown in the landscape, not in words (its name and option still the
-// slider's label and tooltip). The setting's name is newmap.<key>, an
+// slider's label and hint). The setting's name is newmap.<key>, an
 // option's newmap.<key>.<label> (a number shows as is)
 const SETTINGS = [
   {
@@ -103,7 +103,7 @@ export class NewMapMenu {
         <label class="newmap-name">
           <span class="field-name">${t('newmap.name')}</span>
           <input class="name-field" maxlength="40" spellcheck="false" autocomplete="off" aria-label="${t('town.name')}">
-          <button class="dice" title="${t('newmap.reroll')}" aria-label="${t('newmap.reroll')}">${iconSvg('dice', 'width="14" height="14" aria-hidden="true"', DICE)}</button>
+          <button class="dice" data-hint="${t('newmap.reroll')}" aria-label="${t('newmap.reroll')}">${iconSvg('dice', 'width="14" height="14" aria-hidden="true"', DICE)}</button>
         </label>
         <div class="scene-slot"></div>
         ${SETTINGS.map((s) => `
@@ -119,14 +119,13 @@ export class NewMapMenu {
 
     // the question before the town goes
     this.confirmEl = document.createElement('div');
-    this.confirmEl.className = 'newmap-confirm hidden';
+    this.confirmEl.className = 'panel newmap-confirm hidden';
     this.confirmEl.setAttribute('role', 'alertdialog');
     this.confirmEl.setAttribute('aria-label', t('newmap.create'));
     this.confirmEl.innerHTML = `
-      <p>${t('newmap.confirm')}</p>
-      <button class="export-go">${t('newmap.export-continue')}</button>
-      <button class="go">${t('newmap.continue')}</button>
-      <button class="stop">${t('cancel')}</button>`;
+      <div class="panel-head"><span>${t('newmap.create')}</span></div>
+      <div class="panel-body"><p>${t('newmap.confirm')}</p></div>
+      <div class="panel-foot"><button class="stop">${t('cancel')}</button><button class="export-go">${t('newmap.export-continue')}</button><button class="go">${t('newmap.continue')}</button></div>`;
     root.appendChild(this.confirmEl);
     this.confirmEl.querySelector('.export-go').addEventListener('click', () => {
       this.onExport?.();
@@ -202,7 +201,7 @@ export class NewMapMenu {
   // the question over the dialog (which waits, faded, behind it)
   ask(show, refocus = true) {
     if (show === this.asking) return;
-    reveal(this.confirmEl, show, { from: [0, 6], rows: 'p, button' });
+    reveal(this.confirmEl, show, { from: [0, 6], rows: '.panel-head, p, button' });
     this.el.classList.toggle('waiting', show);
     if (refocus) (show ? this.confirmEl.querySelector('.export-go') : this.el.querySelector('.create')).focus({ preventScroll: true });
   }
@@ -236,7 +235,7 @@ export class NewMapMenu {
       const name = optionName(s, s.options[i]);
       slider.value = i;
       slider.el.setAttribute('aria-valuetext', name);
-      if (s.pictured) this.el.querySelector(`[data-key="${s.key}"]`).title = `${settingName(s)}: ${name}`;
+      if (s.pictured) this.el.querySelector(`[data-key="${s.key}"]`).dataset.hint = name === settingName(s) ? name : `${settingName(s)}: ${name}`;
       else this.el.querySelector(`[data-key="${s.key}"] .value`).textContent = name;
     }
     this.preview.set({ hills: at.hills, lakes: this.choice.lakes, forest: at.forest, river: at.river }, { instant });

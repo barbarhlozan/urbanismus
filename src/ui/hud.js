@@ -39,15 +39,10 @@ const menuButtonIcon = () => {
 };
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-// a button in the Menu: its drawing, and its name (control.<act>) as its
-// title and as the word written beside it while pointed at or held
-const control = (act, title = t(`control.${act}`), label = title, icon = act) =>
-  `<button data-act="${act}" title="${title}" aria-label="${title}">${menuIcon(icon)}<span class="label" aria-hidden="true">${label}</span></button>`;
-
-// ms a finger rests on a Menu drawing before its name is written beside it,
-// and how long the name then stays
-const LONG_PRESS = 450;
-const TOLD = 1600;
+// a button in the Menu: its drawing, its name (control.<act>) said in a
+// hint bubble while pointed at or held (ui/hint.js)
+const control = (act, name = t(`control.${act}`)) =>
+  `<button data-act="${act}" data-hint="${name}" aria-label="${name}">${menuIcon(act)}</button>`;
 
 
 export class Hud {
@@ -105,7 +100,7 @@ export class Hud {
       else if (folded) shrink(controlsEl, apply);
       else resize(controlsEl, apply);
       menuBtn.setAttribute('aria-expanded', String(!folded));
-      menuBtn.title = t(folded ? 'controls.unfold' : 'controls.fold');
+      menuBtn.dataset.hint = t(folded ? 'controls.unfold' : 'controls.fold');
     };
     fold(true, false);
     controlsEl.addEventListener('click', (e) => {
@@ -118,31 +113,6 @@ export class Hud {
     });
     document.addEventListener('pointerdown', (e) => {
       if (!controlsEl.contains(e.target)) fold(true);
-    }, true);
-
-    // a finger held on a drawing: its name is written beside it a while,
-    // and lifting the finger then doesn't press it
-    let timer = 0, told = null, unsay = 0;
-    controlsEl.addEventListener('pointerdown', (e) => {
-      const btn = e.target.closest('button[data-act]');
-      clearTimeout(timer);
-      told = null;
-      if (e.pointerType !== 'touch' || !btn) return;
-      timer = setTimeout(() => {
-        told = btn;
-        for (const b of controlsEl.querySelectorAll('.telling')) b.classList.remove('telling');
-        btn.classList.add('telling');
-        clearTimeout(unsay);
-        unsay = setTimeout(() => btn.classList.remove('telling'), TOLD);
-      }, LONG_PRESS);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) controlsEl.addEventListener(type, () => clearTimeout(timer));
-    controlsEl.addEventListener('contextmenu', (e) => e.preventDefault()); // (a long press on Android)
-    controlsEl.addEventListener('click', (e) => {
-      if (told && e.target.closest('button') === told) {
-        told = null;
-        e.stopImmediatePropagation();
-      }
     }, true);
 
     this.buildMenu = new BuildMenu(root, tools, actions, world.history, { world, newAtStart });

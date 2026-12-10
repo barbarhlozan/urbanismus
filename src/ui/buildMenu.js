@@ -67,8 +67,9 @@ import { sketchLine, seedOf } from '../render/sketch.js';
 // (structures/index.js CATEGORIES, still what story/unlocks.txt names) are
 // shared out among tabs of what a village has: the houses, the village's
 // own (the shop, the pub, the bus stop – everything that isn't a house),
-// the farms (statek, stodola, JZD), the church and what stands to the
-// faith by the roads (the chapel, the wayside cross, the monument), the
+// the farms (statek, stodola, JZD), the church and the cemetery and what
+// stands to the faith by the roads (the chapel, the wayside cross, the
+// monument), the
 // ways (roads, paths, the railway), the land worked (the fields and the
 // meadow, the fence that closes a pasture, and the power line, strung
 // over them pole to pole as a fence is), the parks, and the small things,
@@ -77,7 +78,7 @@ import { sketchLine, seedOf } from '../render/sketch.js';
 const TABS = [{ id: 'homes', icon: 'housing' }, { id: 'village', icon: 'amenities' }, { id: 'farms', icon: 'farming' },
   { id: 'faith', icon: 'heritage' }, { id: 'roads', icon: 'transport' }, { id: 'fields', icon: 'fields' },
   { id: 'parks', icon: 'spaces' }, { id: 'small', icon: 'small' }, { id: 'decor', icon: 'decor' }];
-const FAITH = new Set(['church', 'chapel', 'wayside-cross', 'monument']);
+const FAITH = new Set(['church', 'chapel', 'wayside-cross', 'monument', 'cemetery']);
 const SMALL = new Set(['shed', 'outhouse', 'bee-house', 'well', 'phone-box', 'posed']);
 const DECOR = new Set(['washing-line', 'bench', 'hay-bales', 'street-lamp', 'noticeboard', 'loudspeaker']);
 const tabOf = (tool) => (!tool?.group ? null
@@ -133,15 +134,15 @@ export class BuildMenu {
     this.group = this.groups.some((g) => g.id === saved) ? saved : this.groups[0]?.id;
 
     const tile = (t) => `
-      <button class="bm-tool" data-tool="${t.id}" data-group="${tabOf(t) ?? ''}" title="${esc(t.label)}${t.hotkey ? ` (${esc(keyLabel(t.hotkey))})` : ''}" data-label="${esc(t.label)}">
+      <button class="bm-tool" data-tool="${t.id}" data-group="${tabOf(t) ?? ''}" data-label="${esc(t.label)}"${t.group ? '' : ` data-hint="${esc(t.label)}"${t.hotkey ? ` data-hint-key="${esc(keyLabel(t.hotkey))}"` : ''}`}>
         <span class="bm-icon">${toolIcon(t)}</span>
         <span class="bm-name">${esc(t.label)}</span>
         <span class="key">${esc(t.hotkey ? keyLabel(t.hotkey) : '')}</span>
       </button>`;
     // Zpět, Znovu, the camera (photo mode, P) and Terrain beside Erase: a
-    // drawing, its name in the title (styles.css .bm-loose)
+    // drawing, its name in a hint bubble (ui/hint.js; styles.css .bm-loose)
     const act = (name, icon, label, attrs = '', more = '') => `
-      <button class="bm-act ${more}" data-act="${name}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">
+      <button class="bm-act ${more}" data-act="${name}" ${attrs} data-hint="${esc(label)}" aria-label="${esc(label)}">
         <span class="bm-icon">${option(icon)}</span>
         <span class="bm-name">${esc(label)}</span>
       </button>`;
@@ -171,7 +172,7 @@ export class BuildMenu {
           ${act('undo', 'undo', t('undo'), 'disabled', 'bm-hist')}
           ${act('redo', 'redo', t('redo'), 'hidden', 'bm-hist')}
           ${shown.filter((t) => !t.group).map(tile).join('')}
-          <button class="bm-act hud-photo" data-act="photo" aria-pressed="false" title="${esc(t('control.photo'))} (P)" aria-label="${esc(t('control.photo'))}">
+          <button class="bm-act hud-photo" data-act="photo" aria-pressed="false" data-hint="${esc(t('control.photo.hint'))}" data-hint-key="P" aria-label="${esc(t('control.photo.hint'))}">
             <span class="bm-icon">${cameraIcon()}</span>
             <span class="bm-name">${esc(t('control.photo'))}</span>
           </button>
@@ -182,10 +183,10 @@ export class BuildMenu {
         <button class="bm-toggle" aria-label="${t('build.open')}"><span class="bm-label">${t('build')}</span></button>
         <span class="bm-opts"></span>
         <span class="bm-history">
-          <button data-act="undo" hidden title="${t('undo')}" aria-label="${t('undo')}">${option('undo')}<span>${t('undo')}</span></button>
-          <button data-act="redo" hidden title="${t('redo')}" aria-label="${t('redo')}">${option('redo')}<span>${t('redo')}</span></button>
+          <button data-act="undo" hidden aria-label="${t('undo')}">${option('undo')}<span>${t('undo')}</span></button>
+          <button data-act="redo" hidden aria-label="${t('redo')}">${option('redo')}<span>${t('redo')}</span></button>
         </span>
-        <button class="bm-drop" title="${t('build.drop')} (Esc)" aria-label="${t('build.drop')}">×<span class="key">Esc</span></button>
+        <button class="bm-drop" data-hint="${t('build.drop')}" data-hint-key="Esc" aria-label="${t('build.drop')}">×</button>
       </div>`;
     root.appendChild(this.el);
     this.panelEl = this.el.querySelector('.bm-panel');
@@ -362,7 +363,7 @@ export class BuildMenu {
     const name = b.querySelector('.bm-name');
     if (name.textContent === label) return;
     name.textContent = label;
-    b.title = label + (b.title.match(/ \([^)]*\)$/)?.[0] ?? '');
+    if (b.dataset.hint) b.dataset.hint = label;
     if (b.classList.contains('active')) this.labelEl.textContent = label;
   }
 
@@ -396,8 +397,7 @@ export class BuildMenu {
     for (const tab of this.el.querySelectorAll('.bm-tab')) {
       const k = [...this.groupKeys].find(([, id]) => id === tab.dataset.tab)?.[0];
       tab.querySelector('.key').textContent = k ?? '';
-      // (no title: the browser's own tooltip doesn't belong in the drawn
-      // menu – the tab's drawing says which group it is)
+      // (no hint: the tab's drawing says which group it is)
     }
     for (const g of this.groups) {
       const keys = new Map();
@@ -406,8 +406,6 @@ export class BuildMenu {
         const k = slotKey(i, cols);
         if (k) keys.set(k, b.dataset.tool);
         b.querySelector('.key').textContent = k ? keyLabel(k) : '';
-        const name = b.querySelector('.bm-name')?.textContent ?? b.dataset.label;
-        b.title = k ? `${name} (${keyLabel(k)})` : name;
       });
       this.slotKeys.set(g.id, keys);
     }
@@ -514,11 +512,13 @@ export class BuildMenu {
       this.optsEl.innerHTML = opts.map((a, i) => {
         const [name, value] = a.label.split(': ');
         const body = option(a.icon) ?? esc(value ?? name);
-        const title = `${name}${value ? `: ${value}` : ''}${a.key ? ` (${a.key})` : ''}`;
+        // just the drawing: its name and key in a hint bubble (ui/hint.js)
+        const said = `${name}${value ? `: ${value}` : ''}`;
         const on = a.on != null ? ` aria-pressed="${a.on}"${a.on ? ' class="on"' : ''}` : '';
-        return `<button data-opt="${i}"${on} title="${esc(title)}" aria-label="${esc(title)}">${body}${a.key ? `<span class="key">${esc(a.key)}</span>` : ''}</button>`;
+        const key = a.key ? ` data-hint-key="${esc(a.key)}"` : '';
+        return `<button data-opt="${i}"${on} data-hint="${esc(said)}"${key} aria-label="${esc(said)}">${body}</button>`;
       }).join('');
-      this.dockEl.querySelector('.bm-drop').title = `${actions.at(-1)?.label ?? t('done')} (Esc)`;
+      this.dockEl.querySelector('.bm-drop').dataset.hint = actions.at(-1)?.label ?? t('done');
     }
     return true;
   }

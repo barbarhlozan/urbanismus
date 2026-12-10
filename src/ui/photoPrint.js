@@ -57,8 +57,8 @@ export class PhotoPrint {
         <div class="photo-frame">${svg}</div>
       </div>
       <div class="photo-buttons">
-        ${UNLOCKS.allowsControl('export') ? `<button data-act="save" title="${t('photo.save')}" aria-label="${t('photo.save')}">${menuIcon('export')}</button>` : ''}
-        <button class="close" data-act="close" title="${t('close')}" aria-label="${t('close')}">×</button>
+        ${UNLOCKS.allowsControl('export') ? `<button data-act="save" data-hint="${t('photo.save')}" aria-label="${t('photo.save')}">${menuIcon('export')}</button>` : ''}
+        <button class="close" data-act="close" aria-label="${t('close')}">×</button>
         ${end ? `<button class="photo-end" data-act="end">${t('photo.end')}</button>` : ''}
       </div>`;
     this.el.classList.remove('hidden');

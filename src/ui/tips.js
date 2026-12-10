@@ -74,7 +74,7 @@ export class Tips {
       if (key !== this.cardKey) {
         this.cardKey = key;
         // ↻ Tab (or the wheel) · ▦ Space – pictures and keys, no sentences
-        this.card.innerHTML = acts.map((a) => `<span class="tip-pair" title="${a.label}">${option(a.icon) ?? ''}<span class="tip-key">${a.key}</span>${a.icon === 'rotate' ? `<span class="tip-or">/</span>${WHEEL}` : ''}</span>`).join('');
+        this.card.innerHTML = acts.map((a) => `<span class="tip-pair">${option(a.icon) ?? ''}<span class="tip-key">${a.key}</span>${a.icon === 'rotate' ? `<span class="tip-or">/</span>${WHEEL}` : ''}</span>`).join('');
       }
       if (!acts.length) return reveal(this.card, false);
       const w = this.card.offsetWidth || 200;

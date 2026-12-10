@@ -48,7 +48,7 @@ to Dědina, and the summer cinema, playground, flower beds and forest park belon
 Shortcuts come in two steps that follow the Build menu: the **number row** opens a group
 (**1** Domy, **2** Obec – the Jednota, the pub, the penzion, the bus stop –, **3** Hospodářství – the
 statek and velký statek, the stodola, the JZD –, **4** Víra – the chapel, the wayside cross, the
-church, the monument –, **5** Cesty, **6** Pole a pastviny – the fence, the fields, the meadow and
+church, the monument, the cemetery (walled, open, or the old one with its graves scattered: **Space**) –, **5** Cesty, **6** Pole a pastviny – the fence, the fields, the meadow and
 the power line –, **7** Parky, **8** Drobné stavby – the shed, the outhouse, the včelín, the well,
 the phone box, the posed –, **9** Ozdoby – the washing line, the bench, the hay bales, the street
 lamp, the noticeboard, the loudspeaker; the numbers are on the tabs), and the **letter rows**

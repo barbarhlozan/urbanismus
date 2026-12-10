@@ -128,15 +128,15 @@ house-wide.blurb
   en: Two houses under one roof, a house with a barn or a field
 
 family_house
-  cs: Domek
-  en: Little house
+  cs: Dům
+  en: House
 
 family-house.blurb
   cs: Kostka nebo vila se zahrádkou
   en: A cube house or a villa with a garden
 
 vymenek
-  cs: Domek se zahradou
+  cs: Dům se zahradou
   en: House with a garden
 
 vymenek.blurb
