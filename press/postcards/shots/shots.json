@@ -703,24 +703,35 @@
     "seed": null,
     "name": "Týnec",
     "kind": "photo",
-    "what": "ruční: statek"
+    "what": "ruční: statek",
+    "ink": "blue"
   },
   "r2": {
     "seed": null,
     "name": "Lipnice pod Radhoštěm",
     "kind": "photo",
-    "what": "ruční: kaplička v kopcích"
+    "what": "ruční: kaplička v kopcích",
+    "ink": "blue"
   },
   "r3": {
     "seed": null,
     "name": "Nový Habrov",
     "kind": "photo",
-    "what": "ruční: domy u jezera"
+    "what": "ruční: domy u jezera",
+    "ink": "blue"
   },
   "r4": {
     "seed": null,
     "name": "Dlouhé Dolany",
     "kind": "photo",
-    "what": "ruční: statek za polem"
+    "what": "ruční: statek za polem",
+    "ink": "blue"
+  },
+  "r5": {
+    "seed": null,
+    "name": "Petrovice na Moravě",
+    "kind": "photo",
+    "what": "ruční: kostel twin z dálky",
+    "ink": "blue"
   }
 }

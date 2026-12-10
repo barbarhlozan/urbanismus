@@ -63,10 +63,11 @@ const front = page(cards.map((c, i) => {
   return frontHTML(CARD, `shots/${c.id}.png`, c.name, `left:${x}mm;top:${y}mm`);
 }).join(''));
 
-// the backs: all alike but for their hand-drawn lines (faces.mjs)
+// the backs: all alike but for their hand-drawn lines and the ink, the
+// pen's the front was drawn with (faces.mjs)
 const back = page(cards.map((c, i) => {
   const [x, y] = cell(i, true);
-  return backHTML(CARD, { seed: 7 + i, style: `left:${x}mm;top:${y}mm` });
+  return backHTML(CARD, { seed: 7 + i, style: `left:${x}mm;top:${y}mm`, ink: BACK.inks[c.ink] ?? BACK.ink });
 }).join(''));
 
 writeFileSync(join(DIR, 'front.html'), front);

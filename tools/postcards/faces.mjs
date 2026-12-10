@@ -16,7 +16,7 @@ export const facesCSS = (card) => `
 .face > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .face .name { position: absolute; left: ${card.bleed + card.name.left}mm; bottom: ${card.bleed + card.name.bottom}mm; font-size: ${card.name.pt}pt; line-height: 1; white-space: nowrap; text-shadow: ${rim(card.name.pt / 21)}; }
 .face .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.face .lines path { fill: none; stroke: ${BACK.ink}; stroke-width: ${(0.25 * Math.sqrt(card.w / 148)).toFixed(3)}; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.face .lines path { fill: none; stroke: currentColor; stroke-width: ${(0.25 * Math.sqrt(card.w / 148)).toFixed(3)}; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .face .qr { position: absolute; }
 .face .qr svg { display: block; width: 100%; height: auto; }
 /* written on the line: the letters' foot on it */
@@ -31,8 +31,9 @@ export const frontHTML = (card, src, name, style = '') =>
 // line down the middle; on the right, where the stamp goes, the link as
 // a QR code, and on the address lines the game's name, where to get it
 // and who made it. The lines drawn by hand, a little unsteady, as the
-// game's are (each card's its own way: `seed`).
-export function backHTML(card, { seed = 7, style = '' } = {}) {
+// game's are (each card's its own way: `seed`), in the ink of its front's
+// picture (`ink`).
+export function backHTML(card, { seed = 7, style = '', ink = BACK.ink } = {}) {
   const { w, h, bleed } = card, k = w / 148;
   const rnd = mulberry32(seed);
   const hand = (pts) => {
@@ -55,9 +56,9 @@ export function backHTML(card, { seed = 7, style = '' } = {}) {
   const stamp = [w - 8 * k - q, 8 * k]; // the QR's top left
   const lines = [hand([[mid, 12 * k], [mid, h - 12 * k]]), ...rows.map((y) => hand([[right[0], y], [right[1], y]]))];
   const room = right[1] - right[0] - 3 * k;
-  return `<div class="face back" style="${style}" data-room="${room}">
+  return `<div class="face back" style="${style};color:${ink}" data-room="${room}">
 <svg class="lines" viewBox="${-bleed} ${-bleed} ${w + 2 * bleed} ${h + 2 * bleed}">${lines.join('')}</svg>
-<div class="qr" style="left:${bleed + stamp[0]}mm;top:${bleed + stamp[1]}mm;width:${q}mm">${qrSVG(BACK.url, { quiet: 0, ink: BACK.ink })}</div>
+<div class="qr" style="left:${bleed + stamp[0]}mm;top:${bleed + stamp[1]}mm;width:${q}mm">${qrSVG(BACK.url, { quiet: 0, ink })}</div>
 ${BACK.lines.map((t, i) => `<div class="on-line" style="left:${bleed + right[0] + 2 * k}mm;top:${bleed + rows[i]}mm">${esc(t)}</div>`).join('')}
 </div>`;
 }

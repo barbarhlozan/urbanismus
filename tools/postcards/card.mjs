@@ -24,6 +24,9 @@ export const PX = 8;
 
 export const BACK = {
   ink: '#2b2925',
+  // the inks a card's back may be written in (shots.json `ink`): the blue
+  // pen's for the pictures drawn in blue
+  inks: { blue: '#424493' },
   paper: '#ebe7dd', // the game's paper, round the names on the fronts
   text: 'Malá černobílá hra o stavění vesnice, celá kreslená perem. Vyveď cestu, postav chalupy, kostel a hospodu – a dívej se, jak se ve vsi žije.',
   link: 'mlozanek.itch.io/dedina',
