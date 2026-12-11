@@ -220,6 +220,8 @@ export class Kecy {
       for (let i = 0; i < kec.lines.length; i++) {
         if (this.world.structures.get(s.id) !== s) break;
         const { who, text } = kec.lines[i];
+        // (looked away meanwhile: back to it, so the line stands over it)
+        if (i && this.inView?.(s) === false) await this.look?.(s);
         const said = this.dialogue.say(who, text, { at: s });
         if (i < kec.lines.length - 1) {
           await said;

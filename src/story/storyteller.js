@@ -1188,9 +1188,12 @@ export class Storyteller {
           const spot = this.isSpot(place);
           const at = narrator || !place ? null : spot ? this.actorFor(place, step.speaker) : this.standing(place);
           // a new place: the view glides over to it before the line (main.js);
-          // out on the map, to the spot, not from one speaker to the next
+          // out on the map, to the spot, not from one speaker to the next –
+          // and back to it if it's gone from sight meanwhile (the player
+          // looked away, another talk took the view): off screen, the line
+          // would stand at the screen's edge, as if said by nobody there
           const view = at && spot ? this.spotMark(place) : at;
-          if (view && view.id !== this.looked?.id) await this.look?.(view);
+          if (view && (view.id !== this.looked?.id || this.inView?.(view) === false)) await this.look?.(view);
           this.looked = view ?? this.looked;
           await this.dialogue.say(step.speaker, fill(step), { at, crowd: this.crowd && !!at });
           quiet = 0;
