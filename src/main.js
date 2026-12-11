@@ -1289,6 +1289,11 @@ function loop(now) {
   // the New map dialog: the town stands still behind it (nobody's watching,
   // and a still picture is cheap to blur), and carries on when it closes
   if (newMapMenu.open) return;
+  // …and while a photo's print is out: the town as it was when it was
+  // taken, so the print is drawn in (and kept for the chronicle) without
+  // the map being drawn again under it every frame – on a slow machine that
+  // took most of each frame, and the drawing-in stuttered
+  if (photoPrint.open) return;
   try {
     const simDt = clock.step(dt);
     world.time = clock.elapsed;

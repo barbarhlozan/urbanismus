@@ -38,6 +38,8 @@ export class PhotoPrint {
     root.appendChild(this.el);
     this.el.addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
+      // (a click on the drawing: done at once, for whoever won't wait)
+      if (!act && e.target.closest('.photo-sheet')) this.settle();
       if (act === 'close') this.hide();
       if (act === 'save') this.save();
       if (act === 'end') this.end();

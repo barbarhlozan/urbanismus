@@ -115,7 +115,8 @@ set tutorials = true
 
 # 1. Ráno u Jiřiny – starts: Jiřina's and Milada's cottages – opens: Václav's house
 # (the large one), grain, and the small things: the footpath (the
-# villagers' ways are the player's to lay), a bench, a well and trees
+# villagers' ways are the player's to lay), benches, wells and trees – a few
+# of each (`allow`), so the village stays a village and not a park
 ::Rano::
 at jirina
 hour 7
@@ -186,9 +187,9 @@ Milada: Můžeš jít se mnou a pak kouknem na ty ovce
   en: You can come with me and then we'll look at the sheep
 set louka_bylo = meadow_area
 unlock meadow
-unlock bench
-unlock well
-unlock tree
+allow bench 4
+allow well 2
+allow tree 10
 ::
 
 # 3. Na louce (venku) – starts: a bit of meadow – opens: the farm
@@ -285,7 +286,7 @@ Václav: Pojď, stejně tu neni
   en: Come on, he's not here anyway
 
 home hynek = hospoda "Hynek" "Hospoda Hynka"
-unlock posed
+allow posed 2
 allow only hospoda 1
 ::
 
@@ -476,7 +477,7 @@ Hynek: Tak ještě jedno?
   en: One more, then?
 
 sound
-unlock street-lamp
+allow street-lamp 6
 weather storm hold
 unlock fence
 ::
