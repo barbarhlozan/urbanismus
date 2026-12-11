@@ -9,6 +9,7 @@ game, and the game needs nothing from here.
     npm start          # the game from the repo's files, in the app's window
     npm run dev        # the same with ?dev (the dev console, the Catalogue)
     npm run dist       # the installer for this computer, in desktop/dist/
+    npm run itch       # the game for the browser, zipped for itch.io (HTML), in desktop/dist/
 
 `npm run dist` builds for the system it runs on: a `.dmg` on a Mac, an installer (`.exe`) on
 Windows, an AppImage on Linux. `npx electron-builder --dir` makes just the app folder, to try.
@@ -21,6 +22,8 @@ Windows, an AppImage on Linux. `npx electron-builder --dir` makes just the app f
 - What goes into the app is the `extraResources` list in `package.json`: the game's own files,
   not labs/, press/, tests/, tools/, docs/ or drawings/. A new top-level folder the game loads
   from has to be added there.
+- Neither carries `sounds/radio-song.mp3` (under copyright, sounds/README.md): the radio is
+  quiet in what's published. On itch the zip is uploaded as an HTML game, `index.html` at its top.
 - The saves live in the app's own data folder, apart from the browser's: a town played in the
   browser isn't in the app (Otevřít ze souboru brings one over).
 - Links out (the credits) open in the browser.

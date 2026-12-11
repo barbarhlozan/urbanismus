@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "itch": "cd .. && rm -f desktop/dist/dedina-itch.zip && mkdir -p desktop/dist && zip -rq desktop/dist/dedina-itch.zip index.html styles.css manifest.webmanifest src structures features story text fonts icons sounds textures -x sounds/radio-song.mp3 '*.DS_Store' '*/._*'"
   },
   "devDependencies": {
     "electron": "45.5.0",
@@ -37,7 +38,8 @@
           "fonts/**",
           "icons/**",
           "sounds/**",
-          "textures/**"
+          "textures/**",
+          "!sounds/radio-song.mp3"
         ]
       }
     ],
