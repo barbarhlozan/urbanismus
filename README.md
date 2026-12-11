@@ -215,8 +215,11 @@ closing sheet's button goes to the main menu. It is told
 from its own `story/showcase/` (`unlocks.txt`, `story.txt`, `kecy.md`), keeps its own save, and
 starts on `story/showcase/map.json`: a pond off to one side for the village to grow round, a
 narrow road winding in to it from the map's edge, woods to the north and wild meadows, laid out in
-`tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with three cottages and the footpath; the Ohrada opens after the evening at the pub, and the night waits for a bit of it drawn. The first cottage built is Jiřina's, the next
-Milada's; Václav's is the large one (house-wide) opened after. Pointed at, a home the story
+`tools/showcase-map.mjs` (run it again after changing the layout). It goes straight into the town, starting with two cottages and nothing else (the Build menu shows just them); the first talk, at Jiřina's, opens the large house, grain, the footpath, a bench, a well and trees; the Ohrada opens after the evening at the pub, and the night waits for a bit of it drawn. The first cottage built is Jiřina's, the next
+Milada's; Václav's is the large one (house-wide) opened after. A home the story named, once
+built, puts the tool down and leaves the Build menu folded: opened again, its tile reads the
+next one's name (Dům Milady). The eraser leaves the story's own buildings be (a `home`, a
+`pick`): it doesn't take them, so their place never opens again. Pointed at, a home the story
 named tells whose it is over its roof (Dům Jiřiny, Hospoda Hynka), as a hill tells its name.
 Talk bubbles and the three dots hang over a building's roof, not the middle of its plot. Its
 story sets `tutorials` on: for a first game the new dot is bigger, the first building in hand
@@ -235,7 +238,7 @@ is – from where they were last seen, the scene before, or else out of their do
 into sight on the way from there (the dots come once they're there); when it's over they're
 gone. For a scene told by the clock they set off early enough to be there at its hour, so the
 player sees where it'll be (not while the clock waits for a building). Nobody stands in the
-water. They keep to a footpath or lane that runs their way, even when it's
+water, nor walks across it: where it lies in the way they go round by the shore. They keep to a footpath or lane that runs their way, even when it's
 a good deal longer than across, and go over the grass only to it and from it (or all the way,
 with no path that way); off it they don't walk quite straight. They stand a moment out of the
 door and at it before going in, get going and slow down as people do, and round the corners.
@@ -262,8 +265,8 @@ again; so does the stand left untouched for 2 minutes once the story has begun (
 At the stand the Menu (≡) holds one thing, **Začít znovu**: the showcase from its beginning.
 At the stand: **Ctrl+Alt+R** starts the showcase again from the beginning (from anywhere, the
 main menu too), **Ctrl+Alt+S** leaves it for the main menu and the free game. With `?dev`,
-`cmd.story.goto('Branch')` jumps to a scene, the ones before it taken as told (what they open
-opened), and `cmd.story.times()` lists when each scene began, had its dots clicked and ended, to
+`cmd.story.goto('Branch')` jumps to a scene, even in the middle of another (that one is broken
+off), the ones before it taken as told (what they open opened), and `cmd.story.times()` lists when each scene began, had its dots clicked and ended, to
 time a playtest. While the showcase's story is still going, the village's own kecy keep quiet,
 and the print of a photo has no download button (`export` is locked); the camera's Take button
 works without placing the photographer first.

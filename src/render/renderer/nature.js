@@ -1,7 +1,7 @@
 // Trees and weather on the map (Renderer methods; see renderer.js): trees
 // swaying in the wind, smoke and fire, and the mist lying in the valleys.
 
-import { MIST, FLOOD, mistLevel, mistSurface, mistSVG, floodSVG, coverSVG, mistIn, mistOut } from '../mist.js';
+import { MIST, FLOOD, mistLevel, mistSurface, mistSVG, floodSVG, coverSVG, mistIn, mistOut, mistHold } from '../mist.js';
 import { drawEnabled } from '../draw.js';
 import { SVGNS, VIEW_SETTLE, r2, detailRank, TREE_SWAY } from './shared.js';
 
@@ -27,6 +27,7 @@ export class NatureDrawing {
   // lean would paint it all again.
   swayTrees(time, strength) {
     const S = TREE_SWAY;
+    strength *= Math.max(0, 1 - (this.light?.night ?? 0) / S.still);
     if (this.turning || performance.now() - this.movedAt < VIEW_SETTLE) return;
     const on = strength > 0 && this.drawn.zoom >= S.minZoom;
     if (!on && this.swayIdle) return;
@@ -153,7 +154,11 @@ export class NatureDrawing {
     }
     const layer = this.layers.mist;
     const fade = flood ? FLOOD.fade : MIST.fade;
-    if (animate) for (const old of layer.querySelectorAll(':scope > g:not(.leaving)')) mistOut(old, { seed, fade });
+    // (the flood rising: the water already there stays whole under the next
+    // step coming in over it, and goes once that's in – fading the one out
+    // as the other comes, the ground showing through both, it blinks)
+    const hold = flood && level != null && level > (this.mistLevel ?? -Infinity);
+    if (animate) for (const old of layer.querySelectorAll(':scope > g:not(.leaving)')) (hold ? mistHold : mistOut)(old, { seed, fade });
     else layer.innerHTML = '';
     if (svg) {
       const g = layer.appendChild(document.createElementNS(SVGNS, 'g'));
@@ -176,7 +181,7 @@ export class NatureDrawing {
     animate &&= e.shown !== false;
     const seed = detailRank(e.key ?? '') * 1e9;
     for (const old of e.g.querySelectorAll(':scope > .mist-cover:not(.leaving)')) {
-      if (animate) mistOut(old, { seed, owner: e.g, fade: this.flooding ? FLOOD.fade : MIST.fade });
+      if (animate) (this.flooding && this.mistRising ? mistHold : mistOut)(old, { seed, owner: e.g, fade: this.flooding ? FLOOD.fade : MIST.fade });
       else old.remove();
     }
     if (!animate) for (const old of e.g.querySelectorAll(':scope > .mist-cover')) old.remove();

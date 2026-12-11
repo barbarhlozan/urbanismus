@@ -453,8 +453,9 @@ export class BuildMenu {
   }
 
   // The rail halfway down the window (but under the top bar), the drawer
-  // beside it from the rail's top – or starting higher, up to the top bar,
-  // when its group wouldn't fit below that; only then does it scroll.
+  // beside it level with the tab that opened it, so the tiles come out where
+  // the eye already is – lifted as far as it must be to stay above the dock
+  // (up to the top bar); only then does it scroll.
   place() {
     const s = this.el.style, p = this.panelEl.style;
     if (!this.rail) {
@@ -467,11 +468,12 @@ export class BuildMenu {
     const top = Math.max(highest, Math.round((innerHeight - this.railEl.offsetHeight) / 2));
     s.top = `${top}px`;
     if (this.folded && !this.el.classList.contains('folding')) return;
-    const below = innerHeight - top - room;
     const tall = this.headEl.offsetHeight + this.bodyEl.scrollHeight + 2;
-    const lift = Math.min(top - highest, Math.max(0, tall - below));
-    p.marginTop = `${-lift}px`;
-    p.maxHeight = `${below + lift}px`;
+    const tab = this.el.querySelector(`.bm-tab[data-tab="${this.group}"]`);
+    const level = tab ? tab.getBoundingClientRect().top - this.railEl.getBoundingClientRect().top : 0;
+    const off = Math.max(highest - top, Math.min(level, innerHeight - room - top - tall));
+    p.marginTop = `${off}px`;
+    p.maxHeight = `${innerHeight - room - top - off}px`;
   }
 
   // A panel hanging from the top bar (Colours, Debug) opens beside the

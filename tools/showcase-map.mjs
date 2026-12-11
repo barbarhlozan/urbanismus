@@ -20,11 +20,16 @@ import { SHOWCASE } from '../src/story/showcase.js';
 const LAYOUT = {
   hilliness: 0.3,   // gentle ground: the cottages go anywhere
   rockiness: 0,
-  // the pond: the dots within an oval [x, y, rx, ry] round its middle
-  pond: [8.5, 17, 2.4, 2.1],
+  // the pond: the dots within an oval [x, y, long, across] round its
+  // middle, laid as the view sees it – `long` up and down the screen (along
+  // x + y), `across` from side to side – its shore pushed in and out a
+  // little (`wobble`: how far, a share of the radius) so it's no plain ring
+  pond: [8.6, 16.8, 3.1, 2.25], wobble: 0.12, lobes: [],
   // the narrow road in from the map's edge, winding, through these points
-  // to its end by the pond (the first out past the edge)
-  road: [[27, 23], [23.5, 21.2], [21, 21.8], [18.2, 20.2], [15.8, 20.6], [13.4, 19.1], [11.6, 19.4]],
+  // to its end by the pond (the first out past the edge): one long uneven
+  // sweep, not an even zigzag – and points far enough apart that it stays a
+  // curve (too tight, easeBends joins them with straight legs)
+  road: [[27, 22.6], [24.0, 23.0], [21.0, 21.6], [18.6, 21.4], [16.0, 20.2], [13.8, 19.9], [11.8, 19.3]],
   // the woods: thick inside these circles [x, y, r], thinning out at the rim
   woods: [[7, 7, 6.5], [14, 2.5, 5], [3, 14, 4], [22, 5, 4.5]],
   // a few trees on their own, by the pond and along the road
@@ -45,10 +50,14 @@ const { grid, terrain } = world;
 
 // the pond
 {
-  const [cx, cy, rx, ry] = LAYOUT.pond;
+  const [cx, cy, rx, ry] = LAYOUT.pond, k = LAYOUT.wobble;
+  // (the radius going in and out round it, unevenly: a few waves together)
+  const reach = (a) => 1 + k * (Math.sin(2 * a + 0.7) * 0.6 + Math.sin(3 * a + 2.1) * 0.3 + Math.sin(5 * a + 0.4) * 0.25);
   for (let i = 0; i < grid.size; i++) {
     const [x, y] = grid.xy(i);
-    if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) terrain.water[i] = 1;
+    const dx = (x - cx + y - cy) / Math.SQRT2 / rx, dy = (x - cx - (y - cy)) / Math.SQRT2 / ry;
+    if (Math.hypot(dx, dy) <= reach(Math.atan2(dy, dx))) terrain.water[i] = 1;
+    if (LAYOUT.lobes.some(([lx, ly, r]) => Math.hypot(x - lx, y - ly) <= r)) terrain.water[i] = 1;
   }
 }
 

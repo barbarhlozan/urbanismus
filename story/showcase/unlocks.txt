@@ -1,15 +1,11 @@
 # What the showcase starts with (docs/showcase-plan.md). Names and commands
 # as in story/unlocks.txt; the story (story.txt here) opens the rest.
 
-# three cottages to begin with; the story opens more
+# two cottages and nothing else to begin with – Jiřina's, then Milada's:
+# the small things come after the first talk, at Jiřina's (story.txt), and
+# the story opens more
 lock all
-allow only house 3
-# from the start, beside the story's buildings: the footpath (the
-# villagers' ways are the player's to lay), and a bench, a well and trees
-unlock footpath
-unlock bench
-unlock well
-unlock tree
+allow only house 2
 
 # a visitor stays in the game: no new map, files or settings, and at the
 # stand (?showcase in the address) no way out to the main menu (played from

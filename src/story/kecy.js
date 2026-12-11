@@ -154,6 +154,13 @@ export class Kecy {
     this.dots.hide();
   }
 
+  // The story's dots taken away unclicked (a branch broken off).
+  unwait() {
+    if (!this.story) return;
+    this.story = null;
+    this.dots.hide();
+  }
+
   // The story's `dots` (storyteller.js): the three dots over that house,
   // the kec waiting meanwhile given up; resolves when they or the house
   // are clicked.

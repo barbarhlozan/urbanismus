@@ -144,7 +144,7 @@ test('goto skims what comes before', async () => {
   const dialogue = { say: async (who, text) => { said.push(text); }, choose: async () => 0, close() {} };
   const teller = new Storyteller({ world: w, dialogue, config: CONFIG });
   teller.script = parseStory('if house >= 1 trigger A\nif house >= 2 trigger B\n::A::\nX: a\nallow house 4\n::\n::B::\nX: b\n::');
-  assert.equal(teller.goto('B'), true);
+  assert.equal(teller.goto('B'), 'b told');
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(said, ['b']);
   assert.deepEqual(w.story.seen, ['a', 'b']);
@@ -153,6 +153,30 @@ test('goto skims what comes before', async () => {
   teller.reset();
   assert.equal(UNLOCKS.left('house'), Infinity);
   UNLOCKS.setWorld(flatWorld());
+});
+
+// goto while a branch waits on its dots: that one broken off (its dots
+// taken away, never going on), the other told; a wrong name says so.
+test('goto breaks off the branch being told', async () => {
+  const w = flatWorld(30, 30);
+  const said = [];
+  const dialogue = { say: async (who, text) => { said.push(text); }, choose: async () => 0, close() {}, abandon() { said.push('(dropped)'); } };
+  const teller = new Storyteller({ world: w, dialogue, config: CONFIG });
+  const house = w.placeStructure('house', w.grid.index(10, 10));
+  teller.script = parseStory('::A::\npick h = oldest house\nat h\ndots\nX: a\n::\n::B::\nX: b\n::');
+  let click, unwaited = false;
+  teller.waitAt = (s) => new Promise((r) => { assert.equal(s, house); click = r; });
+  teller.unwait = () => { unwaited = true; };
+  teller.play('A');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(teller.goto('B'), 'a broken off, b told');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.ok(unwaited);
+  click(); // (the old dots, had they been clicked: A goes no further)
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(said, ['(dropped)', 'b']);
+  assert.equal(teller.telling, false);
+  assert.match(teller.goto('Nope'), /no branch "Nope"/);
 });
 
 // `hour` and `weather`: in a branch, and in unlocks.txt for a town just
@@ -241,25 +265,40 @@ test('a spot is no building', () => {
   assert.deepEqual(s.errors.map((e) => e.line).sort(), [3, 4]);
 });
 
-// Walking up, each goes straight to their place: no two ways cross.
-test('the ways to a spot do not cross', async () => {
+// Walking up to a spot: one after another along the one way there, from
+// the nearest house, each on at its end to their own place round it.
+test('the ways to a spot: one after another, from the village', async () => {
   const w = flatWorld(30, 30);
   w.paintCrops([[8, 8], [12, 8]], 2, 'meadow');
+  const house = w.placeStructure('house', w.grid.index(22, 22));
   const actors = new Map();
   const teller = new Storyteller({ world: w, agents: { actors }, dialogue: {}, config: CONFIG });
   teller.script = parseStory(`::A::\nspot louka = meadow\n::`);
-  const cross = ([a, b], [c, d]) => {
-    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
-  };
-  for (let round = 0; round < 20; round++) {
-    w.story.spots = { louka: teller.spotAt('meadow') };
-    teller.stage({ name: 'louka' }, ['A', 'B', 'C', 'D', 'E'].map((who) => ({ kind: 'say', speaker: who })));
-    const ways = [...actors.values()].map((a) => [[a.x, a.y], a.to]);
-    assert.equal(ways.length, 5);
-    for (let i = 0; i < ways.length; i++) for (let j = i + 1; j < ways.length; j++) assert.ok(!cross(ways[i], ways[j]), `round ${round}: ${i} and ${j}`);
-    for (const a of actors.values()) teller.land(a);
-    teller.unstage();
+  w.story.spots = { louka: teller.spotAt('meadow') };
+  teller.stage({ name: 'louka' }, ['A', 'B', 'C'].map((who) => ({ kind: 'say', speaker: who })));
+  const all = [...actors.values()];
+  assert.equal(all.length, 3);
+  // all from one point, the nearer the house than the spot is
+  const from = [all[0].x, all[0].y], [cx, cy] = w.story.spots.louka, [hx, hy] = w.centerOf(house);
+  assert.ok(all.every((a) => a.x === from[0] && a.y === from[1]));
+  assert.ok(Math.hypot(hx - from[0], hy - from[1]) < Math.hypot(hx - cx, hy - cy));
+  // the same way, but for where each ends; one after another
+  const ways = all.map((a) => [a.to, ...a.path]);
+  assert.deepEqual(ways[1].slice(0, -1), ways[0].slice(0, -1));
+  assert.notDeepEqual(ways[1].at(-1), ways[0].at(-1));
+  assert.ok(all[0].hidden < all[1].hidden && all[1].hidden < all[2].hidden);
+  teller.unstage();
+});
+
+// Over the grass round a pond: by its bank, never into the water.
+test('a way over the grass goes round the water', () => {
+  const w = flatWorld(30, 30);
+  for (let y = 12; y <= 17; y++) for (let x = 12; x <= 17; x++) w.terrain.water[w.grid.index(x, y)] = 1;
+  const teller = new Storyteller({ world: w, agents: { actors: new Map() }, dialogue: {}, config: CONFIG });
+  const pts = [[8, 14.5], ...teller.wayBetween([8, 14.5], [21, 14.5], 'x')];
+  for (let i = 1; i < pts.length; i++) {
+    const [p, q] = [pts[i - 1], pts[i]], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    for (let t = 0; t <= l; t += 0.05) assert.ok(teller.dryAt(p[0] + ((q[0] - p[0]) * t) / l, p[1] + ((q[1] - p[1]) * t) / l, 0), `wet at ${p}`);
   }
 });
 

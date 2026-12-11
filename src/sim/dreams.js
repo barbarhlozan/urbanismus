@@ -8,9 +8,11 @@
 // people and cars are gone –
 // nobody is about, only the animals – and then:
 //
-//   herd     a great herd of deer runs wild straight across the land,
-//            through yards and fences, the hooves heard as they go
-//            (DeerSystem.stampede)
+//   herd     deer come out of the dark one by one all round the middle of
+//            the view (the pond, in the showcase), faint and then clear, and
+//            stand looking at it (DeerSystem.gather); `{ run: true }`: a
+//            great herd runs wild straight across the land instead, through
+//            yards and fences, the hooves heard as they go (stampede)
 //   fire     every house catches, one after another within a few breaths,
 //            and burns, nobody coming; nothing is burnt when you wake
 //            (render/fire.js setDream)
@@ -74,7 +76,8 @@ export class Dreams {
   }
 
   // A dream begins (or another joins it): `kind` one of DREAMS. opts:
-  //   herd   { count, angle, wide, speed }
+  //   herd   { count, ring, over } round the view's middle, or with `run`
+  //          { count, angle, wide, speed } across the land
   //   fire   { spread, ramp }  seconds over which they catch; to ablaze
   //   fields { speed, angle }  grid steps a second the fire walks
   //   flood  { height, step, every }  how high it comes (share of the way
@@ -95,7 +98,7 @@ export class Dreams {
     on.kinds.add(kind);
     renderer.dreaming = true;
     if (kind === 'herd') {
-      on.herd = this.deer.stampede({ at: this.viewMiddle(), ...opts });
+      on.herd = opts.run ? this.deer.stampede({ at: this.viewMiddle(), ...opts }) : this.deer.gather({ at: this.viewMiddle(), ...opts });
       on.hooves = 0;
     } else if (kind === 'fire') {
       on.fire.houses = { ids: new Set(world.structures.keys()), at: world.time, spread: opts.spread ?? 5, ramp: opts.ramp ?? 9 };
@@ -316,13 +319,14 @@ export class Dreams {
     if (on.herd) {
       // the prints they leave, one every so far each runs
       for (const m of on.herd.members) {
+        if (m.at != null && on.herd.time < m.at) continue; // (a gathering's: once it's there)
         if (m.walked - (m.printed ?? -1) < 0.15) continue;
         m.printed = m.walked;
         const { width, height } = this.world.grid;
         if (m.x > 0 && m.y > 0 && m.x < width - 1 && m.y < height - 1) this.edge.print(m.x, m.y, m.facing);
       }
-      // the hooves, now and again while they run
-      if ((on.hooves -= dt) <= 0) {
+      // the hooves, now and again while they run (a gathering stands silent)
+      if (on.herd.state === 'run' && (on.hooves -= dt) <= 0) {
         on.hooves = 8;
         this.ambience?.trample?.();
       }

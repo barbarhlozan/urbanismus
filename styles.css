@@ -578,7 +578,10 @@ body.touch { --bar-h: 44px; }
    the pen, as big as the bar lets it be; pointed at, the time written
    beside it (or Přetočit na 10:00); a click winds it on when it can. Stopped till something's built, its
    hands go grey. */
-.hud .story-clock { padding: 0 6px; }
+/* (#ui: over the .close look, which has no padding) room for the time
+   written beside it, clear of the pen frame's edge */
+#ui .hud .story-clock { padding: 0 6px; }
+#ui .hud .story-clock:is(:hover, .tip-time) { padding-right: 11px; }
 #ui .hud .story-clock .stat-icon { width: calc(var(--bar-h) - 12px); height: calc(var(--bar-h) - 12px); flex: 0 0 auto; }
 .hud .story-clock .ticks { stroke-width: 0.8 !important; }
 #ui .hud .story-clock[aria-disabled="true"] { cursor: default; }

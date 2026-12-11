@@ -13,7 +13,7 @@
 // the canvas's multisampling.
 //
 //   const pen = GLMovers.make(canvas)   (null without WebGL2)
-//   pen.begin(camera, stroke); pen.draw(shapes, sx, sy, k, mirror, shear, squash); … pen.end()
+//   pen.begin(camera, stroke); pen.draw(shapes, sx, sy, k, mirror, shear, squash, alpha); … pen.end()
 
 import { program, rgb } from './common.js';
 import { THEME } from '../../theme.js';
@@ -191,11 +191,11 @@ export class GLMovers {
     return x > -MARGIN && y > -MARGIN && x < this.W + MARGIN && y < this.H + MARGIN;
   }
 
-  draw(shapes, sx, sy, k = 1, mirror = false, shear = 0, squash = 1) {
-    if (!(k > 0.001) || !this.onScreen(sx, sy)) return;
+  draw(shapes, sx, sy, k = 1, mirror = false, shear = 0, squash = 1, alpha = 1) {
+    if (!(k > 0.001) || !(alpha > 0.001) || !this.onScreen(sx, sy)) return;
     const { dpr, zoom } = this;
     const m = dpr * zoom * k;
-    this.notes.push({ shapes, a: mirror ? -m : m, b: m * shear, d: m * squash, e: dpr * (this.panX + zoom * sx), f: dpr * (this.panY + zoom * sy), alpha: 1 });
+    this.notes.push({ shapes, a: mirror ? -m : m, b: m * shear, d: m * squash, e: dpr * (this.panX + zoom * sx), f: dpr * (this.panY + zoom * sy), alpha });
   }
 
   // Shapes already in scene coordinates (a truck or train far out), faded

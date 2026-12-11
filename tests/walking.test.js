@@ -31,12 +31,14 @@ test('along a street from door to door, on its sidewalk', () => {
   assert.ok(r.cost > 10 * 1.4, r.cost);
 });
 
-test('a plain road is for cyclists, not walkers', () => {
+test('a plain road is walked along its edge, counted longer than a sidewalk', () => {
   const { walk, ride, a, b } = town((w) => {
     road(w, [2, 10], [20, 10]);
     return { a: house(w, 4, 9), b: house(w, 16, 9) };
   });
-  assert.equal(walk.route(a, b), null);
+  const r = walk.route(a, b);
+  assert.ok(r && r.ways.length >= 1, 'along the road');
+  assert.ok(r.cost > 10 * 1.6, r.cost);
   assert.ok(ride.route(a, b));
 });
 

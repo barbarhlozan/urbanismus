@@ -193,7 +193,6 @@ export function mistSVG({ runs, far, level, du }, camera, seed = 1) {
 export function floodSVG({ runs, far, level, du }, camera, seed = 1) {
   if (!runs.length) return '';
   const T = camera.tile, Z = camera.zScale, k = T / 32;
-  const rnd = mulberry32(seed);
   const P = (x, y) => `${r2(x)} ${r2(y)}`;
   const w = du * COS30 * T * 0.62;
   let fill = '';
@@ -215,23 +214,26 @@ export function floodSVG({ runs, far, level, du }, camera, seed = 1) {
     if (line.length < 2) continue;
     lines += `<path class="mist-line" d="${line.map(([x, y], m) => `${m ? 'L' : 'M'}${P(x, y)}`).join('')}"/>`;
   }
-  // rows of waves, each a stroke with a crest or two, staggered
-  const gy = 5.5 * k;
+  // rows of waves, each a stroke with a crest or two, staggered – on rows
+  // fixed on the screen, each its own throw of the dice, so a step of the
+  // water rising draws the same waves where it was before and only adds
+  // the new ones (else they all jump at each step)
+  const gy = 5.5 * k, gx = 30 * k;
   let waves = '';
-  for (let r = 0, y = y0 + gy * 0.6; y < y1; r++, y += gy * (0.85 + rnd() * 0.3)) {
-    const far = Math.min(1, (y - y0) / (16 * T)); // (nearer: more of them)
-    for (let x = x0 + rnd() * 14 * k; x < x1;) {
-      const len = (7 + rnd() * 9) * k;
-      if (rnd() < 0.35 + 0.4 * far && wet(x, y) && wet(x + len, y)) {
-        const h = (1 + rnd() * 0.8) * k, crests = len > 11 * k ? 2 : 1, step = len / crests;
+  for (let r = Math.floor(y0 / gy); r * gy < y1; r++) {
+    for (let c = Math.floor(x0 / gx) - 1; c * gx < x1; c++) {
+      const at = mulberry32((seed * 7919) ^ (r * 92821) ^ (c * 68917));
+      const x = c * gx + at() * 8 * k, y = r * gy + (at() - 0.5) * 1.6 * k;
+      const len = (7 + at() * 9) * k;
+      if (at() < 0.55 && wet(x, y) && wet(x + len, y)) {
+        const h = (1 + at() * 0.8) * k, crests = len > 11 * k ? 2 : 1, step = len / crests;
         let d = `M${P(x, y)}`;
-        for (let c = 0; c < crests; c++) {
-          const a = x + c * step;
+        for (let q = 0; q < crests; q++) {
+          const a = x + q * step;
           d += `Q${P(a + step * 0.25, y - h)} ${P(a + step * 0.5, y)}T${P(a + step, y)}`;
         }
         waves += `<path class="mist-inner" d="${d}"/>`;
       }
-      x += len + (6 + rnd() * 16) * k;
     }
   }
   return `<path class="mist" d="${fill}"/>${lines}${waves}`;
@@ -382,6 +384,13 @@ export function mistIn(g, { fade = MIST.fade, seed = 1, owner = g } = {}) {
 export function mistOut(g, { fade = MIST.fade, seed = 1, owner = g } = {}) {
   g.classList.add('leaving');
   plan(g, owner, fade, true, seed);
+  setTimeout(() => g.remove(), fade + 50);
+}
+
+// …or kept as it is while what comes over it comes in, and then gone (the
+// flood rising: renderMist).
+export function mistHold(g, { fade = MIST.fade } = {}) {
+  g.classList.add('leaving');
   setTimeout(() => g.remove(), fade + 50);
 }
 

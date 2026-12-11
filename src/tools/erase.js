@@ -15,6 +15,9 @@ export function eraseTarget(world, point) {
   if (node < 0) return null;
 
   const s = world.structureAtPoint(...point);
+  // a building the story has named (a `home`, a `pick`) stays: erased, its
+  // place would open again in the Build menu and the story lose its scene
+  if (s && storyKeeps(world, s)) return null;
   // `key`: the drawing that turns to the secondary colour (Renderer.erasing)
   if (s) return { key: `s${s.id}`, run: () => world.removeStructure(s.id) };
   // ways: the nearest edge of each kind in turn, between its junctions
@@ -35,4 +38,11 @@ export function eraseTarget(world, point) {
   const f = world.featureAt(node);
   if (f) return { key: `f${f.id}`, run: () => world.removeFeature(f.id) };
   return null;
+}
+
+// Is `s` one the town's story holds on to: someone's home, or a place it picked?
+export function storyKeeps(world, s) {
+  const story = world.story;
+  if (s.no == null || !story) return false;
+  return (story.homes ?? []).some((h) => h.no === s.no) || Object.values(story.places ?? {}).includes(s.no);
 }

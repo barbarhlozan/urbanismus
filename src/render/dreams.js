@@ -44,7 +44,7 @@ export const DREAM_FRAME = {
   // middle where it starts); the dark, at its edge and how much it beats
   // (the outer box's blur and the inner's, px; where each starts, a share
   // of the way out from the middle)
-  blur: 36, blurIn: 6, clear: 0.35, rim: 0.5, dark: 0.2, beat: 0.5, pulse: 1.4,
+  blur: 44, blurIn: 9, clear: 0.3, rim: 0.45, dark: 0.32, beat: 0.5, pulse: 1.4,
   // the shade over it: from how far out it starts, and 'dark' (the pen's
   // colour) or 'light' (the paper's: washed out, as a faded dream)
   shade: 0.4, tone: 'dark',

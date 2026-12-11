@@ -10,7 +10,7 @@ in the browser console (it forgets what the story unlocked too),
 `cmd.story.play('IntroDialogue')` to tell one straight away, or
 `cmd.story.run('hour 19 hold')` to try a few lines without putting them in
 the file, or `cmd.story.goto('IntroDialogue')` to start over at it, the branches of the
-rules before it taken as told. `cmd.story.times()` shows how long each took.
+rules before it taken as told (one being told just then is broken off). `cmd.story.times()` shows how long each took.
 
 ## Rules
 
@@ -120,7 +120,7 @@ The wind blows over the meadow.
 | `time runs` | the day goes on while this scene is talked (by default it stands till the talk ends) |
 | `weather mist` / `weather mist hold` | the weather now (fair, mist, cloudy, rain, storm), then its usual course; `hold`: it stays so till the next `weather` |
 | `pick name = …` | choose a building and remember it as `name` (see below) |
-| `home milada = house "Milada" "Dům Milady"` | the next house built is Milada's, remembered as `milada` (as `pick`); homes are taken in the order named. Pointed at once built, the house tells the second name over its roof; while it waits the Build menu's tile reads the second name. Erased, it waits again |
+| `home milada = house "Milada" "Dům Milady"` | the next house built is Milada's, remembered as `milada` (as `pick`); homes are taken in the order named. Pointed at once built, the house tells the second name over its roof; while it waits the Build menu's tile reads the second name. Erased, it waits again. `… "Statek Bohouše" decay 3`: it stands let go from the moment it's built (as `decay`) |
 | `spot name = meadow` | a place out on the map, remembered as `name`: `meadow`, `grain`, `potatoes` or `field` (beside the biggest, on open ground at its edge), or `water` (a bank, a pond's before a river's); `… near place`: the one nearest that building; or `by place`: open ground just beside that building (`spot breh = by rybnicek`), or beside the newest of a kind (`spot breh = by pond` – for what has no house number: a pond, a park, a well); `water near footpath`: the bank where a footpath comes down to a pond or a lake; `lane near place`: where a single-track lane ends, the end furthest from that building (where the player drew it out into the fields). `at name` then has the speakers stand there (see below) |
 | `send places -> place` | the people of those buildings go there, stay a while and come home |
 | `go who to place` | one of the story's people (a `home` name) walks from where they are – out of their door – to a building or a spot; `… with light`: a lamp in hand, a round of light about them at night. The story waits till they're there |
@@ -137,7 +137,7 @@ The wind blows over the meadow.
 | `hooves` | a herd tramples by, unseen, about 9 seconds (heard in a silence too) |
 | `rooks over place` / `rooks on place` / `rooks off` | a flock of rooks comes and wheels slowly over a building or a spot until `rooks off`; `on`: after a few rounds they come down and sit – along the roof's ridge and on its chimney (a spot: on the ground, pecking), one now and then up for a round and back |
 | `vision 0.4` / `vision off` | the edges of the picture blur and darken, as eyes do when something is wrong – `0` none, `1` as strong as in a dream; it creeps in (or back) over a few seconds, and a later `vision` changes it from where it is |
-| `dream herd` / `wake` | a dream: the edge of the picture closes in, blurred, nobody is about – only the animals – and then `herd` a great herd of deer runs across the land, through yards and fences; `fire` every house catches and burns, nobody coming; `fields` the fields burn; `flood` the water comes up over the land in steps. Another `dream` joins it; `wake` ends it, the picture pale a moment and all as it was (nothing burnt) |
+| `dream herd` / `wake` | a dream: the edge of the picture closes in, blurred, nobody is about – only the animals – and then `herd` deer come out of the dark one by one all round the middle of the view (the scene's place), faint and then clear, and stand there looking at it (`cmd.dream('herd', { run: true })`: a great herd runs across the land instead); `fire` every house catches and burns, nobody coming; `fields` the fields burn; `flood` the water comes up over the land in steps. Another `dream` joins it; `wake` ends it, the picture pale a moment and all as it was (nothing burnt) |
 | `tracks from statek to auto` / `tracks off` | a car's tyre tracks in the mud from a building (out of its yard) or a spot to another, a gentle bend in them, till `tracks off` |
 | `car at auto` / `car at auto stuck` / `car off` | a car left standing there – at the tracks' end, nosed their way, if they end there, or at a lane's end along it; shown even while cars are locked. `stuck`: sunk in a ditch, leaning, nobody in it |
 | `drive from statek with lights` | a car drives off from there out into the fields, away from the village, its lights on at night; some way out they go out and it's gone. Its tracks stay at the gate (`tracks off`) |
@@ -182,9 +182,9 @@ bottom of the screen, not on the map. So is a line when no place was given
 with `at` or `@`, or when that building isn't standing.
 
 Out on the map, `at` a spot: the view goes there, and everyone who speaks
-there (up to the next `at`) walks up together from the side of the nearest
-building – coming into sight at most a few seconds' walk away – and stands
-round it, facing the others. The lines are written on one sheet over them,
+there (up to the next `at`) walks up one after another along the way from
+the nearest building – coming into sight at most a few seconds' walk away –
+and stands round it, facing the others. The lines are written on one sheet over them,
 its tail to whoever spoke last; `dots` hang over the spot. When the branch
 is over they walk off the way they came. The same speaker looks the same at
 every spot. How fast and how far: `story.walk` in src/config.js.
@@ -196,8 +196,8 @@ the one who lives there just stepping out; the view goes there first, and
 the `dots` come when they've all arrived. When it's over they're gone (and
 an `at` to another place within a scene: those talking walk over together). Those with no home (the priest) stay inside: their lines hang over
 the house as before. For a scene told by the clock (`at 10:00`) they set off
-early enough to be there at its hour, if what it needs is built. They walk along the paths and lanes where those lead their way, and
-across the grass not quite straight.
+early enough to be there at its hour, if what it needs is built. They walk along the paths, lanes and roads where those lead their way, and
+across the grass not quite straight – round water by its bank, never through it.
 
 ```
 ::Srna::

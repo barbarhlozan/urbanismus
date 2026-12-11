@@ -56,6 +56,9 @@ export function passed(from, to, at) {
   return gone < 12 && ahead <= gone;
 }
 
+// what a telling broken off (breakOff) stops with, at its next step
+const BROKEN = Symbol('broken off');
+
 export class Storyteller {
   constructor({ world, agents, fires, trains, dialogue, chronicle, config }) {
     this.world = world;
@@ -69,6 +72,7 @@ export class Storyteller {
     this.script = null;
     this.timer = 0;
     this.telling = false;
+    this.told = 0; // (which telling is the current one: breakOff counts it on)
     // the homes the story waits for: each taken by the next of its kind built
     world.events.on('structure:added', (s) => this.housed(s));
     world.events.on('structure:removed', (s) => this.unhoused(s));
@@ -177,16 +181,40 @@ export class Storyteller {
   // Straight to a branch, for a playtest: the story forgotten, then the
   // branches of the rules written before its own taken as told – what they
   // unlock, allow, pick and set done, nothing said – and that one told now.
+  // A branch being told is broken off first. Returns what it did, in words
+  // (the console shows them).
   goto(name) {
     const key = normalName(name);
-    if (!this.script?.branches.has(key) || this.telling) return false;
+    if (!this.script) return 'no story loaded';
+    if (!this.script.branches.has(key)) {
+      return `no branch "${name}"; the branches: ${[...this.script.branches.values()].map((b) => b.name).join(', ')}`;
+    }
+    const was = this.state.telling?.branch;
+    this.breakOff();
     this.reset();
     for (const r of this.script.rules) {
       if (r.branch === key) break;
       this.skim(r.branch);
     }
     this.play(key);
-    return true;
+    return was ? `${was} broken off, ${key} told` : `${key} told`;
+  }
+
+  // The branch being told stopped where it is (goto): its bubbles and dots
+  // go, and so do the people it brought out; what it was waiting for (a
+  // click, a line read, a wait) is forgotten, and when it would have come
+  // the telling goes no further.
+  breakOff() {
+    if (!this.telling) return;
+    this.told++;
+    this.unwait?.(); // (main.js: the dots over its house)
+    this.dialogue.abandon();
+    this.unstage();
+    if (this.looked) this.over?.();
+    this.looked = null;
+    this.ahead = null;
+    this.telling = false;
+    delete this.state.telling;
   }
 
   // A few lines written as in a branch, told now without being in the
@@ -293,10 +321,10 @@ export class Storyteller {
 
   // `home`: the next one of its kind built is this one's – or the oldest
   // already standing that's nobody's yet (built before the story said so).
-  expect({ name, what, who, label }) {
+  expect({ name, what, who, label, decay }) {
     const homes = (this.state.homes ??= []);
     if (homes.some((h) => h.name === name)) return;
-    const home = { name, what, who, label, no: null };
+    const home = { name, what, who, label, no: null, ...(decay != null && { decay }) };
     homes.push(home);
     this.state.places[name] = 0;
     const taken = new Set(homes.map((h) => h.no));
@@ -312,6 +340,8 @@ export class Storyteller {
     if (!home) return;
     home.no = s.no;
     this.state.places[home.name] = s.no;
+    // (`home … decay 3`: let go as it's built – the town's doing, not a step ⌘Z takes back)
+    if (home.decay != null) this.world.history.aside(() => this.world.setDecay(s.id, home.decay));
     this.world.events.emit('story:homes', home);
   }
 
@@ -419,15 +449,15 @@ export class Storyteller {
 
   // The scene out on the map at `ref`: everyone who speaks there, from the
   // `at` on to the next (or the branch's end), walks up together from
-  // `from` (fromWhere) and stands round it. Resolves when they're there.
+  // along the way there (approach) and stands round it. Resolves when
+  // they're there.
   stage(ref, steps) {
     const who = this.speakersAt(ref, steps);
     this.unstage(who); // (those coming already come on)
     const p = this.state.spots?.[ref.name];
     if (!p) return Promise.resolve();
-    this.staged = { ref, at: p, from: this.fromWhere(p) };
+    this.staged = { ref, at: p, ...this.approach(p) };
     const walkers = who.map((name, k) => this.actor(name, k, who.length, true));
-    this.lineUp(walkers.filter((a) => a.to && !a.own));
     return this.arrived(walkers);
   }
 
@@ -569,24 +599,110 @@ export class Storyteller {
     Object.assign(a, { to: pts.shift(), path: pts, near: toS?.id ?? null, watch: null, wait: a.wait ?? 0 });
   }
 
-  // The way from one point to another, as people go: along the footpaths
-  // and lanes that run their way (agents' walk network), even a good deal
-  // longer than across – over the grass only to the path and from it, a
-  // step there counted as `grass` steps on a path – and over the grass, off
-  // them, not quite straight (rough). Points after `from`, `to` last.
+  // The way from one point to another, as people go: along the footpaths,
+  // lanes and roads that run their way (agents' walk network), even a good
+  // deal longer than over the grass – to the path and from it there, a
+  // step counted as `grass` steps on a path, and so the way over the grass
+  // all along (overGround: round the water by its bank, as long as that
+  // is), not quite straight (rough). Points after `from`, `to` last.
   wayBetween(from, to, seed = '') {
-    const grass = 2.2, reach = 4, g = this.agents?.walk?.graph;
-    const straight = Math.hypot(to[0] - from[0], to[1] - from[1]) * grass;
+    const grass = 2.2, reach = 8, g = this.agents?.walk?.graph;
+    const k = [...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7);
+    const direct = this.overGround(from, to, k);
+    const across = [from, ...direct].reduce((sum, p, i, all) => sum + (i ? Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) : 0), 0) * grass;
     let on = null;
-    if (g && straight > 1.8) {
+    if (g && across > 1.8) {
       const ends = (p) => g.attachAll(p[0], p[1], reach).slice(0, 6).map((at) => ({ place: at, cost: at.dist * grass, door: p }));
       const s = ends(from), e = ends(to);
-      const r = s.length && e.length ? g.routeMany(s, e, { maxCost: straight }) : null;
+      const r = s.length && e.length ? g.routeMany(s, e, { maxCost: across }) : null;
       if (r?.pts?.length > 1) on = r.pts.map(([x, y]) => [x, y]);
     }
-    const k = [...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7);
-    if (!on) return this.rough(from, to, k);
-    return [...this.rough(from, on[0], k), ...on.slice(1, -1), ...this.rough(on.at(-1), to, k + 1)];
+    if (!on) return direct;
+    return [...this.overGround(from, on[0], k), ...on.slice(1, -1), ...this.overGround(on.at(-1), to, k + 1)];
+  }
+
+  // Is the ground at (x, y) clear of the water as it's drawn – its shore,
+  // not only its dots – by `margin`?
+  dryAt(x, y, margin = 0.2) {
+    const w = this.world, n = w.grid.nodeAt(x, y);
+    return n >= 0 && !w.terrain.isWater(n) && !(w.waterDepth?.(x, y) > -margin);
+  }
+
+  // Over the grass from p to q (rough), and if the water lies across the
+  // straight way, round it: from dry dot to dry dot along the shore, the
+  // corners rounded. Points after p.
+  overGround(p, q, seed = 0) {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(len / 0.15);
+    let wet = false;
+    // (its ends may stand at the water's edge: a spot on the shore)
+    for (let i = 1; i < n && !wet; i++) {
+      const t = i / n;
+      if (t * len > 0.3 && (1 - t) * len > 0.3) wet = !this.dryAt(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 0.05);
+    }
+    if (!wet) return this.rough(p, q, seed);
+    const round = this.roundWater(p, q);
+    if (!round) return this.rough(p, q, seed);
+    // from dot to dot, pulled taut: on to the furthest it can see over dry
+    // ground (a little off the bank), so it goes round in long straights
+    const all = [p, ...round, q], out = [];
+    for (let i = 0; i < all.length - 1;) {
+      let j = all.length - 1;
+      while (j > i + 1 && !this.clearWay(all[i], all[j], i === 0, j === all.length - 1)) j--;
+      out.push(...this.rough(all[i], all[j], seed + i));
+      i = j;
+    }
+    return this.rounded(p, out);
+  }
+
+  // Can one walk straight from p to q without coming near the water (its
+  // ends, when `atP` / `atQ`, may stand at the edge: a spot on the shore)?
+  clearWay(p, q, atP = false, atQ = false) {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(len / 0.12);
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      if ((atP && t * len < 0.3) || (atQ && (1 - t) * len < 0.3)) continue;
+      if (!this.dryAt(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 0.15)) return false;
+    }
+    return true;
+  }
+
+  // The dry dots from near p to near q, the shortest way round the water
+  // (A* over the grid, a dot's 8 neighbours), as [x, y]; null if there's none.
+  roundWater(p, q) {
+    const { grid } = this.world;
+    const dry = (n) => { const [x, y] = grid.xy(n); return this.dryAt(x, y, 0.3); };
+    const near = ([x, y]) => {
+      let best = -1, d = Infinity;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const n = grid.nodeAt(Math.round(x) + dx, Math.round(y) + dy);
+        if (n < 0 || !dry(n)) continue;
+        const [nx, ny] = grid.xy(n), e = Math.hypot(nx - x, ny - y);
+        if (e < d) [best, d] = [n, e];
+      }
+      return best;
+    };
+    const a = near(p), b = near(q);
+    if (a < 0 || b < 0) return null;
+    const [bx, by] = grid.xy(b);
+    const h = (n) => { const [x, y] = grid.xy(n); return Math.hypot(bx - x, by - y); };
+    const g = new Map([[a, 0]]), from = new Map(), open = new Set([a]);
+    for (let guard = 0; open.size && guard < 4000; guard++) {
+      let n = -1, f = Infinity;
+      for (const m of open) { const v = g.get(m) + h(m); if (v < f) [n, f] = [m, v]; }
+      if (n === b) {
+        const out = [];
+        for (let m = b; m !== undefined; m = from.get(m)) out.push(grid.xy(m));
+        return out.reverse();
+      }
+      open.delete(n);
+      const [x, y] = grid.xy(n);
+      for (const m of grid.neighbors(n)) {
+        if (!dry(m)) continue;
+        const [mx, my] = grid.xy(m), c = g.get(n) + Math.hypot(mx - x, my - y);
+        if (c < (g.get(m) ?? Infinity)) { g.set(m, c); from.set(m, n); open.add(m); }
+      }
+    }
+    return null;
   }
 
   // The corners of a way rounded off (a little: no one walks a sharp
@@ -594,6 +710,9 @@ export class Storyteller {
   rounded(from, pts) {
     let all = [from, ...pts];
     for (const cut of [0.18, 0.08]) {
+      // (points one on another out: on a closely stepped way the first pass
+      // meets itself at each step's middle, and the second would lose them all)
+      all = all.filter((q, i) => !i || i === all.length - 1 || Math.hypot(q[0] - all[i - 1][0], q[1] - all[i - 1][1]) > 1e-6);
       if (all.length < 3) break;
       const out = [all[0]];
       for (let i = 1; i < all.length - 1; i++) {
@@ -649,8 +768,7 @@ export class Storyteller {
     for (let i = 1; i < n; i++) {
       const t = i / n, off = amp * Math.sin(Math.PI * t) * (0.7 * Math.sin(t * Math.PI * 2 * waves + ph) + 0.3 * Math.sin(t * Math.PI * 5 + ph * 2));
       const x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t;
-      const n2 = this.world.grid.nodeAt(x + nx * off, y + ny * off);
-      out.push(n2 >= 0 && !this.world.terrain.isWater(n2) ? [x + nx * off, y + ny * off] : [x, y]);
+      out.push(this.dryAt(x + nx * off, y + ny * off, 0.1) ? [x + nx * off, y + ny * off] : [x, y]);
     }
     out.push(q);
     return out;
@@ -736,41 +854,50 @@ export class Storyteller {
     return null;
   }
 
-  // Where they come from: towards the nearest building (the village), as
-  // far as they'd walk in `walk.most` seconds; turned a little either way
-  // where the straight way there would cross water. The spot itself if
-  // there's no dry way.
-  fromWhere([cx, cy]) {
+  // Where they come from to a scene out at [cx, cy], and the way they come:
+  // the way there from the nearest building (the village) as people go
+  // (wayBetween: along the paths that run their way, round the water by
+  // its bank), its last stretch – as much of it as they'd walk in
+  // `walk.most` seconds. { from, way: the points after it, short of the
+  // spot itself }; nowhere to come from: the spot, no way.
+  approach([cx, cy]) {
     const w = this.world, { pace, most } = this.config.walk ?? {};
     const far = (pace ?? 0) * (most ?? 0);
-    if (!(far > 0.05)) return [cx, cy];
-    let toward = Math.random() * Math.PI * 2, best = Infinity;
+    let home = null, best = Infinity;
     for (const s of w.structures.values()) {
-      if (s.ruin) continue;
+      if (s.ruin || s.free) continue;
       const [x, y] = w.centerOf(s), d = Math.hypot(x - cx, y - cy);
-      if (d < best && d > 0.5) [best, toward] = [d, Math.atan2(y - cy, x - cx)];
+      if (d < best && d > 0.5) [best, home] = [d, s];
     }
-    const len = Math.min(far, Number.isFinite(best) ? Math.max(best - 0.6, 0.8) : far);
-    const dry = (a) => {
-      for (let i = 1; i <= 8; i++) {
-        const x = cx + Math.cos(a) * len * (i / 8), y = cy + Math.sin(a) * len * (i / 8), n = w.grid.nodeAt(x, y);
-        if (n < 0 || w.terrain.isWater(n)) return false;
+    if (!(far > 0.05)) return { from: [cx, cy], way: [] };
+    // (no building yet: from out of the fields, the first way there that's dry)
+    const start = home ? this.frontOf(home).at : this.outOfTheFields([cx, cy], far);
+    const all = [start, ...this.rounded(start, this.wayBetween(start, [cx, cy], 'stage'))];
+    all.pop(); // (the spot: each goes on to their own place round it)
+    // back from its end as far as they'd walk
+    let left = far, i = all.length - 1;
+    while (i > 0) {
+      const [p, q] = [all[i - 1], all[i]], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (l >= left) {
+        const k = left / l;
+        return { from: [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k], way: all.slice(i) };
       }
-      return true;
-    };
-    for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
-      if (dry(toward + turn)) return [cx + Math.cos(toward + turn) * len, cy + Math.sin(toward + turn) * len];
+      left -= l;
+      i--;
     }
-    return [cx, cy];
+    return { from: all[0], way: all.slice(1) };
   }
 
-  // As they set off: a little group, the ring they'll stand in drawn half
-  // as big where they come from. Each going straight to their place, every
-  // way leads back to one point behind them, so no two ways cross (and
-  // walking off, the same backwards: unstage).
-  lineUp(walkers) {
-    const [fx, fy] = this.staged.from, [cx, cy] = this.staged.at;
-    for (const a of walkers) [a.x, a.y] = [fx + (a.to[0] - cx) * 0.5, fy + (a.to[1] - cy) * 0.5];
+  // A point `far` off [cx, cy] with dry ground on the straight way to it:
+  // a random way first, then turned a little either way; the spot itself
+  // if there's none.
+  outOfTheFields([cx, cy], far) {
+    const toward = Math.random() * Math.PI * 2;
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+      const q = [cx + Math.cos(toward + turn) * far, cy + Math.sin(toward + turn) * far];
+      if (this.world.grid.nodeAt(q[0], q[1]) >= 0 && this.clearWay([cx, cy], q, true)) return q;
+    }
+    return [cx, cy];
   }
 
   // Resolves when every one of them has got where they were going (or a
@@ -846,7 +973,7 @@ export class Storyteller {
 
   // One of them, the k-th of n, standing in the ring (on dry land: pulled
   // in towards the middle where the ring would be in the water); walking
-  // in, from where the group comes from (lineUp: where in it).
+  // in along the way the group comes by (approach), one after another.
   actor(name, k = this.agents?.actors.size ?? 0, n = k + 1, walking = false) {
     const [cx, cy] = this.staged.at, t = this.world.terrain, g = this.world.grid;
     let r = n > 1 ? RING.least + RING.each * n : RING.one;
@@ -860,7 +987,7 @@ export class Storyteller {
     // (group: what their bubbles share, one sheet over them all – ui/bubbles.js)
     const facing = n > 1 ? [cx, cy] : null;
     const actor = { id: `actor:${name}`, actor: true, x, y, state: 'actor', afoot: true, trip: { mode: 'walk' }, watch: facing, facing, group: this.spotMark(this.staged.ref), drunk: this.drunk(name) };
-    const [fx, fy] = this.staged.from;
+    const { from: [fx, fy], way = [] } = this.staged;
     const own = walking && this.agents && this.known(name) && this.person(name);
     if (own) {
       // one of the village's own: from where they are, or were last seen
@@ -868,7 +995,12 @@ export class Storyteller {
       this.goTo(own, [x, y]);
       return own;
     }
-    if (walking && Math.hypot(fx - x, fy - y) > 0.05) Object.assign(actor, { x: fx, y: fy, to: [x, y], watch: null });
+    // along the way they come by, one after another, each on at the end to
+    // their place in the ring
+    if (walking && Math.hypot(fx - x, fy - y) > 0.05) {
+      const [to, ...path] = [...way, [x, y]];
+      Object.assign(actor, { x: fx, y: fy, to, path, watch: null, hidden: k * 0.45 });
+    }
     this.agents?.actors.delete(actor.id);
     this.agents?.actors.set(actor.id, actor);
     return actor;
@@ -1002,24 +1134,31 @@ export class Storyteller {
     this.scene = null; // (where the lines are said: `at`)
     this.crowd = false;
     this.looked = null; // (the house the view last went to)
+    const told = ++this.told;
     try {
-      await this.tell(key);
+      await this.tell(key, told);
     } catch (err) {
-      console.error('Story failed:', err);
+      if (err !== BROKEN) console.error('Story failed:', err);
     } finally {
-      this.telling = false;
-      delete this.state.telling;
-      this.world.events.emit('story:changed'); // (saved: told to the end)
-      this.mark('ends', key);
-      if (this.looked) this.over?.(); // (main.js: the view steps back)
-      this.dialogue.close();
-      this.unstage(); // (they go as the bubbles do)
-      this.ahead = null;
-      if (timed && !this.state.stopped && !this.keepHeld) this.onGo?.();
+      // (broken off: breakOff has tidied up, and another may be told now)
+      if (told === this.told) this.finished(key, timed);
     }
   }
 
-  async tell(key) {
+  // A telling come to its end: the day goes on, the view steps back.
+  finished(key, timed) {
+    this.telling = false;
+    delete this.state.telling;
+    this.world.events.emit('story:changed'); // (saved: told to the end)
+    this.mark('ends', key);
+    if (this.looked) this.over?.(); // (main.js: the view steps back)
+    this.dialogue.close();
+    this.unstage(); // (they go as the bubbles do)
+    this.ahead = null;
+    if (timed && !this.state.stopped && !this.keepHeld) this.onGo?.();
+  }
+
+  async tell(key, told = this.told) {
     const { branches } = this.script;
     let branch = branches.get(key), i = 0, quiet = 0;
     const enter = (k) => {
@@ -1030,6 +1169,7 @@ export class Storyteller {
     };
     enter(key);
     while (branch && i < branch.steps.length) {
+      if (told !== this.told) throw BROKEN;
       const step = branch.steps[i++];
       // a branch that only jumps and sets, round and round, would hang the game
       if (++quiet > 500) throw new Error(`branch ${branch.name} goes round in circles`);

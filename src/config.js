@@ -553,7 +553,8 @@ export const CONFIG = {
 
   walk: {
     reach: 1.5,           // how far from a building people step onto a path / pavement
-    sidewalkCost: 1.4,    // walking along a road counts as this much longer than a footpath
+    sidewalkCost: 1.4,    // walking along a street's sidewalk counts as this much longer than a footpath…
+    roadCost: 1.6,        // …and along a plain road's edge, among the cars, this much
     comfortDistance: 10,  // walk (rather than ride / drive) when the walk is at most this long
     maxDistance: 14,      // never walk further than this
     longWalkChance: 0.35, // chance of walking anyway when it's between the two (few families had a car)

@@ -420,7 +420,12 @@ const renderer = new Renderer(svg, document.getElementById('ground'), { world, c
 renderer.setSun(sunAt(world.time)); // (the sun as the day has it, before the map is first drawn)
 const overlayKit = new OverlayKit(world, camera, CONFIG);
 const popup = new Popup(uiRoot);
-const annotations = new Annotations({ world, camera, clock, heights: () => renderer.contours, homeOf: (s) => (s.no != null ? story.homes().find((h) => h.no === s.no)?.label : null), roofOf: (s) => renderer.roofPoint(`s${s.id}`) });
+const annotations = new Annotations({
+  world, camera, clock, heights: () => renderer.contours,
+  // (no name over a house while a talk is written over it: the bubble's there)
+  homeOf: (s) => (s.no != null && !dialogue.over(s) ? story.homes().find((h) => h.no === s.no)?.label : null),
+  roofOf: (s) => renderer.roofPoint(`s${s.id}`),
+});
 agents.log = growth.log = trains.log = (text, pos) => annotations.log(text, pos);
 
 // the town's chronicle, and the story told along the way (story/story.txt)
@@ -533,6 +538,7 @@ const kecy = new Kecy({ world, dialogue, config: CONFIG });
 // taken for the story's)
 kecy.busy = () => story.telling || showcase.on;
 story.waitAt = (s) => kecy.waitAt(s); // (the story's `dots`)
+story.unwait = () => kecy.unwait();
 story.busy = () => !!kecy.playing;
 // what the story waited for is done (its next part starts): building is
 // put down – the field drawn big enough, the path trodden (photo mode stays)
@@ -765,6 +771,14 @@ for (const e of ['structure:added', 'structure:removed', 'structure:changed', 's
 world.events.on('structure:added', () => {
   const t = tools.active;
   if (t?.def && !(UNLOCKS.allows(t.def.id) && UNLOCKS.left(t.def.id) > 0)) tools.use(tools.defaultId);
+});
+// a home the story named, built (Dům Jiřiny): the tool is put down and the
+// Build menu left folded, so the player opens it again and finds the next
+// one's name on the tile (Dům Milady)
+world.events.on('story:homes', (home) => {
+  if (!home || !tools.active?.def) return;
+  hud.buildMenu.autoFolded = false;
+  tools.use(tools.defaultId);
 });
 const chronicleBook = new ChronicleBook(uiRoot, { world, chronicle });
 // something locked or unlocked: the Build menu and the buttons at the top
@@ -1068,8 +1082,12 @@ attachInput(inputEl, {
     if (tools.active?.id === tools.defaultId) return pickUp();
     tools.cancel();
   },
-  // middle click works like Tab: rotate what's being placed, flip a line's bend
-  onMiddle: () => { if (!photoPrint.open) tools.key({ key: 'Tab', preventDefault() {} }); },
+  // middle click: a building in hand gets another look (as Space), anything
+  // else works like Tab (flip a line's bend…)
+  onMiddle: () => {
+    if (photoPrint.open) return;
+    tools.key({ key: tools.active?.def ? ' ' : 'Tab', code: '', preventDefault() {} });
+  },
   onWheel: (e) => !photoPrint.open && tools.wheel(e),
   // a way tool in hand: dragging draws the way (tools/network.js)
   sketch: {

@@ -172,6 +172,14 @@ export class Bubbles {
     this.hideCaption();
   }
 
+  // The talk left unanswered and closed at once (a branch broken off,
+  // storyteller.js goto): what was waited for is never given.
+  abandon() {
+    this.pending = null;
+    this.capChoices.innerHTML = '';
+    this.close();
+  }
+
   // Keys while it's open: Enter goes on (or picks), ↑ ↓ and 1–9 the
   // choices. True if the key was used.
   key(e) {
@@ -258,6 +266,11 @@ export class Bubbles {
     if (!this.talkingAt(at)) return false;
     this.next();
     return true;
+  }
+
+  // Is there a bubble over this building (a talk, not yet gone)?
+  over(at) {
+    return this.sheets.some((s) => !s.crowd && s.place === at.id && s.dropAt == null);
   }
 
   // Is a talk going on over this building, waiting for the player?

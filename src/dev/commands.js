@@ -308,7 +308,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       play: (branch) => story.play(branch), // tell a branch now
       reset: () => story.reset(),           // forget what was told, start over
       run: (lines) => story.run(lines),      // lines as in a branch, told now: story.run('hour 19 hold')
-      goto: (branch) => story.goto(branch),  // straight to a branch, those before it taken as told (unlocks and all)
+      goto: (branch) => story.goto(branch),  // straight to a branch, those before it taken as told (unlocks and all), the one being told broken off
       times: () => { const rows = story.state.times ?? []; console.table(rows); return rows; }, // when each branch began, was clicked, ended (s)
       counts: (...names) => Object.fromEntries([...story.variables()].filter(([k, n]) => (names.length ? names.includes(k) : n))), // what the rules see now (those not 0, or the ones named)
       reload: () => story.reload(),         // read the file again
@@ -422,7 +422,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.relock()              back to what the story has unlocked (the unlock()s and lock()s taken back)',
       "cmd.story.play('Branch') / .reset() / .reload()",
       "cmd.story.run('hour 19 hold\\nweather mist')   lines as in a branch, told now (hour, weather, a line…)",
-      "cmd.story.goto('Branch')   straight to it, the branches before it taken as told; cmd.story.times() how long each took",
+      "cmd.story.goto('Branch')   straight to it (one being told is broken off), the branches before it taken as told; cmd.story.times() how long each took",
       "cmd.story.counts('fields', 'house')   what the story's rules see now (no names: all but the noughts)",
       'cmd.log(n)               the last things the systems reported',
       "cmd.build('house', x, y, { rotation: 0..3 })   see cmd.types()",

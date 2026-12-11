@@ -84,7 +84,7 @@ export class MoverDrawing {
   // One put in by a house grows there, as people do out of a building.
   renderBoats() {
     if (!this.boats) return;
-    const cam = this.camera, close = cam.zoom >= VEHICLES.minZoom;
+    const cam = this.camera, near = cam.zoom >= VEHICLES.minZoom;
     const { deck } = this.bridgeState();
     const now = performance.now(), pop = drawEnabled() && this.agentsShown;
     const seen = new Set();
@@ -106,15 +106,18 @@ export class MoverDrawing {
   // pen figures (deer.js, livestock.js), mirrored to face the way they last
   // went, stepping as they walk; further out a low mark. They grow in where
   // they appear (deer among the trees they come out of) and shrink away
-  // where they go.
+  // where they go. A dream's deer (`fade`) come out of the paper instead,
+  // slowly, their lines faint and then darker.
   renderAnimals() {
-    const cam = this.camera, close = cam.zoom >= VEHICLES.minZoom;
+    const cam = this.camera, near = cam.zoom >= VEHICLES.minZoom;
     const now = performance.now(), pop = drawEnabled() && this.agentsShown;
     const seen = new Set();
     const all = function* (systems) { for (const s of systems) if (s) yield* s.visible(); };
     for (const d of all([this.deer, this.livestock])) {
       seen.add(d.id);
       const farm = d.kind === 'cow' || d.kind === 'sheep';
+      // (a dream's deer drawn whole however far out: no mere marks)
+      const close = near || d.fade != null;
       let el = this.deerEls.get(d.id);
       if (!el) this.deerEls.set(d.id, el = { born: pop ? now : -Infinity });
       const [sx, sy] = this.project(d.x, d.y);
@@ -133,7 +136,8 @@ export class MoverDrawing {
       el.sy = sy;
       // (not squashed as it steps: its outline boiling is enough)
       el.squash = 1;
-      this.pen.draw(el.shapes, sx, sy, growScale(now - el.born) * (d.size ?? 1), el.mirror, 0, el.squash);
+      const grow = d.fade != null ? 1 : growScale(now - el.born);
+      this.pen.draw(el.shapes, sx, sy, grow * (d.size ?? 1), el.mirror, 0, el.squash, d.fade ?? 1);
     }
     for (const [id, el] of this.deerEls) {
       if (seen.has(id)) continue;

@@ -159,9 +159,9 @@ test('no cars: nobody drives; no trucks: industry keeps none', async () => {
 });
 
 // The showcase's own files (story/showcase/, docs/showcase-plan.md) read
-// without a mistake, and start with three cottages and the footpath only (the illustrations
-// open by the church).
-test('the showcase starts with three cottages', async () => {
+// without a mistake, and start with two cottages only (the small things
+// come with the first talk, at Jiřina's).
+test('the showcase starts with two cottages', async () => {
   const { readFileSync } = await import('node:fs');
   const read = (f) => readFileSync(new URL(`../story/showcase/${f}`, import.meta.url), 'utf8');
   rules(read('unlocks.txt'));
@@ -177,12 +177,12 @@ test('the showcase starts with three cottages', async () => {
     if (types.length) assert.ok(types.some((id) => REVIEWED.has(id)), `${s.name} can't be built`);
   }
   assert.equal(UNLOCKS.allows('house'), true);
-  assert.equal(UNLOCKS.left('house'), 3);
+  assert.equal(UNLOCKS.left('house'), 2);
   assert.equal(UNLOCKS.allows('house-wide'), false); // (only the small one)
   assert.equal(UNLOCKS.allows('church'), false);
   assert.equal(UNLOCKS.allowsNetwork('grain'), false);
-  assert.equal(UNLOCKS.allowsNetwork('path'), true); // (the footpath from the start)
-  for (const id of ['bench', 'well', 'planted_tree']) assert.equal(UNLOCKS.allows(id), true, id);
+  assert.equal(UNLOCKS.allowsNetwork('path'), false);
+  for (const id of ['bench', 'well', 'planted-tree']) assert.equal(UNLOCKS.allows(id), false, id);
   assert.equal(UNLOCKS.allowsControl('photo'), false);
   assert.equal(UNLOCKS.allowsControl('hammer'), false); // (the story lets its own buildings go)
   assert.equal(UNLOCKS.allowsControl('mainMenu'), false);

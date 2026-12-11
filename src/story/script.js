@@ -50,7 +50,8 @@
 //   home name = <type> "Who" "Label"   the next <type> built is Who's home,
 //                       remembered as `name` (as pick); written in the
 //                       register under the town's name, and while it waits
-//                       the Build menu's tile reads Label ("Dům Milady")
+//                       the Build menu's tile reads Label ("Dům Milady");
+//                       `… decay 3`: it stands let go from when it's built
 //   spot name = <where> a place out on the map, remembered as `name`:
 //                       meadow, grain, potatoes or field (beside the biggest
 //                       of them, on open ground at its edge) or water (a
@@ -87,8 +88,9 @@
 //                       do when something is wrong: 0 – 1 how much
 //                       (`vision 1` a dream's whole), it creeping in or
 //                       back a few seconds; `vision off`: gone
-//   dream herd          a dream: nobody about, the edge closing in, and a
-//                       herd running (fire, fields, flood: as sim/dreams.js);
+//   dream herd          a dream: nobody about, the edge closing in, and
+//                       deer gathering round the place (fire, fields,
+//                       flood: as sim/dreams.js);
 //                       another `dream` joins it; `wake`: all as it was
 //   tracks from <place> to <place>   a car's tyre tracks in the mud, from
 //                       the one to the other (`tracks off`: gone)
@@ -286,7 +288,7 @@ const DOTS = /^dots(?:\s+([^\s,.]+))?\s*$/i;
 const NARRATOR = /^narrator\s+(.+?)\s*$/i;
 const CROWD = /^~\s*(crowd|calm)\s*$/i;
 const PICK = /^pick\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
-const HOME = /^home\s+([A-Za-z_][\w.\-]*)\s*=\s*(\S+)\s+"([^"]+)"(?:\s+"([^"]+)")?\s*$/i;
+const HOME = /^home\s+([A-Za-z_][\w.\-]*)\s*=\s*(\S+)\s+"([^"]+)"(?:\s+"([^"]+)")?(?:\s+decay\s+([0-3]))?\s*$/i;
 const SPOT = /^spot\s+([A-Za-z_][\w.\-]*)\s*=\s*(.+)$/i;
 export const SPOT_KINDS = ['meadow', 'grain', 'potatoes', 'field', 'water', 'lane', 'by'];
 const SEND = /^send\s+(.+?)\s*(?:->|\s+to\s+)\s*([^\s,]+)\s*$/i;
@@ -404,9 +406,9 @@ export function parseStory(text) {
       if (!what || !SPOT_KINDS.includes(what) || (what === 'by' && !by)) fail(line, `a spot is ${SPOT_KINDS.filter((k) => k !== 'by').join(', ')}, maybe near a place (spot louka = meadow near farm), or by one (spot breh = by pond), not "${src}"`);
       else branch.steps.push({ kind: 'spot', name: normalName(m[1]), what, ...(w[2] ? { near: placeRef(w[2]), nearText: w[2] } : {}), ...(toPath && { toPath: true }), line });
     } else if ((m = HOME.exec(t))) {
-      branch.steps.push({ kind: 'home', name: normalName(m[1]), what: normalName(m[2]), who: m[3], label: m[4] ?? m[3], line });
+      branch.steps.push({ kind: 'home', name: normalName(m[1]), what: normalName(m[2]), who: m[3], label: m[4] ?? m[3], ...(m[5] && { decay: Number(m[5]) }), line });
     } else if (/^home\b/i.test(t)) {
-      fail(line, `a home is written: home milada = house "Milada" "Dům Milady", not "${t}"`);
+      fail(line, `a home is written: home milada = house "Milada" "Dům Milady" (and maybe decay 0–3), not "${t}"`);
     } else if ((m = PICK.exec(t))) {
       try {
         branch.steps.push({ kind: 'pick', name: normalName(m[1]), which: parseWhich(m[2]), line });

@@ -79,8 +79,8 @@ a Czech or German layout.
 - Drag a way **off the map** and it stops where it crossed the edge: nothing is drawn beyond it,
   and the way runs on off the map there (an exit for cars, buses and trains).
 - Draw a footpath **along a road** (on it or right beside it) to make it a street with sidewalks (kerb lines on both
-  sides, street lamps, zebra crossings at junctions). People only walk along streets and footpaths; cyclists and
-  cars use every road. Erasing a street takes it whole, sidewalks and all.
+  sides, street lamps, zebra crossings at junctions). People walk along footpaths best, then sidewalks, then
+  a plain road's edge; cyclists and cars use every road. Erasing a street takes it whole, sidewalks and all.
 - Roads are drawn by hand, as footpaths are, only with a steadier pen: each edge (and a street's kerb) in
   long strokes that overlap where the pen was set down again, now and then gone over twice. Footpaths
   are lighter, broken and wander in and out.
@@ -161,7 +161,8 @@ a Czech or German layout.
 - **Esc / right-click** – back to select; **right-click** with nothing in hand picks up
   what's under the pointer (same building, size and rotation, or the road / railway /
   footpath) to build more of it – not what can't be built now (locked, or none of it left)
-- **Middle click** – same as **Tab** (rotate what you're placing, flip a line's bend)
+- **Middle click** – a building in hand: another look, as **Space**; anything else: same as
+  **Tab** (flip a line's bend)
 - **Drag / wheel** – pan / zoom
 - **Right-button drag** – turn the view; let go and it coasts on a little and settles on
   the nearest 2° step. On a phone, twist two fingers. Buildings, their gardens and

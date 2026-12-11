@@ -9,7 +9,7 @@ import { SUN, DAY, sunFor, sunOfHour, lightOf, hourAt } from '../shadows.js';
 import { NIGHT, softLamp, softFan, softPane, softSpill, headBeam } from '../lights.js';
 import { sunStyle } from '../sunFree.js';
 import { treeLightSector } from '../../../features/trees.js';
-import { MIST } from '../mist.js';
+import { MIST, FLOOD } from '../mist.js';
 import { hashKey, NO_COVER, COS30, r2 } from './shared.js';
 import { elKeyOf } from './movers.js';
 
@@ -250,14 +250,23 @@ export class LightDrawing {
   // over the ground's. While a step of it comes or goes, the strip it gains
   // or loses as far as it has got ([data, how far]), under the rest.
   mistCover() {
-    const now = performance.now(), k = Math.min(1, (now - (this.mistAt ?? -1e9)) / MIST.fade);
+    // (at the pace its paper comes in, mist.js plan: over 0.85 of a step,
+    // the flood's quicker than the mist's – else the strip shows white,
+    // paper before the night is over it, or dark, the night over the
+    // ground's night before its paper is in)
+    const fade = (this.flooding ? FLOOD.fade : MIST.fade) * 0.85;
+    const now = performance.now(), k = Math.min(1, (now - (this.mistAt ?? -1e9)) / fade);
     const of = (g) => [...g.querySelectorAll('.mist')].map((p) => p.getAttribute('d'));
     const groups = [...this.layers.mist.children];
     const old = groups.filter((g) => g.classList.contains('leaving')).pop(), cur = groups.find((g) => !g.classList.contains('leaving'));
     this.mistComing = k < 1;
     this.mistLaid = now;
     if (k >= 1) return cur ? of(cur) : [];
-    const [part, whole, far] = this.mistRising ? [cur, old, k] : [old, cur, 1 - k];
+    // (the night's sheet takes a mask's value through smoothstep(0.3, 0.8)
+    // – gl/hatching.js – so undo that, for the night to be as far in as
+    // the paper is)
+    const toMask = (a) => 0.3 + 0.5 * (0.5 - Math.sin(Math.asin(1 - 2 * a) / 3));
+    const [part, whole, far] = this.mistRising ? [cur, old, toMask(k)] : [old, cur, toMask(1 - k)];
     return [...(part ? of(part).map((d) => [d, far]) : []), ...(whole ? of(whole) : [])];
   }
 

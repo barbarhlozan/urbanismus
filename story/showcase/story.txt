@@ -19,8 +19,8 @@
 # Left open on purpose: hoof-shaped bruises on his chest, the wire in his
 # ankle, deer tracks all round the pond, and Jiřina, whose dog barked all
 # that night.
-# The uncanny is shown, never said: rooks over the dead doe and on his
-# roof, and that night a herd running through the village.
+# The uncanny is shown, never said: rooks over the dead doe and over his
+# farm, and that night the water coming up over the whole village.
 #
 # Under each line is its English (`en:`): change one, change the other.
 # Each scene's heading says what starts it and what it opens.
@@ -81,7 +81,7 @@ if house >= 0 trigger Domy
 # The others come straight after the one before. While they talk the clock
 # stands by itself; it goes on when they're done.
 # Act 1: Nález
-if seen(Domy) trigger Rano at 7:00 when house >= 3
+if seen(Domy) trigger Rano at 7:00 when house >= 2
 # (both: Václav's house and the field by it)
 if seen(Rano) trigger Pole at 10:00 when house_wide >= 1 and grain_area >= 3
 # (meadow the player sowed: the map has a wild one already – counted from
@@ -98,7 +98,7 @@ if seen(Ovce) trigger Vecer
 if seen(Vecer) trigger Noc at 23:00 when fences >= 4
 if seen(Noc) trigger Rybnik
 if seen(Rybnik) trigger Umyvani
-if seen(Umyvani) trigger Pohreb at 12:00 when wayside_cross >= 1
+if seen(Umyvani) trigger Pohreb at 12:00 when cemetery >= 1
 if seen(Pohreb) trigger Konec
 
 # ---------- Act 1: Nález ----------
@@ -113,8 +113,9 @@ home vaclav = house-wide "Václav" "Dům Václava"
 set tutorials = true
 ::
 
-# 1. Ráno u Jiřiny – starts: three cottages – opens: Václav's house
-# (the large one) and grain
+# 1. Ráno u Jiřiny – starts: Jiřina's and Milada's cottages – opens: Václav's house
+# (the large one), grain, and the small things: the footpath (the
+# villagers' ways are the player's to lay), a bench, a well and trees
 ::Rano::
 at jirina
 hour 7
@@ -147,6 +148,7 @@ Milada: Ahoj Jiřinko, přijdu pozejtří, ju?
   en: Bye, Jiřinka, I'll be back in two days, all right?
 allow only house-wide 1
 unlock grain
+unlock footpath
 ::
 
 # 2. U Václava – starts: Václav's house built and a field sown –
@@ -184,6 +186,9 @@ Milada: Můžeš jít se mnou a pak kouknem na ty ovce
   en: You can come with me and then we'll look at the sheep
 set louka_bylo = meadow_area
 unlock meadow
+unlock bench
+unlock well
+unlock tree
 ::
 
 # 3. Na louce (venku) – starts: a bit of meadow – opens: the farm
@@ -235,9 +240,11 @@ Milada: ZA NIM
 Milada: Tady se žádný srny pytlačit nebudou
   en: Nobody's going to poach deer around here
 rooks off
+weather rain
 
 sound
-home bohous = statek "Bohouš" "Statek Bohouše"
+# (run down from the moment it's built: the Bauers' farm, let go)
+home bohous = statek "Bohouš" "Statek Bohouše" decay 3
 allow only statek 1
 ::
 
@@ -246,12 +253,10 @@ allow only statek 1
 # 4. Na statku – starts: the farm built – opens: the pub
 ::Statek::
 pick statek = newest statek
-decay statek 3
 at statek
 hour 12
 dots
 bark statek
-weather rain
 
 Václav: Milado, počkej!
   en: Milada, wait!
@@ -280,6 +285,7 @@ Václav: Pojď, stejně tu neni
   en: Come on, he's not here anyway
 
 home hynek = hospoda "Hynek" "Hospoda Hynka"
+unlock posed
 allow only hospoda 1
 ::
 
@@ -470,6 +476,8 @@ Hynek: Tak ještě jedno?
   en: One more, then?
 
 sound
+unlock street-lamp
+weather storm hold
 unlock fence
 ::
 
@@ -477,30 +485,38 @@ unlock fence
 
 # 9. Noc u rybníka – starts: a bit of fence drawn, wherever it stands –
 # goes straight on (nobody's there: Bohouš goes down to the pond with a
-# torch and it goes out there; then the hooves, and as in a dream a herd
-# runs through the village; Jiřina's dog far off)
+# torch and it goes out there; then the hooves, and as in a dream the
+# water comes up over the village, step by step; Jiřina's dog far off)
 ::Noc::
 hour 23
-weather fair hold
 silence
 spot breh = water near hospoda
 go bohous to breh with light
-light out bohous
+wait 3
 at breh
-dots
-hooves
-vision 0.4
+vision 0.85
 wait 2
-dream herd
-wait 10
+dream flood
+Bohouš: ...coe tohle?
+  en: ...what is this?
+Bohouš: uh...hh
+  en: uh...hh
+Bohouš: ...hej...
+  en: ...hej...
+Bohouš: ...coe tohle doprdele?
+  en: ...what is this???
+light out bohous
+dots
+wait 15
 wake
 vision off
 bark jirina
-wait 3
+wait 5
+weather fair hold
 ::
 
 # 10. U rybníka, ráno – straight after the night; from Václav's down to the
-# pond – opens: the cross
+# pond – the rooks over his farm as they go
 # (the rain is heard, then all is quiet till the end: only the bells at the
 # funeral)
 ::Rybnik::
@@ -542,15 +558,13 @@ Milada: Celý stádo
 Milada: Jen srny
   en: Only deer
 Václav: ...
-
-allow wayside-cross 1
+rooks over statek
 ::
 
-# 11. Umývání na statku – straight after the pond; the rooks have come
-# down on his roof
+# 11. Umývání na statku – straight after the pond, the rooks still wheeling
+# over it – opens: the cemetery
 ::Umyvani::
 at statek
-rooks on statek
 hour 9
 weather cloudy hold
 dots
@@ -580,14 +594,16 @@ Jiřina: Miladko, nedělá se mi z toho moc dobře
   en: Miladka, this is making me feel ill
 Jiřina: Asi bych ti radši zavolala Václava
   en: I think I'd better call Václav for you
+
+allow cemetery 1
 ::
 
-# 12. Pohřeb u křížku (venku) – starts: the cross put up (where the player
-# likes: by the pond, the farm, the road)
+# 12. Pohřeb na hřbitově (venku) – starts: the cemetery laid out (where the
+# player likes: by the church, the pond, the road)
 ::Pohreb::
 rooks off
-spot krizek = by wayside-cross
-at krizek
+spot hrob = by cemetery
+at hrob
 hour 12
 weather fair hold
 dots

@@ -15,6 +15,11 @@
 // roe together, running wild straight across the whole land from beyond
 // one edge to beyond the other – over gardens, through fences and yards,
 // as nothing living would – and gone. (stampede())
+//
+// Or, as the showcase dreams it, a gathering: deer come out of the night
+// one by one all round a place (the pond where Bohouš lies), faint at first
+// and then clear, and stand there looking at it, still, now and then a
+// head going down. (gather())
 
 export class DeerSystem {
   constructor(world, config, agents = null) {
@@ -188,6 +193,51 @@ export class DeerSystem {
     return herd;
   }
 
+  // A gathering (a dream's): `count` deer coming out of the paper one by
+  // one over `over` seconds, slowly (`fadeIn` seconds each), in a ring
+  // `ring` [from, to] grid steps round `at`, on dry ground, all turned to
+  // look at it. They stay till the dream ends.
+  gather({ at, count = 26, ring = [0.9, 2.8], over = 9, fadeIn = 2.5, size = 1.5 } = {}) {
+    const w = this.world, { width, height } = w.grid;
+    const [cx, cy] = at ?? [(width - 1) / 2, (height - 1) / 2];
+    const dry = (x, y) => {
+      if (x < 0.5 || y < 0.5 || x > width - 1.5 || y > height - 1.5) return false;
+      const n = w.grid.index(Math.round(x), Math.round(y));
+      // (clear of the water as drawn, its shore, not only its dots)
+      if (n < 0 || w.terrain.isWater(n) || w.structureAt(n)) return false;
+      return !(w.waterDepth?.(x, y) > -0.15);
+    };
+    const id = `d${this.seq++}`;
+    const kinds = ['stag', 'hind', 'hind', 'buck', 'doe', 'doe', 'doe', 'fawn'];
+    const members = [];
+    for (let k = 0, tries = 0; k < count && tries < count * 30; tries++) {
+      const a = Math.random() * Math.PI * 2, r = ring[0] + Math.random() ** 0.8 * (ring[1] - ring[0]);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (!dry(x, y) || members.some((m) => Math.hypot(m.x - x, m.y - y) < 0.28)) continue;
+      // (the first few far apart in time, then thicker, as eyes get used to the dark)
+      const t = over * (1 - (1 - (k + Math.random() * 0.6) / count) ** 0.7);
+      members.push({
+        id: `${id}.${k}`, kind: kinds[Math.floor(Math.random() * kinds.length)], variant: Math.floor(Math.random() * 1e6),
+        x, y, facing: Math.atan2(cy - y, cx - x) + (Math.random() - 0.5) * 0.5, walked: 0,
+        pose: 'stand', moving: false, head: 'up', timer: 3 + Math.random() * 6, size, at: t,
+      });
+      k++;
+    }
+    const herd = { id, state: 'gather', time: 0, gone: false, members, fadeIn, dream: true };
+    this.herds.set(id, herd);
+    return herd;
+  }
+
+  // A gathering's step: they stand; now and then a head goes down, and up.
+  stand(h, dt) {
+    for (const m of h.members) {
+      if (h.time < m.at || (m.timer -= dt) > 0) continue;
+      m.head = m.head === 'down' ? 'up' : Math.random() < 0.3 ? 'down' : 'up';
+      m.pose = m.head === 'down' ? 'graze' : 'stand';
+      m.timer = m.head === 'down' ? 2 + Math.random() * 3 : 4 + Math.random() * 8;
+    }
+  }
+
   // A stampede's step: each deer at its place in the band, weaving a
   // little, its legs going at a gallop's pace rather than the ground's.
   run(h, dt) {
@@ -216,6 +266,7 @@ export class DeerSystem {
     const { config } = this;
     h.time += dt;
     if (h.state === 'run') return this.run(h, dt);
+    if (h.state === 'gather') return this.stand(h, dt);
     if (h.state === 'out' || h.state === 'back') {
       h.s += h.speed * dt;
       const end = h.path.at.at(-1), out = h.state === 'out';
@@ -292,7 +343,7 @@ export class DeerSystem {
   shy() {
     if (!this.agents) return;
     const near = this.config.shy;
-    const out = [...this.herds.values()].filter((h) => h.state !== 'back' && h.state !== 'run');
+    const out = [...this.herds.values()].filter((h) => h.state !== 'back' && h.state !== 'run' && h.state !== 'gather');
     if (!out.length) return;
     for (const a of this.agents.visible()) {
       for (const h of out) {
@@ -305,7 +356,10 @@ export class DeerSystem {
   *visible() {
     for (const h of this.herds.values()) {
       for (const m of h.members) {
-        yield { id: m.id, x: m.x, y: m.y, kind: m.kind, variant: m.variant, pose: m.pose, facing: m.facing, walked: m.walked, size: m.size ?? 1 };
+        // (a gathering's deer not yet come out; then faint, and clearer)
+        if (m.at != null && h.time < m.at) continue;
+        const fade = m.at != null ? Math.min(1, (h.time - m.at) / h.fadeIn) ** 1.5 : undefined;
+        yield { id: m.id, x: m.x, y: m.y, kind: m.kind, variant: m.variant, pose: m.pose, facing: m.facing, walked: m.walked, size: m.size ?? 1, fade };
       }
     }
   }

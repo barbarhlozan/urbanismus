@@ -87,7 +87,7 @@ export class Annotations {
   // in the world)
   tag({ pos, height, at, name }) {
     const z = this.camera.zoom;
-    const size = 14;
+    const size = 16;
     const [x, y] = at ?? pos;
     const [sx, sy] = at ?? this.camera.project(x, y, height);
     const w = textWidth(name, size);
@@ -96,9 +96,10 @@ export class Annotations {
     const half = (w / 2 + 3) / z;
     // data-anim: it waits a moment (styles.css) and isn't held back again by
     // every redraw of a pan (Renderer.keepAnimating); textLength: scaled text
-    // can lay out a little wider than measured
+    // can lay out a little wider than measured; the halo set in screen
+    // pixels too, wide enough that no smoke or hatching shows through
     return `<g class="tag-group" data-anim="tag-${seed}-${esc(name)}">` +
-      `<text class="tag" x="${r2(sx)}" y="${r2(nameY)}" font-size="${r2(size / z)}" text-anchor="middle" textLength="${r2(w / z)}" lengthAdjust="spacingAndGlyphs">${esc(name)}</text>` +
+      `<text class="tag" x="${r2(sx)}" y="${r2(nameY)}" font-size="${r2(size / z)}" style="stroke-width:${r2(7 / z)}px"text-anchor="middle" textLength="${r2(w / z)}" lengthAdjust="spacingAndGlyphs">${esc(name)}</text>` +
       `<path class="tag-line" d="${sketchLine([sx - half, lineY], [sx + half, lineY], seed, { k: 1 / z, bow: 2 })}"/></g>`;
   }
 }

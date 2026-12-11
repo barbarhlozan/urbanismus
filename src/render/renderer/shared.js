@@ -60,7 +60,11 @@ export function detailRank(key) {
 // Trees swaying in the wind (Renderer.swayTrees): at most `most` on screen
 // at once, only at zoom `minZoom` or closer, updated `fps` times a second
 // (on twos, as drawn animation: each step repaints the objects whole).
-export const TREE_SWAY = { most: 60, minZoom: 1.2, fps: 12 };
+// They sway less as the night comes and stand still once it's `still`
+// dark (light.night): the night over them is laid by their outlines as
+// they stand (renderLights), and a tree leaning out of its own would show
+// a pale edge of paper beside it.
+export const TREE_SWAY = { most: 60, minZoom: 1.2, fps: 12, still: 0.3 };
 
 // Half-size of a building's ground area around each of its dots.
 export const STRUCTURE_PAD = 0.45;

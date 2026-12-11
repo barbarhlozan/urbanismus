@@ -1,8 +1,9 @@
 // Where people can walk: every footpath, the sidewalks of streets (road
-// edges with `street`) and single-track lanes (`lane`, shared with the
-// cars) – all on the ways themselves (sim/wayGraph.js), so where a
-// footpath meets a road people can switch between them. Sidewalks cost a
-// bit more, so footpaths are preferred when there's a choice.
+// edges with `street`), single-track lanes (`lane`, shared with the cars)
+// and a plain road's edge, as on any village road – all on the ways
+// themselves (sim/wayGraph.js), so where a footpath meets a road people
+// can switch between them. Sidewalks cost a bit more, a road's edge more
+// still, so footpaths are preferred when there's a choice.
 //
 // Cyclists get their own network ({ allRoads: true }): footpaths plus every
 // road, sidewalks or not, at no extra cost.
@@ -51,8 +52,8 @@ export class WalkNetwork {
 
   rebuild() {
     const { world, allRoads } = this;
-    const pass = (e) => e.kind === 'path' || (e.kind === 'road' && (allRoads || e.lane || e.street));
-    const factor = (e) => (e.kind === 'path' || allRoads ? 1 : e.lane ? this.laneCost : this.config.sidewalkCost);
+    const pass = (e) => e.kind === 'path' || e.kind === 'road';
+    const factor = (e) => (e.kind === 'path' || allRoads ? 1 : e.lane ? this.laneCost : e.street ? this.config.sidewalkCost : this.config.roadCost);
     // parks' and squares' exits: cut into the way each meets
     const sites = [], cuts = [];
     for (const s of world.structures.values()) {
