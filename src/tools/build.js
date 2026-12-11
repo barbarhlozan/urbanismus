@@ -11,6 +11,7 @@ import { UNLOCKS } from '../story/unlocks.js';
 import { t, reasonText } from '../core/text.js';
 import { nameOf, blurbOf } from '../ui/names.js';
 import { settler } from '../ui/motion.js';
+import { ALIGN } from './align.js';
 
 // A house taken in hand comes a little askew, up to LEAN either way, so a
 // village laid out away from the roads doesn't stand in ranks; by a road it
@@ -93,8 +94,8 @@ export function createBuildTool(ctx, structure) {
   const WHEEL_TURN = 0.004; // radians per wheel pixel
   const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const freeAt = () => point && (smooth()
-    ? world.freePlacement(def().id, point[0], point[1], { rotation: placed(), seed, twist, lean })
-    : world.freePlacement(def().id, point[0], point[1], { rotation: placed(), turn: turn(), seed }));
+    ? world.freePlacement(def().id, point[0], point[1], { rotation: placed(), seed, twist, lean, align: ALIGN.on })
+    : world.freePlacement(def().id, point[0], point[1], { rotation: placed(), turn: turn(), seed, align: ALIGN.on }));
   const rotate = () => {
     if (!turnable()) return;
     if (free() && smooth()) twist = norm(twist + TURN_STEP);

@@ -76,6 +76,8 @@ a Czech or German layout.
 - Drawn **over a river**, a way gets a bridge: it crosses straight, in the direction nearest to the
   stroke, and bends back to the line on the far bank. Where the river is too wide, or the way would
   end in the water, it stops on the bank.
+- A road or footpath drawn (or begun) **on a building** leads to it: it ends just outside its walls,
+  on the side it comes from – its front, coming from in front – instead of going round it.
 - Drag a way **off the map** and it stops where it crossed the edge: nothing is drawn beyond it,
   and the way runs on off the map there (an exit for cars, buses and trains).
 - Draw a footpath **along a road** (on it or right beside it) to make it a street with sidewalks (kerb lines on both

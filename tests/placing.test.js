@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { flatWorld, road } from './helpers.js';
 import { STRUCTURE_TYPES } from '../structures/index.js';
 import { createBuildTool } from '../src/tools/build.js';
+import { ALIGN } from '../src/tools/align.js';
 
 let now = 0;
 Object.defineProperty(performance, 'now', { value: () => now, configurable: true });
@@ -47,6 +48,7 @@ test('a house taken in hand comes a little askew', () => {
 });
 
 test('it turns to face the road over a moment, not at once', () => {
+  ALIGN.set(true); // (the player's setting; off to begin with)
   const random = Math.random;
   Math.random = () => 0.9;
   const { w, tool, at } = holding();
@@ -69,6 +71,7 @@ test('it turns to face the road over a moment, not at once', () => {
 });
 
 test('a jump the pointer did not make is glided', () => {
+  ALIGN.set(true);
   const { w, tool, at } = holding();
   tool.enter({});
   now = 5000;
@@ -100,4 +103,14 @@ test('a footpath set off beside another stands on its own', () => {
   assert.ok(world.layWay('path', [[4, 10], [14, 10]]).ok);
   assert.ok(world.layWay('path', [[9, 10.25], [9, 14]]).ok);
   assert.equal(world.ways.edges.size, 2); // (not joined: the first is whole)
+});
+
+test('with the setting off a house stands as pointed by a road; a bus stop still goes to it', () => {
+  ALIGN.set(false);
+  const world = flatWorld();
+  road(world, [2, 10], [18, 10]);
+  const house = world.freePlacement('house', 10, 9.4, { align: false });
+  assert.equal(house.road, null);
+  assert.deepEqual([house.x, house.y, house.angle], [10, 9.4, 0]);
+  assert.ok(world.freePlacement('bus-stop', 10.5, 9.6, { align: false }).road);
 });

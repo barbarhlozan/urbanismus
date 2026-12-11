@@ -67,8 +67,10 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   `src/tools/inspect.js`); a building being talked in goes on with the talk. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
   removes them, and ⌘Z brings back what was removed.
 - A house taken in hand comes a little askew – each one a few degrees another way – so a
-  village laid out in the fields doesn't stand in ranks; brought near a road it turns to face
-  it all the same. Nothing being placed jumps: turning to a road, fitting to a neighbour's
+  village laid out in the fields doesn't stand in ranks. It stands where it's put and as it's
+  turned, by a road too; with **Natáčet k cestě** on (Settings, Budovy; off to begin with) a
+  building brought near a road turns to face it and lines up with it (`src/tools/align.js`) –
+  the bus stop always does. Nothing being placed jumps: turning to a road, fitting to a neighbour's
   wall, a turn with **Tab**, a station hopping to the next dot, it glides there in a moment,
   while it still keeps right under the pointer (`settler` in `src/ui/motion.js`).
 - Not everything needs a road. Homes, shops and offices, services, landmarks and the

@@ -26,6 +26,7 @@ import { followBends, departures, clearStretch } from '../roads/nearest.js';
 import { detourAround } from '../roads/detour.js';
 import { t, reasonText } from '../core/text.js';
 import { EXIT_REACH } from '../core/world/access.js';
+import { STRUCTURE_TYPES } from '../../structures/index.js';
 
 // The tightest bend each kind takes (radius, world units).
 const RADIUS = { road: 1, path: 0.3, rail: 2.5, fence: 0.15, power: 0.15, field: 0.15 };
@@ -38,6 +39,7 @@ const MARK_NEAR = 0.55;          // …where the line passes this near a dot the
 const AWAY = 0.3;                // the laid way this far off the drawn line is marked (in the kind's units)
 const SHOWN = 6000;              // ms the marks stay after a way is laid; the last of it fading
 const CUTS = 6;                  // tries at a shorter stretch, when one still won't go
+const DOOR_GAP = 0.03;           // a way led to a building ends this far before its front
 
 // options: { kind, id (default: kind), lane / street (roads: build lanes / streets), crop (field edges: what the field grows), group (Build menu group), fineGrid, curve (config key), hoverRadius }
 // Its words are tool.<id>, tool.<id>.blurb and network.*.<id> (text/ui.txt).
@@ -58,7 +60,9 @@ export function createNetworkTool(ctx, options) {
 
   // The pointer snapped: a junction, else a way, else square to the last
   // leg, else as it is.
-  const snapPoint = (x, y) => {
+  const snapPoint = (x, y, from = points.at(-1)) => {
+    const door = doorOf(x, y, from);
+    if (door) return door.at;
     const node = world.ways.nodeNear(x, y, SNAP * Math.max(layer.scale, 0.5));
     if (node) return [node.x, node.y];
     const hit = world.ways.edgeNear(x, y, SNAP * Math.max(layer.scale, 0.5));
@@ -77,6 +81,26 @@ export function createNetworkTool(ctx, options) {
       }
     }
     return [x, y];
+  };
+
+  // A road or footpath drawn onto a building leads to it, rather than
+  // being refused as in the way: it ends just outside its walls on the
+  // side it comes from (`from`, the point before) – its front, coming from
+  // in front or with nothing before. A park or square is walked into as it
+  // is. { s, at } or null.
+  const doorOf = (x, y, from = null) => {
+    if (kind !== 'road' && kind !== 'path') return null;
+    const s = world.structures.get(world.structureIndex.at(x, y)[0]);
+    if (!s?.free || STRUCTURE_TYPES[s.type]?.site) return null;
+    const pad = world.wayClear(kind, attrs) + DOOR_GAP, a = s.angle ?? 0, c = Math.cos(a), sn = Math.sin(a);
+    const [x0, y0, x1, y1] = world.bodyBox(s.type).map((v, i) => v + (i < 2 ? -pad : pad));
+    // the way it comes from, in the building's own terms (front: -y)
+    let [dx, dy] = from ? [from[0] - s.x, from[1] - s.y] : [0, 0];
+    [dx, dy] = [dx * c + dy * sn, -dx * sn + dy * c];
+    if (!from || Math.hypot(dx, dy) < 1e-6 || world.structureIndex.at(...from).includes(s.id)) [dx, dy] = [0, -1];
+    const k = Math.min(dx > 0 ? x1 / dx : dx < 0 ? x0 / dx : Infinity, dy > 0 ? y1 / dy : dy < 0 ? y0 / dy : Infinity);
+    const [lx, ly] = [dx * k, dy * k];
+    return { s, at: [s.x + lx * c - ly * sn, s.y + lx * sn + ly * c] };
   };
 
   // A point near the land's edge, or past it, onto the edge: the way runs
@@ -330,6 +354,8 @@ export function createNetworkTool(ctx, options) {
       refused = null;
       shown = null;
       stroke = [snapPoint(x, y)];
+      // (set off from a building: from its side the stroke goes off to, below)
+      stroke.from = doorOf(x, y) && { s: doorOf(x, y).s, at: [x, y] };
     },
     move(x, y) {
       if (!stroke || stroke.offMap) return;
@@ -349,7 +375,13 @@ export function createNetworkTool(ctx, options) {
       const raw = stroke;
       stroke = null;
       if (raw.length < 2) return;
-      raw[raw.length - 1] = snapPoint(...raw.at(-1));
+      // (let go on a building: what the hand drew over it is left out, the
+      // way ends at its door)
+      const into = doorOf(...raw.at(-1))?.s;
+      while (into && raw.length > 2 && world.structureIndex.at(...raw.at(-2)).includes(into.id)) raw.splice(-2, 1);
+      while (raw.from && raw.length > 2 && world.structureIndex.at(...raw[1]).includes(raw.from.s.id)) raw.splice(1, 1);
+      if (raw.from) raw[0] = doorOf(...raw.from.at, raw[1]).at;
+      raw[raw.length - 1] = snapPoint(...raw.at(-1), raw.at(-2));
       // as drawn, looser and looser, if the bends are ones the kind can take…
       for (const tol of [0.12, 0.25, 0.5]) {
         const pts = thin(raw, tol);
