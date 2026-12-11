@@ -746,7 +746,9 @@ function pump(g, x, y, z, tall = 0.085) {
   g.detailed(1, () => {
     g.lathe(x, y, z, [[0.011, 0], [0.009, 0.012], [0.008, tall * 0.8], [0.011, tall * 0.84], [0.006, tall * 0.95], [0, tall]], 8);
   });
-  g.detailed(2, () => {
+  // (the spout and the handle drawn as soon as the pump is: they're what
+  // tells it from a post)
+  g.detailed(1, () => {
     g.solid(x, y - 0.02, z + tall * 0.6);
     g.line([[x, y - 0.008, z + tall * 0.62], [x, y - 0.03, z + tall * 0.62], [x, y - 0.034, z + tall * 0.55]], FRAME);
     g.line([[x, y + 0.004, z + tall * 0.95], [x, y + 0.03, z + tall * 1.12], [x, y + 0.062, z + tall * 1.05]], FRAME);
@@ -765,17 +767,20 @@ function ringPump(g, x, y) {
   g.detailed(2, () => g.cylinder(x, y - r - 0.006, 0, 0.012, 0.02, 8));
 }
 
-// A pump on its own over the shaft, on a slab of stone, a stone trough
-// under the spout for the cattle and the washing.
+// A pump on its own over the shaft, on a low concrete slab, and before it,
+// under the spout, a long trough for the cattle and the washing: open, its
+// rim drawn round the water, so the two don't run together into one lump.
 function slabPump(g, x, y) {
-  const was = g.stone;
+  // (a size up from the stone wells beside it: low and flat as it is, it
+  // would be lost on the grass)
+  const T = { x0: x - 0.065, x1: x + 0.065, y0: y - 0.09, y1: y - 0.042, h: 0.03, rim: 0.007 };
   g.detailed(1, () => {
-    g.stone = true;
-    g.box(x - 0.045, y - 0.03, 0, 0.09, 0.075, 0.012);
-    g.box(x - 0.04, y - 0.075, 0, 0.08, 0.035, 0.026);
-    g.stone = was;
+    g.box(x - 0.04, y - 0.036, 0, 0.08, 0.075, 0.01);
+    g.box(T.x0, T.y0, 0, T.x1 - T.x0, T.y1 - T.y0, T.h);
+    const r = T.rim, z = T.h;
+    g.line([[T.x0 + r, T.y0 + r, z], [T.x1 - r, T.y0 + r, z], [T.x1 - r, T.y1 - r, z], [T.x0 + r, T.y1 - r, z], [T.x0 + r, T.y0 + r, z]]);
   });
-  pump(g, x, y + 0.01, 0.012, 0.11);
+  pump(g, x, y + 0.008, 0.01, 0.13);
 }
 
 // ----- the bench -----
