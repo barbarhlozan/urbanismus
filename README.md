@@ -86,8 +86,9 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
   street front; panel blocks join into one long block built in sections.
 - **Small things** – the boží muka and crosses, the well, the bench, the tree, the pond and the
   bus stop – have no plot or garden: each takes only the ground it's drawn on, so it goes right
-  up to a house, a wall or a road's edge (facing the road), turns any way (scroll, **Tab**) and
-  gets no house number. A park is made of them: trees, benches, a pond, and the footpaths the
+  up to a house, a wall or a road's edge, stands where it's put – not lined up along the road,
+  only the bus stop goes to its edge, facing it –, turns any way (scroll, **Tab**) and
+  gets no house number. A tree planted in a field keeps no clearing: the crop grows up to it. A park is made of them: trees, benches, a pond, and the footpaths the
   player draws through.
 - **Strom** (Prostranství) plants one tree where it's put, its trunk all it takes, so trees go
   in a row along a road or right by a wall: **Space** steps through a linden, a poplar, a
@@ -313,7 +314,8 @@ unit = a house's plot); terrain (water, height, rock, slope) stays a raster read
   rectangle turned by `angle`. Near a road it snaps to the road as drawn: front to the road's
   direction, its walls a small step off the road's edge (a little more or less by seed), so
   houses line a street with a shallow garden in front; a small thing (`small`) has no plot, its
-  outline is its body, and it stands right at the road's edge. Tab turns a quarter, Alt turns freely.
+  outline is its body, and it stands where it's put (only one that `needsRoad`, the bus stop,
+  goes right to the road's edge). Tab turns a quarter, Alt turns freely.
 - Valid when its body touches no other building and no way (roads, footpaths, railways as
   drawn, with their width), its walls no water (by a lake's shore or a river's bank as drawn,
   terrain/lakes.js: a house goes right down to the water, its garden to the shore), and the ground under it isn't too

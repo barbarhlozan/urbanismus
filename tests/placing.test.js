@@ -81,3 +81,23 @@ test('a jump the pointer did not make is glided', () => {
   now += 400;
   assert.ok(Math.abs(at(6.3, 5.62).angle - turned.angle) < 1e-3);
 });
+
+test('a small thing stands where it is put by a road; a bus stop goes to it', () => {
+  const world = flatWorld();
+  road(world, [2, 10], [18, 10]);
+  const bench = world.freePlacement('bench', 10.6, 9.6, {});
+  assert.equal(bench.road, null);
+  assert.deepEqual([bench.x, bench.y], [10.6, 9.6]);
+  assert.ok(world.freePlacement('bus-stop', 10.6, 9.6, {}).road);
+  // …and right up to a house beside the road
+  const p = world.freePlacement('house', 10, 9.3, {});
+  world.placeStructureAt('house', p.x, p.y, p.angle);
+  assert.ok(world.freePlacement('bench', p.x + 0.46, p.y, {}).check.ok);
+});
+
+test('a footpath set off beside another stands on its own', () => {
+  const world = flatWorld();
+  assert.ok(world.layWay('path', [[4, 10], [14, 10]]).ok);
+  assert.ok(world.layWay('path', [[9, 10.25], [9, 14]]).ok);
+  assert.equal(world.ways.edges.size, 2); // (not joined: the first is whole)
+});

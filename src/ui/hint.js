@@ -11,6 +11,10 @@
 // when it moves along to the next one), when the keyboard brings it into
 // focus, or when a finger is held on it; it goes as soon as the pointer
 // leaves, the control is pressed or a key is pressed.
+//
+// pointOut(control, text) puts a bubble of its own at a control, there
+// until pointOut(null): the game pointing at something the player should
+// try now (ui/tips.js: the camera at the story's end).
 
 import { chatSprite } from './bubbles.js';
 import { sketchLine, seedOf } from '../render/sketch.js';
@@ -27,15 +31,19 @@ const FRAME = 11;      // px: the sheet's border (styles.css .hint)
 let el = null, textEl = null, tailEl = null;
 let target = null, timer = 0, goneAt = -Infinity, held = null;
 
+// a bubble's sheet, its words and its tail
+function sheet() {
+  const box = document.createElement('div');
+  box.className = 'hint hidden';
+  box.setAttribute('aria-hidden', 'true'); // (the controls carry their aria-label)
+  box.innerHTML = `<span class="hint-text"></span><svg class="hint-tail"></svg>`;
+  document.body.appendChild(box);
+  return { el: box, textEl: box.firstChild, tailEl: box.lastChild };
+}
+
 export function startHints() {
   if (el) return;
-  el = document.createElement('div');
-  el.className = 'hint hidden';
-  el.setAttribute('aria-hidden', 'true'); // (the controls carry their aria-label)
-  el.innerHTML = `<span class="hint-text"></span><svg class="hint-tail"></svg>`;
-  textEl = el.firstChild;
-  tailEl = el.lastChild;
-  document.body.appendChild(el);
+  ({ el, textEl, tailEl } = sheet());
 
   const of = (e) => e.target.closest?.('[data-hint]');
   addEventListener('pointerover', (e) => {
@@ -92,12 +100,33 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function show(t) {
   if (!t.isConnected || !t.dataset.hint) return;
+  if (!(t.querySelector('[data-hint-anchor]') ?? t).getBoundingClientRect().width) return;
+  target = t;
+  put({ el, textEl, tailEl }, t, t.dataset.hint, t.dataset.hintKey);
+}
+
+let told = null, toldAt = null, toldText = '';
+export function pointOut(t, text = '') {
+  if (!t || !t.isConnected) {
+    told?.el.classList.add('hidden');
+    toldAt = null;
+    return;
+  }
+  // (each frame is fine: drawn again only when the control or the words move)
+  const r = t.getBoundingClientRect();
+  if (!r.width) return pointOut(null);
+  const key = `${Math.round(r.left)},${Math.round(r.top)}`;
+  told ??= sheet();
+  if (toldAt === key && toldText === text && !told.el.classList.contains('hidden')) return;
+  toldAt = key;
+  toldText = text;
+  put(told, t, text, null, 'left');
+}
+
+function put({ el, textEl, tailEl }, t, text, key = null, side = getComputedStyle(t).getPropertyValue('--hint-side').trim()) {
   // pointed at a part of it where it says so (a slider: its knob)
   const r = (t.querySelector('[data-hint-anchor]') ?? t).getBoundingClientRect();
-  if (!r.width) return;
-  target = t;
-  const key = t.dataset.hintKey;
-  textEl.innerHTML = esc(t.dataset.hint) + (key ? ` <span class="hint-key">${esc(key)}</span>` : '');
+  textEl.innerHTML = esc(text) + (key ? ` <span class="hint-key">${esc(key)}</span>` : '');
   el.style.setProperty('--chat-sprite', chatSprite());
   el.classList.remove('hidden', 'pop');
   const w = el.offsetWidth, h = el.offsetHeight;
@@ -105,7 +134,6 @@ function show(t) {
   // over the control, or under it where there's no room above; beside it,
   // to the left, where the controls stand in a column (--hint-side: left,
   // styles.css), so it doesn't cover the next one down
-  const side = getComputedStyle(t).getPropertyValue('--hint-side').trim();
   const at = side === 'left' && r.left - GAP - w > EDGE ? 'left' : r.top - GAP - h < EDGE ? 'below' : 'above';
   let x, y;
   if (at === 'left') {

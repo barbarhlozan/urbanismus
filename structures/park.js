@@ -678,6 +678,7 @@ export const plantedTree = {
   sim: { destinations: [] },
   footprint: [[0, 0]],
   body: [-0.05, -0.05, 0.05, 0.05], // (its trunk: the crown may reach over)
+  inField: true, // planted in a field: the crop grows right up to it (sim/fields.js)
   stats: {},
   agents: 0,
   kinds: ['spreading', 'poplar', 'spruce', 'sapling'],

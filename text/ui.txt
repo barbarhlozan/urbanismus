@@ -666,6 +666,11 @@ photo.save
   cs: Uložit PNG
   en: Save PNG
 
+# at the camera once the story opens it (ui/tips.js), till it's picked up
+tip.photo
+  cs: Na závěr nakresli vesnici
+  en: To finish, draw the village
+
 # the showcase's last photo (the story's `end with photo`): the game ends
 photo.end
   cs: Konec

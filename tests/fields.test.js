@@ -77,6 +77,16 @@ test('a footpath and a fence cut a field too; a house in its middle leaves it wh
   assert.ok(fieldsOf(world).at(7, 6) >= 0); // (the crop was there all along)
 });
 
+test('a tree planted in a field keeps no clearing round it', () => {
+  const world = flatWorld();
+  sow(world, [2, 2], [12, 10], 'grain');
+  const tree = world.placeStructureAt('planted-tree', 7, 6, 0, { seed: 1 });
+  assert.ok(tree);
+  assert.ok(fieldsOf(world).at(7.3, 6) >= 0);
+  const house = world.placeStructureAt('house', 4, 4, 0, { seed: 1 });
+  assert.equal(fieldsOf(world).at(house.x + 0.5, house.y), -1); // (a house still does)
+});
+
 test('the eraser and the brush take the crop off; undo puts it back', () => {
   const world = flatWorld();
   sow(world, [2, 2], [6, 6], 'grain');
