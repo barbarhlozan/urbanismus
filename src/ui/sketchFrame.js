@@ -48,6 +48,8 @@ document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="
   <pattern id="ui-tooth-tile" patternUnits="userSpaceOnUse" width="${TOOTH_PX}" height="${TOOTH_PX}"><image href="${toothMaskURL()}" width="${TOOTH_PX}" height="${TOOTH_PX}"/></pattern>
   <mask id="ui-tooth" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000" style="mask-type:alpha"><rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#ui-tooth-tile)"/></mask>
 </defs></svg>`);
+// (the same tile for a CSS mask, over each of the UI's drawings)
+document.body.style.setProperty('--ui-tooth', `url("${toothMaskURL()}")`);
 
 const INSET = 1.5;
 const RADIUS = 7; // px, the corners of a big box (small ones round less)

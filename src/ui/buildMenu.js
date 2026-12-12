@@ -54,6 +54,7 @@ import { historyOffer } from './historyOffer.js';
 import { isNarrow, isWide } from './device.js';
 import { keyLabel, GROUP_KEYS, slotKey } from './keys.js';
 import { corner, drawer, fadeIn, cascade } from './motion.js';
+import { pictureIcons, onLookChange } from './iconPictures.js';
 import { t } from '../core/text.js';
 import { UNLOCKS } from '../story/unlocks.js';
 import { waitingHome } from '../story/storyteller.js';
@@ -120,6 +121,10 @@ const OPTION_ART = {
 
 export const option = (icon) => (icon in OPTION_ART ? iconSvg(icon, 'class="icon opt-icon"', OPTION_ART[icon]) : undefined);
 
+// The rail's drawer: the buildings' drawings alone, this many across (their
+// names in a hint bubble, ui/hint.js); styles.css .build-menu.rail .bm-tools.
+const RAIL_COLS = 3;
+
 export class BuildMenu {
   constructor(root, tools, actions = {}, history = null, { world = null, newAtStart = false } = {}) {
     this.tools = tools;
@@ -134,7 +139,7 @@ export class BuildMenu {
     this.group = this.groups.some((g) => g.id === saved) ? saved : this.groups[0]?.id;
 
     const tile = (t) => `
-      <button class="bm-tool" data-tool="${t.id}" data-group="${tabOf(t) ?? ''}" data-label="${esc(t.label)}"${t.group ? '' : ` data-hint="${esc(t.label)}"${t.hotkey ? ` data-hint-key="${esc(keyLabel(t.hotkey))}"` : ''}`}>
+      <button class="bm-tool" data-tool="${t.id}" data-group="${tabOf(t) ?? ''}" data-label="${esc(t.label)}" data-hint="${esc(t.label)}" aria-label="${esc(t.label)}"${t.hotkey ? ` data-hint-key="${esc(keyLabel(t.hotkey))}"` : ''}>
         <span class="bm-icon">${toolIcon(t)}</span>
         <span class="bm-name">${esc(t.label)}</span>
         <span class="key">${esc(t.hotkey ? keyLabel(t.hotkey) : '')}</span>
@@ -281,6 +286,24 @@ export class BuildMenu {
       if (saved != null && !isNarrow()) folded = saved === '1';
     } catch { /* storage unavailable */ }
     this.fold(folded, false, false);
+    // the drawings as pictures (ui/iconPictures.js): the group in sight
+    // now, the others while nothing else is going on, all again for new colours
+    this.drawPictures();
+    onLookChange(() => this.drawPictures());
+  }
+
+  drawPictures() {
+    const group = (id) => this.el.querySelectorAll(`.bm-tools[data-group="${id}"] .bm-icon`);
+    pictureIcons(group(this.group));
+    const rest = this.groups.map((g) => g.id).filter((id) => id !== this.group);
+    const idle = globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 200));
+    const next = () => {
+      const id = rest.shift();
+      if (!id) return;
+      pictureIcons(group(id));
+      idle(next);
+    };
+    idle(next);
   }
 
   // Only what may be built (src/story/unlocks.js, through tools.allowed):
@@ -363,7 +386,8 @@ export class BuildMenu {
     const name = b.querySelector('.bm-name');
     if (name.textContent === label) return;
     name.textContent = label;
-    if (b.dataset.hint) b.dataset.hint = label;
+    b.dataset.hint = label;
+    b.setAttribute('aria-label', label);
     if (b.classList.contains('active')) this.labelEl.textContent = label;
   }
 
@@ -391,7 +415,7 @@ export class BuildMenu {
   // drawer's two columns or the panel's four (styles.css).
   giveKeys(open) {
     this.keyedGroups = open;
-    const cols = this.rail ? 1 : 4;
+    const cols = this.rail ? RAIL_COLS : 4;
     this.groupKeys = new Map(open.map((g, i) => [GROUP_KEYS[i], g.id]));
     this.slotKeys = new Map(); // group id -> Map(key -> tool id)
     for (const tab of this.el.querySelectorAll('.bm-tab')) {
@@ -406,6 +430,8 @@ export class BuildMenu {
         const k = slotKey(i, cols);
         if (k) keys.set(k, b.dataset.tool);
         b.querySelector('.key').textContent = k ? keyLabel(k) : '';
+        if (k) b.dataset.hintKey = keyLabel(k);
+        else delete b.dataset.hintKey;
       });
       this.slotKeys.set(g.id, keys);
     }
@@ -594,6 +620,7 @@ export class BuildMenu {
     // the name is there for a screen reader)
     this.bodyEl.setAttribute('aria-label', id ? groupName({ id }) : '');
     this.place();
+    pictureIcons(shown?.querySelectorAll('.bm-icon') ?? []); // (if not drawn yet)
     // the tiles of the group come in one by one
     if (animate && shown) cascade(shown.querySelectorAll('.bm-tool'));
   }

@@ -1300,7 +1300,11 @@ body.loading #ui { visibility: hidden; }
   min-width: 0;
 }
 .bm-tool .bm-icon { width: calc(var(--tile) - 34px); height: calc(var(--tile) - 34px); flex: 0 0 auto; display: flex; }
-.bm-tool .bm-name { font-size: 10px; line-height: 1.1; max-width: 100%; overflow-wrap: anywhere; }
+/* the drawing alone: its name in a hint bubble (ui/hint.js) */
+.bm-tool .bm-name { display: none; }
+.bm-tool .bm-icon { width: calc(var(--tile) - 14px); height: calc(var(--tile) - 14px); }
+/* the drawing as a picture, drawn once (ui/iconPictures.js) */
+.bm-icon .icon-picture { display: block; width: 100%; height: 100%; pointer-events: none; mask-image: var(--ui-tooth); mask-size: 96px 96px; mask-mode: alpha; }
 .bm-tool .key { position: absolute; top: 3px; right: 5px; font-size: 9px; color: var(--detail); white-space: nowrap; }
 /* how many more the story allows (UNLOCKS.left): a tally stroke for each,
    in the corner opposite the key */
@@ -1427,11 +1431,9 @@ body.touch #ui :is(.bm-opts button, .bm-history button, .bm-drop) { min-width: 4
 /* only the tiles: no group name over them (the rail's tab says which),
    and no head – the group's tab again folds the drawer */
 .build-menu.rail .bm-head { display: none; }
-.build-menu.rail .bm-tools { justify-content: stretch; grid-template-columns: 1fr; grid-auto-rows: calc(var(--tile) * 0.6); }
-#ui .build-menu.rail .bm-tool { width: 172px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 2px 26px 2px 8px; text-align: left; }
-.build-menu.rail .bm-tool .bm-icon { width: calc(var(--tile) * 0.6 - 8px); height: calc(var(--tile) * 0.6 - 8px); }
-.build-menu.rail .bm-tool .bm-name { font-size: 12px; line-height: 1.15; overflow-wrap: normal; }
-.build-menu.rail .bm-tool .key { top: 50%; transform: translateY(-50%); right: 8px; }
+.build-menu.rail .bm-tools { justify-content: stretch; grid-template-columns: repeat(3, calc(var(--tile) * 0.85)); grid-auto-rows: calc(var(--tile) * 0.85); }
+#ui .build-menu.rail .bm-tool { padding: 4px; }
+.build-menu.rail .bm-tool .bm-icon { width: calc(var(--tile) * 0.85 - 12px); height: calc(var(--tile) * 0.85 - 12px); }
 
 /* the dock: alone at the bottom, and only with a tool in hand (centred
    without a transform, which the fade-in animates) */
@@ -1894,7 +1896,7 @@ body:not(.touch) .pm-host:hover:not(:disabled) > .pm .pm-u,
 #ui .sketched { background: transparent !important; isolation: isolate; }
 #ui .sketched button { background: none; }
 .sk-frame.sk-paper { z-index: -1; }
-#ui .sk-paper path { fill: var(--bg); stroke: var(--bg); stroke-width: 1px; mask: none !important; }
+#ui .sk-paper path { fill: var(--bg); stroke: var(--bg); stroke-width: 1px; }
 /* (no clipping to the box: the strokes run out past its edge; the motion
    helpers clip for themselves while a box folds) */
 #ui .sketched { overflow: visible; }
@@ -1912,11 +1914,23 @@ body:not(.touch) .pm-host:hover:not(:disabled) > .pm .pm-u,
 .sk-frame path { fill: none; stroke: var(--main); stroke-width: calc(1.3px * var(--stroke, 1)); stroke-linecap: round; }
 
 /* In the pencil, as the map is: every line the UI draws (frames, pen marks,
-   icons, sliders) grained by the paper's tooth (#ui-tooth, an SVG mask made
-   by sketchFrame.js from render/tooth.js – a CSS mask on each <svg> would
-   be a layer each, hundreds of them) – its specks show the paper it lies
-   on. Not the photos: they are grained in their own lines (ui/photoBrush.js). */
-#ui svg:not(.photo-frame svg) :is(path, line, polyline, polygon, circle, ellipse) { mask: url(#ui-tooth); }
+   icons, sliders) grained by the paper's tooth (--ui-tooth, the tile
+   sketchFrame.js makes from render/tooth.js) – its specks show the paper it
+   lies on. One mask over each drawing: the SVG mask on each of its lines it
+   was before cost a screen's worth of the tile for every line painted
+   again, frames of 100 ms and more whenever a drawer opened or a pen mark
+   moved. (Its lines are inside the drawing's box: what's outside it isn't
+   drawn.) Not the photos: they are grained in their own lines
+   (ui/photoBrush.js). */
+#ui svg:not(.photo-frame svg) { mask-image: var(--ui-tooth); mask-size: 96px 96px; mask-mode: alpha; }
+/* (not the paper under a frame or a print: it would show the map through
+   its specks; the print's edge keeps the tooth on its own lines) */
+#ui svg:is(.sk-paper, .sheet-edge):not(.photo-frame svg) { mask-image: none; }
+/* (drawings whose lines run out past their box – the pen marks round a
+   small button, the New map's landscape – take their mask a little wider:
+   padding, given back by a margin, so the drawing stays where it was) */
+#ui svg.pm, #ui .newmap-scene svg { box-sizing: content-box; padding: 12px; margin: -12px; }
+#ui .sheet-edge :is(.sheet-shadow, .sheet-paper) { mask: url(#ui-tooth); }
 /* …and the map's overlay: what is being built, the hover rings, the signs
    (their pens as the map's, renderer/view.js updateStroke) – one mask over
    the whole layer: one on each of a preview's lines redrew them all at
@@ -2061,7 +2075,7 @@ body.touch .popup button { padding-top: 12px; padding-bottom: 12px; }
 .photo-sheet .sheet-edge { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); overflow: visible; }
 /* (the paper filled apart from its edge's line: the paper's tooth grains
    the line, and on a filled path it grained the paper too) */
-#ui .photo-sheet .sheet-fill { fill: var(--bg); stroke: none; mask: none !important; }
+#ui .photo-sheet .sheet-fill { fill: var(--bg); stroke: none; }
 .photo-sheet .sheet-paper { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-4) * var(--stroke, 1)); stroke-linejoin: round; }
 .photo-sheet .sheet-shadow { fill: none; stroke: var(--main); stroke-width: calc(var(--pen-2) * var(--stroke, 1)); opacity: 0.55; }
 .photo-frame { position: relative; line-height: 0; }

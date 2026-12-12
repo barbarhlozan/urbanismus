@@ -56,7 +56,7 @@ at it, never the browser's tooltip: `data-hint="…"` (and `data-hint-key="Tab"`
 Full list of tools, keys and gestures: [docs/controls.md](docs/controls.md). In short: everything
 you can build is in the **Build** menu (along the right edge: tabs of what a village has – houses,
 the village's own, farms, faith, ways, fields, parks, small buildings and trimmings – each a
-column of drawings with their names); pick a tool, click to place it, Esc puts it down. Zpět/Znovu, Erase, the
+drawer of drawings, three across, the name in a bubble when pointed at); pick a tool, click to place it, Esc puts it down. Zpět/Znovu, Erase, the
 camera and Terrain sit along its bottom. On a phone, tap once to preview and again to confirm.
 
 ## How it works, roughly
