@@ -79,3 +79,8 @@ last of them.
   buffers (fewer draw calls), or what doesn't move kept as one picture and
   only what does drawn over it. (Photos are SVG, not WebGL: their cost is
   elsewhere, see the photo fixes on main.)
+- **Zoom in closer.** The view goes in only to `camera.maxZoom: 4`
+  (`src/config.js`). Let it go further (6? 8?) and check what close up
+  shows: the pen's weight (`penScale`), the drawings' level of detail, the
+  hatching and the paper's grain, the people and their bubbles, the talks'
+  own zoom (`camera.talk`), and the cost of the GL pictures that size.
