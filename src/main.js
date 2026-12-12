@@ -1085,7 +1085,13 @@ const inputEl = document.getElementById('input');
 attachInput(inputEl, {
   camera,
   onPointer: (x, y) => { if (!photoPrint.open) tools.pointer(x, y); },
-  onClick: (e) => { if (!photoPrint.open) tools.click(e); },
+  // (a line of talk waiting, nothing in hand: a click anywhere on the map
+  // goes on, as one on the bubble would, and opens or builds nothing)
+  onClick: (e) => {
+    if (photoPrint.open) return;
+    if (dialogue.waits() && tools.active?.id === tools.defaultId) return dialogue.next();
+    tools.click(e);
+  },
   onCancel: () => {
     if (photoPrint.open) return photoPrint.hide();
     if (popup.open) return popup.hide();
@@ -1325,8 +1331,8 @@ function loop(now) {
     // the building under the pointer, with nothing in hand
     const hovered = tools.active?.id === 'inspect' && !popup.open && !photoPrint.open && tools.point
       ? world.structureAtPoint(...tools.point) : null;
-    // a house being talked in (or with dots over it) is clicked to go on: the hand over it
-    inputEl.classList.toggle('talk-here', !!hovered && (kecy.listens(hovered) || dialogue.talkingAt(hovered)));
+    // a line waiting (clicked anywhere to go on), or a house with dots over it: the hand
+    inputEl.classList.toggle('talk-here', dialogue.waits() && tools.active?.id === tools.defaultId || !!hovered && (kecy.listens(hovered) || dialogue.talkingAt(hovered)));
     renderer.frame((dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));
     const sky = weather.sky();
     // (none at night: they fade away)

@@ -139,7 +139,7 @@ export class Bubbles {
       // it goes by itself, and the next comes over it in a moment
       return new Promise((resolve) => {
         const t = setTimeout(() => { this.pending = null; resolve(); }, 900 + Math.random() * 500);
-        this.pending = { kind: 'say', resolve: () => { clearTimeout(t); resolve(); } };
+        this.pending = { kind: 'say', crowd: true, resolve: () => { clearTimeout(t); resolve(); } };
       });
     }
     // (a bubble comes whole, like a text message; only the caption is written out)
@@ -271,6 +271,12 @@ export class Bubbles {
   // Is there a bubble over this building (a talk, not yet gone)?
   over(at) {
     return this.sheets.some((s) => !s.crowd && s.place === at.id && s.dropAt == null);
+  }
+
+  // Is a line waiting for the player to go on (not a choice, which wants
+  // picking, nor a crowd's, which goes by itself)?
+  waits() {
+    return this.pending?.kind === 'say' && !this.pending.crowd;
   }
 
   // Is a talk going on over this building, waiting for the player?

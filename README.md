@@ -64,7 +64,7 @@ camera and Terrain sit along its bottom. On a phone, tap once to preview and aga
 - Every building is built as what it is – a house, apartments, a panel block, a Jednota, a
   hospoda – and stays that way; to have something else there, take it down and build anew.
   Clicking a building opens nothing for now (its card is put away, `CARD` in
-  `src/tools/inspect.js`); a building being talked in goes on with the talk. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
+  `src/tools/inspect.js`); while a line of talk waits, a click anywhere goes on with it and opens nothing. Clicking a road, path, railway, fence, wall or trees does nothing: Erase
   removes them, and ⌘Z brings back what was removed.
 - A house taken in hand comes a little askew – each one a few degrees another way – so a
   village laid out in the fields doesn't stand in ranks. It stands where it's put and as it's
@@ -265,7 +265,8 @@ last line and a thank you. Its **Hrát znovu**, or 45 s left on it, starts the s
 again; so does the stand left untouched for 2 minutes once the story has begun (`SHOWCASE` in
 `src/story/showcase.js`).
 
-At the stand the Menu (≡) holds one thing, **Začít znovu**: the showcase from its beginning.
+At the stand the Menu (≡) holds **Začít znovu** (the showcase from its beginning) and **Nastavení**, for the
+language above all (a story line cut off by the switch is told again from its start).
 At the stand: **Ctrl+Alt+R** starts the showcase again from the beginning (from anywhere, the
 main menu too), **Ctrl+Alt+S** leaves it for the main menu and the free game. With `?dev`,
 `cmd.story.goto('Branch')` jumps to a scene, even in the middle of another (that one is broken
@@ -280,7 +281,7 @@ few seconds (`hour 19 hold` keeps it there; while people talk it stands anyway),
 from 8:00) and the weather changes by itself. Its tab stays in it across reloads; a visitor can't leave for the main menu
 (`lock main_menu`).
 Each branch is told once per town. What has been told is kept with the town. Click the window,
-or press **Enter**, to go on.
+anywhere on the map with nothing in hand, or press **Enter**, to go on (a choice waits to be picked).
 
 The **book** beside the town's name opens the town's **chronicle**. Three thumb tabs on its
 edge (along the top on a phone) open its parts:
