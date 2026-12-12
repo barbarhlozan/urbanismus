@@ -148,3 +148,19 @@ test('a footpath drawn onto a house leads to its door', async () => {
     assert.equal(w.buildingsOnLine('path', edge.pts).filter((h) => h.id === house.id).length, 0);
   }
 });
+
+test("a refused way's cross goes when the tool is put down", async () => {
+  const { createNetworkTool } = await import('../src/tools/network.js');
+  const w = flatWorld();
+  river(w, 9, 4); // (too wide to bridge: drawn into it, the way is refused)
+  const tool = createNetworkTool({ world: w, config: {} }, { kind: 'path', fineGrid: true });
+  const kit = new Proxy({}, { get: (_, k) => (k === 'crossAt' ? () => 'X' : () => '') });
+  tool.enter();
+  tool.sketch.start(10, 4);
+  for (let i = 1; i <= 20; i++) tool.sketch.move(10 + i * 0.05, 4 + i * 0.2);
+  tool.sketch.end();
+  assert.match(tool.overlay(kit), /X/);
+  tool.exit();
+  tool.enter();
+  assert.doesNotMatch(tool.overlay(kit), /X/);
+});

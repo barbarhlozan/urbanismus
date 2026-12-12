@@ -55,7 +55,7 @@ export function createNetworkTool(ctx, options) {
 
   let points = [];   // clicked so far
   let at = null;     // the pointer, snapped
-  let refused = null; // the last point it couldn't take, for a moment: { at, reason }
+  let refused = null; // the last point it couldn't take, for a moment (SHOWN): { at, reason, t }
   let shown = null;  // what the last way laid left out, for a few seconds: { t, drawn, rest, marks }
 
   // The pointer snapped: a junction, else a way, else square to the last
@@ -396,7 +396,7 @@ export function createNetworkTool(ctx, options) {
       else {
         const f = done.fitted;
         const bad = badPlaces(f?.check ?? {})[0];
-        refused = { at: bad?.at ?? raw.at(-1), reason: bad?.why ?? done.reason ?? 'Too sharp a bend' };
+        refused = { at: bad?.at ?? raw.at(-1), reason: bad?.why ?? done.reason ?? 'Too sharp a bend', t: performance.now() };
         shown = f ? { t: performance.now(), drawn: null, rest: [f.line], marks: [] } : null;
       }
       stop();
@@ -419,12 +419,17 @@ export function createNetworkTool(ctx, options) {
       return layer.nodeAt(...at);
     },
 
+    // (put down or picked up again: what the last way left marked goes too,
+    // or its cross and words would wait there for the next way)
     enter() {
       stop();
+      refused = null;
+      shown = null;
     },
 
     exit() {
       stop();
+      refused = null;
       shown = null;
     },
 
@@ -438,13 +443,13 @@ export function createNetworkTool(ctx, options) {
       if (same(at, last)) { stop(); return; } // the last point again: done
       if (!points.length) {
         const n = layer.nodeAt(...at);
-        if (n >= 0 && layer.isBlocked(n) && !world.ways.nodeNear(...at, 1e-6)) { refused = { at, reason: 'Something is in the way' }; return; }
+        if (n >= 0 && layer.isBlocked(n) && !world.ways.nodeNear(...at, 1e-6)) { refused = { at, reason: 'Something is in the way', t: performance.now() }; return; }
         points = [at];
         laidStep = null;
         return;
       }
       const done = relay([...points, at]);
-      if (!done.ok) { refused = { at, reason: done.reason }; return; }
+      if (!done.ok) { refused = { at, reason: done.reason, t: performance.now() }; return; }
       show(done.fitted, null);
       points = [...points, at];
     },
@@ -463,6 +468,7 @@ export function createNetworkTool(ctx, options) {
       if (stroke) return out + (stroke.length > 1 ? kit.sketchPath(stroke, cls) : '');
       if (at && !points.length) out += kit.ringAt(...at, hoverRadius * layer.scale);
       for (const p of points) out += kit.ringAt(...p, 0.18 * layer.scale, 'anchor');
+      if (refused && performance.now() - refused.t > SHOWN) refused = null;
       if (refused) out += kit.crossAt(...refused.at, size) + (refused.reason ? kit.noteAt(...refused.at, reasonText(refused.reason)) : '');
       const p = plan();
       // (while the next stretch is planned, its own marks say it)
