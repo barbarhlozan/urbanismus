@@ -84,3 +84,19 @@ last of them.
   shows: the pen's weight (`penScale`), the drawings' level of detail, the
   hatching and the paper's grain, the people and their bubbles, the talks'
   own zoom (`camera.talk`), and the cost of the GL pictures that size.
+- **Smaller room kept round things.** A lamp, a bench, a house should go
+  closer to a way or a house. What keeps them apart now:
+  - each body (`structures/bodies.js`, made by `tools/bodies.mjs`) is all
+    the drawing covers on the ground – eaves, porches, a lamp's head – plus
+    `MARGIN = 0.04` all round, so two things touching stand 0.08 apart and
+    more;
+  - a way keeps its half width plus `WAY_CLEAR = 0.04` off a body, and a
+    body keeps `BANK_CLEAR = 0.04` off the water
+    (`src/core/world/placement.js`);
+  - a village house's own court (`COURT_TO = 0.48`) is part of its body on
+    one side.
+  To try: a smaller MARGIN (0.01?) and WAY_CLEAR; a small thing's body only
+  what stands on the ground (a lamp its post, as a tree its trunk), what
+  hangs over left to overlap; then check nothing is drawn through anything
+  (a road's edge through a wall, eaves over a neighbour's roof) and people
+  still get by.
