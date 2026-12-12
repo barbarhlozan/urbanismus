@@ -53,9 +53,9 @@ the power line –, **7** Parky, **8** Drobné stavby – the shed, the outhouse
 the phone box, the posed –, **9** Ozdoby – the washing line, the bench, the hay bales, the street
 lamp, the noticeboard, the loudspeaker; the numbers are on the tabs), and the **letter rows**
 pick a tool in the group that's open, its tiles in reading order (**Q W E R T Y U I O**, then **A S D F G H J
-K**, then **Z X C V B N M , . /** – each tile shows its key). The group stays open, so **1**,
-**Q** builds the Chalupa and then **A** switches to the Stavení (one column on a computer:
-the keys run down **Q A Z**, then **W S X**…); pressing the key of the tool in
+K**, then **Z X C V B N M , . /** – a tile's key is in its bubble with its name). The group stays open, so **1**,
+**Q** builds the Chalupa and then **W** switches to the Stavení (three across on a computer:
+**Q W E** / **A S D** / **Z X C**, then **R T Y**…); pressing the key of the tool in
 hand puts it down. A few keys are always the same: **P** photo, **Backspace** erase, and while building **Tab** rotate, **Space** another
 look. They go by where the key sits (a US keyboard), so they work the same on
 a Czech or German layout.
