@@ -10,11 +10,14 @@ In this order, each step its own commit, `npm test` and a look in the game
 (Playwright, `?dev&testing`; the showcase's scenes with
 `cmd.story.goto('…')`) before the next.
 
-1. **The buildings' drawing, faster?** (to measure first) – they're already
-   triangles on the GPU (`src/render/gl/objects.js`), but each building is
-   its own draw call and the whole layer is drawn again when anything in it
-   moves. Measured on a big village (`tools/perf/profile.mjs`, `bench.mjs`);
-   worked on only if that layer is the cost (details in the notes below).
+1. **The buildings' drawing, faster?** – measured in the cloud container
+   on a town of 363 buildings (30 × 30): the game's own script is about 1 %
+   of the frame (the GL objects' draw 5 ms in 3 s), the rest the browser's
+   own work – there a software GPU, so its numbers say nothing of a real
+   one. To be measured on a real machine with a big town (Menu › Save to
+   a file): `node tools/perf/bench.mjs town.json base noBuildings
+   noObjects --dpr 2`; worked on only if `noBuildings` is much the faster
+   there.
 
 Later, on its own (not in this round):
 
