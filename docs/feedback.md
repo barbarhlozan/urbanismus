@@ -43,3 +43,10 @@ last of them.
   kind picked again), and how the glide (`settler`, `src/tools/build.js`)
   and a road or a neighbour's wall pulling it (`freePlacement`,
   `joinSnap`) move it while it turns.
+- **A line goes on with a click anywhere.** While a line of talk waits, a
+  click on the map anywhere (not on a control: the Build menu, the Menu, a
+  panel) should go on to the next, not only one on the bubble or the house
+  being talked in (main.js `talk-here`, `dialogue.talkingAt`, the inspect
+  tool's click). Now the player clicks the house, the pointer sits over the
+  bubble and hides it. A click that goes on shouldn't build or pick anything
+  too; a choice still waits for one of its options.
