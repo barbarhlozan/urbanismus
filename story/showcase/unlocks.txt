@@ -7,13 +7,16 @@
 lock all
 allow only house 2
 
-# a visitor stays in the game: no new map, files or settings, and at the
+# a visitor stays in the game: no new map or files, and at the
 # stand (?showcase in the address) no way out to the main menu (played from
 # the main menu, the way back stays, main.js);
 # the camera opens at the very end (story.txt: its photo ends the showcase)
 lock controls
 # …but it can be started again from the Menu (≡)
 unlock restart
+# …and Settings are there, for the language above all (the sound, the
+# colours, full screen with it: nothing that leaves the story)
+unlock settings
 
 # a village before cars
 lock vehicles
