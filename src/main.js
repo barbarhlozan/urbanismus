@@ -1333,7 +1333,7 @@ function loop(now) {
       ? world.structureAtPoint(...tools.point) : null;
     // a line waiting (clicked anywhere to go on), or a house with dots over it: the hand
     inputEl.classList.toggle('talk-here', dialogue.waits() && tools.active?.id === tools.defaultId || !!hovered && (kecy.listens(hovered) || dialogue.talkingAt(hovered)));
-    renderer.frame((dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));
+    renderer.frame((overlayKit.showRoom ? overlayKit.room() : '') + (dotsShown() ? overlayKit.nearDots(tools.point, { ...dots, building: dots.building?.type }) : '') + tools.overlay(overlayKit) + annotations.overlay(overlayKit, popup.open || photoPrint.open ? null : tools.point, tools.active?.id));
     const sky = weather.sky();
     // (none at night: they fade away)
     cloudShadows.frame(simDt, camera, renderer.dark ? 0 : sky.cover);
@@ -1375,7 +1375,7 @@ const dreams = new Dreams({ world, renderer, deer, birds, cars: agents.cars, amb
 requestAnimationFrame(loop);
 
 // Handy for debugging, with ?dev from the browser's console: cmd.help() (src/dev/commands.js).
-const cmd = createCommands({ world, config: CONFIG, clock, weather, agents, fires, trains, boats, deer, livestock, birds, dreams, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, tools, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
+const cmd = createCommands({ world, config: CONFIG, room: () => { overlayKit.showRoom = !overlayKit.showRoom; renderer.invalidate(); return overlayKit.showRoom; }, clock, weather, agents, fires, trains, boats, deer, livestock, birds, dreams, growth, story, kecy, annotations, renderer, ambience, unlocks: UNLOCKS, tools, devmode: () => setDev(!dev), menu: () => { const ok = backToMenu({ always: true }) !== false; if (ok) devConsole.toggle(false); return ok; } });
 // …and typed in the game's own console, the key above Tab, without ?dev held (dev/console.js)
 const devConsole = new DevConsole(uiRoot, cmd, { hold: () => !dev });
 // TEMPORARY: the time and the fires from two drawings beside the chronicle

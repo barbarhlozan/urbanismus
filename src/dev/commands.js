@@ -13,7 +13,7 @@ import { SUN, DAY, sunAt, stepAt, holdDay, goOnDay, dayLength } from '../render/
 
 const STEP = 0.5; // simulated seconds per step while jumping
 
-export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, dreams = null, growth, story, kecy = null, annotations, unlocks, tools = null, renderer = null, ambience = null, save = exportCity, menu = null, devmode = () => false }) {
+export function createCommands({ world, config, clock, weather, agents, fires, trains, boats, deer, livestock, birds = null, dreams = null, growth, story, kecy = null, annotations, unlocks, tools = null, renderer = null, ambience = null, save = exportCity, menu = null, devmode = () => false, room = () => false }) {
   // What `cmd.spawn(name)` can make; each returns something truthy if it did.
   const SPAWN = {
     deer: () => deer.launch(),
@@ -271,6 +271,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
     house,
     look,
     fly,
+    room, // the room each thing keeps, drawn over the map (again: off)
     camera: renderer?.camera, // (its zoom, pan, flight…)
     fire,
     send,
@@ -442,6 +443,7 @@ export function createCommands({ world, config, clock, weather, agents, fires, t
       'cmd.announce()            the song from the village loudspeakers (obecní rozhlas)',
       'cmd.fire()                what burns, and who is there doing what',
       'cmd.look(4, 3)            the view on č. p. 4, zoomed in 3×',
+      "cmd.room()                what can't be built over: bodies filled, plots dashed, the ways' bands (again: off)",
       'cmd.fly(4, { zoom: 3 })   glide to č. p. 4 (as a talk does; ease, hop, duration)',
       'cmd.ignite(4)             č. p. 4 catches fire, the town turns out; cmd.ignite(4, 2): burns down in 2 minutes',
       'cmd.putOut(4)             the fire at č. p. 4 is put out, the house stays',

@@ -43,6 +43,35 @@ export class OverlayKit {
     return this.camera.project(x, y, this.world.terrain.heightAt(x, y));
   }
 
+  // The room things keep (?dev, cmd.room()): each building's body – what
+  // others and ways keep off, and so what a new one can't be put over –
+  // filled, its whole plot round it dashed, and the band along each way no
+  // body may reach into (its half width and WAY_CLEAR). A building in hand
+  // shows its own body over its ghost (ghostAt).
+  room() {
+    const w = this.world, out = [];
+    const poly = (pts, cls) => `<path class="${cls}" d="M${pts.map((p) => this.project(...p).map((v) => v.toFixed(1)).join(' ')).join('L')}Z"/>`;
+    for (const e of w.ways.edges.values()) {
+      const r = w.wayClear(e.kind, e);
+      for (let k = 1; k < e.pts.length; k++) {
+        const [ax, ay] = e.pts[k - 1], [bx, by] = e.pts[k], l = Math.hypot(bx - ax, by - ay);
+        if (!l) continue;
+        const nx = (-(by - ay) / l) * r, ny = ((bx - ax) / l) * r;
+        out.push(poly([[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]], 'room-way'));
+      }
+    }
+    for (const s of w.structures.values()) {
+      if (s.free) out.push(poly(w.outlineOf(s), 'room-plot'));
+      out.push(poly(w.bodyOf(s), 'room-body'));
+    }
+    return `<g class="room">${out.join('')}</g>`;
+  }
+
+  roomOf(type, x, y, angle) {
+    const pts = this.world.bodyAt(type, x, y, angle).map((p) => this.project(...p).map((v) => v.toFixed(1)).join(' '));
+    return `<g class="room"><path class="room-body held" d="M${pts.join('L')}Z"/></g>`;
+  }
+
   // A ring on the ground, circled by pen (sketch.js): the same stroke for
   // the same spot, so it doesn't flicker while the pointer rests there.
   // --len and data-anim are for the pen animation (.hover in styles.css,
@@ -307,7 +336,7 @@ export class OverlayKit {
     // ghost, so its entrance plays once – Renderer.keepAnimating – and no
     // faded copy is left behind at every step – Renderer.letGo)
     const key = `ghost:${def.id}:free:${seed}:${data.kind ?? ''}:${blocked ? 1 : 0}`;
-    return `<g transform="translate(${sx} ${sy})"><g class="ghost-anim" data-anim="${key}">`
+    return (this.showRoom ? this.roomOf(def.id, x, y, angle) : '') + `<g transform="translate(${sx} ${sy})"><g class="ghost-anim" data-anim="${key}">`
       + `<g class="ghost${blocked ? ' blocked' : ''}" transform="translate(${-sx} ${-sy})">${painter.toGroundSVG()}${painter.toSVG()}</g></g></g>`;
   }
 
@@ -329,7 +358,7 @@ export class OverlayKit {
     const [sx, sy] = this.camera.project(...painter.rigid, this.world.terrain.heightAt(...painter.rigid)).map(r2);
     // (not keyed by the dot: the build tool slides it from one to the next)
     const key = `ghost:${def.id}:${rotation}:${seed}:${data.kind ?? ''}:${blocked ? 1 : 0}`;
-    return `<g transform="translate(${sx} ${sy})"><g class="ghost-anim" data-anim="${key}">`
+    return (this.showRoom ? this.roomOf(def.id, x, y, angle) : '') + `<g transform="translate(${sx} ${sy})"><g class="ghost-anim" data-anim="${key}">`
       + `<g class="ghost${blocked ? ' blocked' : ''}" transform="translate(${-sx} ${-sy})">${painter.toGroundSVG()}${painter.toSVG()}</g></g></g>`;
   }
 
