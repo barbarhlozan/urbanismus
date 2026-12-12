@@ -21,3 +21,8 @@ last of them.
   its whole 2 × 2 footprint. Check the body against the drawing (the
   Catalogue on `\`, or `structures/heritage.js`), fit it to the walls, and
   see whether the footprint's ground check should be the body's too.
+- **(Not decided yet.) A fence drawn along a way follows it.** A fence
+  drawn beside a road or footpath already there could take its line: run
+  alongside it, just off its edge (`wayClear`), its bends with the way's,
+  instead of wobbling as drawn by hand. To talk over before doing
+  (`src/tools/network.js`, the fence's snapping).
