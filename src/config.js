@@ -14,7 +14,7 @@ export const CONFIG = {
     zScale: 0.9,     // vertical exaggeration of heights
     zoom: 2.2,       // starting zoom: close enough for the drawings to read
     minZoom: 0.55,    // further out the linework turns to mush
-    maxZoom: 4,
+    maxZoom: 6,       // close enough to see the people at the doors
     // a talk starting at a house (main.js lookAtTalk): the house glides to
     // `screenAt` (fractions of the window) and steps `closer` than at
     // least `zoom` (back by as much when it's over); the zoom sets off
