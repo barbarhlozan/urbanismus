@@ -13,3 +13,11 @@ last of them.
   its edge (along the way's normal, as far as `wayClear` needs), or, if it
   can't go there, refuse it with the reason. Houses and other buildings keep
   their detours.
+- **The church takes too much room.** By water or a road it's refused (or
+  bends the road) well before its walls would touch. Its body in
+  `structures/bodies.js` is `[-0.76, -0.76, 0.37, 0.77]` – lopsided, and
+  probably taking in more than the walls and tower as drawn (the
+  churchyard?); and `fitsOutline` samples the slope and the map's edge over
+  its whole 2 × 2 footprint. Check the body against the drawing (the
+  Catalogue on `\`, or `structures/heritage.js`), fit it to the walls, and
+  see whether the footprint's ground check should be the body's too.
