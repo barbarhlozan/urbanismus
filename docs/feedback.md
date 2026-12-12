@@ -20,7 +20,14 @@ In this order, each step its own commit, `npm test` and a look in the game
    - a line of talk goes on with a click anywhere on the map (not on the
      controls), that click building nothing: where the map's click is
      handed out (main.js, the input's `onClick`), first to the talk if a
-     line waits.
+     line waits;
+   - the first building in hand shows two bars over the dock: the second is
+     the first game's `turn` tip (`src/ui/tips.js`, `.tip-card`: the dock's
+     Turn and Another look drawn large with their keys, till one is tried
+     or it's built) – meant, but next to the new Build menu it reads as an
+     old copy of the dock. Instead: a talk bubble at the dock's options, as
+     the camera's at the end (`pointOut`, `src/ui/hint.js`), its keys in
+     words ("Tab / kolečko – otočit, mezerník – jiný vzhled"), or none.
 2. **Room round things** (`src/core/world/placement.js`,
    `tools/bodies.mjs`) – one change, as they bear on each other:
    - `MARGIN` 0.04 → 0.01 and the bodies made again; a small thing's body
@@ -154,3 +161,7 @@ drawn only by dragging.
   hangs over left to overlap; then check nothing is drawn through anything
   (a road's edge through a wall, eaves over a neighbour's roof) and people
   still get by.
+- **Two bars over the dock the first time.** The first building in hand
+  shows, over the dock, a second bar with the options' keys – the first
+  game's `turn` tip (`src/ui/tips.js`) – which looks like an old version of
+  the dock. Gone once something is built (the tip is done). See the plan.
