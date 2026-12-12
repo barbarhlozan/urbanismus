@@ -94,7 +94,7 @@ test('a small thing stands where it is put by a road; a bus stop goes to it', ()
   assert.ok(world.freePlacement('bus-stop', 10.6, 9.6, {}).road);
   // …and right up to a house beside the road
   const p = world.freePlacement('house', 10, 9.3, {});
-  world.placeStructureAt('house', p.x, p.y, p.angle);
+  world.placeStructureAt('house', p.x, p.y, p.angle, { seed: 1 }); // (one with no court of its own on that side)
   assert.ok(world.freePlacement('bench', p.x + 0.46, p.y, {}).check.ok);
 });
 

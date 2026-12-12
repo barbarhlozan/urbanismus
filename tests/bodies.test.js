@@ -104,3 +104,29 @@ test('an own court gives way to a neighbour standing close', () => {
   assert.ok(t);
   assert.notEqual(courtSides(v, t).right, 'own');
 });
+
+test('a small thing over a way\'s edge steps off it; the way keeps its line', () => {
+  for (const type of ['bench', 'street-lamp', 'well']) {
+    const w = flatWorld();
+    road(w, [2, 10], [18, 10]);
+    const before = JSON.stringify([...w.ways.edges.values()].map((e) => e.pts));
+    const p = w.freePlacement(type, 10, 9.9, {});
+    assert.ok(p.check.ok, type);
+    assert.ok(!p.check.detours?.length, `${type}: no bend`);
+    assert.ok(p.y < 9.9 && p.y > 9.5, `${type}: just off the edge (${p.y})`);
+    assert.ok(w.placeStructureAt(type, p.x, p.y, p.angle), type);
+    assert.equal(JSON.stringify([...w.ways.edges.values()].map((e) => e.pts)), before, `${type}: the road as it was`);
+  }
+});
+
+test('a church stands by its walls: the corners between them are free ground', () => {
+  const w = flatWorld();
+  const parts = w.bodyParts('church'), [x0, y0, x1, y1] = w.bodyBox('church');
+  assert.ok(parts.length > 1);
+  const area = parts.reduce((s, [a, b, c, d]) => s + (c - a) * (d - b), 0);
+  assert.ok(area < 0.6 * (x1 - x0) * (y1 - y0), 'well under its box');
+  // a lamp just past the corner of its frontmost part, inside the box round them all
+  w.placeStructureAt('church', 10, 10, 0, { seed: 1 });
+  const [, ty0, tx1] = parts.find((p) => p[1] === y0) ?? parts[0];
+  assert.equal(w.fitsOutline('street-lamp', 10 + tx1 + 0.06, 10 + ty0 + 0.06).ok, true);
+});

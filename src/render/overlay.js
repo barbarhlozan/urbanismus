@@ -62,14 +62,14 @@ export class OverlayKit {
     }
     for (const s of w.structures.values()) {
       if (s.free) out.push(poly(w.outlineOf(s), 'room-plot'));
-      out.push(poly(w.bodyOf(s), 'room-body'));
+      for (const p of w.bodyOf(s)) out.push(poly(p, 'room-body'));
     }
     return `<g class="room">${out.join('')}</g>`;
   }
 
   roomOf(type, x, y, angle) {
-    const pts = this.world.bodyAt(type, x, y, angle).map((p) => this.project(...p).map((v) => v.toFixed(1)).join(' '));
-    return `<g class="room"><path class="room-body held" d="M${pts.join('L')}Z"/></g>`;
+    const d = this.world.bodyPartsAt(type, x, y, angle).map((part) => `M${part.map((p) => this.project(...p).map((v) => v.toFixed(1)).join(' ')).join('L')}Z`).join('');
+    return `<g class="room"><path class="room-body held" d="${d}"/></g>`;
   }
 
   // A ring on the ground, circled by pen (sketch.js): the same stroke for

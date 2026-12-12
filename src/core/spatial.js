@@ -1,6 +1,8 @@
 // Where things are, by position: a bucket grid of cells one world unit
-// square. Each item is an id with an outline (a convex polygon in world
-// units, [[x, y], …]); it sits in every cell its bounding box touches.
+// square. Each item is an id with an outline: a convex polygon in world
+// units, [[x, y], …], or a few of them (a church's nave and tower); it sits
+// in every cell its bounding box touches. A polygon asked about may be a
+// few too.
 // One index each for structures and features (World keeps them up to
 // date as things are placed and removed). See README, Free placement.
 //
@@ -16,7 +18,7 @@ export class SpatialIndex {
   constructor(cell = 1) {
     this.cell = cell;
     this.cells = new Map(); // "cx,cy" -> Set of ids
-    this.items = new Map(); // id -> { poly, box: [x0, y0, x1, y1] }
+    this.items = new Map(); // id -> { poly, parts, box: [x0, y0, x1, y1] }
   }
 
   get size() {
@@ -27,14 +29,20 @@ export class SpatialIndex {
     return this.items.has(id);
   }
 
+  // (in parts: the box round them all)
   outline(id) {
     return this.items.get(id)?.poly ?? null;
   }
 
-  insert(id, poly) {
+  parts(id) {
+    return this.items.get(id)?.parts ?? [];
+  }
+
+  insert(id, shape) {
     if (this.items.has(id)) this.remove(id);
-    const box = boxOf(poly);
-    this.items.set(id, { poly, box });
+    const parts = partsOf(shape), box = boxOf(parts.flat());
+    const poly = parts.length > 1 ? [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]] : parts[0];
+    this.items.set(id, { poly, parts, box });
     this._cells(box, (key) => {
       let set = this.cells.get(key);
       if (!set) this.cells.set(key, (set = new Set()));
@@ -62,7 +70,7 @@ export class SpatialIndex {
   at(x, y) {
     const out = [];
     for (const id of this.cells.get(this._key(x, y)) ?? []) {
-      if (containsPoint(this.items.get(id).poly, x, y)) out.push(id);
+      if (this.items.get(id).parts.some((p) => containsPoint(p, x, y))) out.push(id);
     }
     return out;
   }
@@ -70,18 +78,18 @@ export class SpatialIndex {
   near(x, y, r) {
     const hits = [];
     for (const id of this._candidates([x - r, y - r, x + r, y + r])) {
-      const d = distanceToPolygon(this.items.get(id).poly, x, y);
+      const d = Math.min(...this.items.get(id).parts.map((p) => distanceToPolygon(p, x, y)));
       if (d <= r) hits.push([d, id]);
     }
     return hits.sort((a, b) => a[0] - b[0]).map((h) => h[1]);
   }
 
-  overlapping(poly) {
-    const box = boxOf(poly);
+  overlapping(shape) {
+    const parts = partsOf(shape), box = boxOf(parts.flat());
     const out = [];
     for (const id of this._candidates(box)) {
       const item = this.items.get(id);
-      if (boxesOverlap(box, item.box) && polygonsOverlap(poly, item.poly)) out.push(id);
+      if (boxesOverlap(box, item.box) && parts.some((p) => item.parts.some((q) => polygonsOverlap(p, q)))) out.push(id);
     }
     return out;
   }
@@ -105,6 +113,9 @@ export class SpatialIndex {
     return seen;
   }
 }
+
+// A polygon, or a few: as a list of them.
+export const partsOf = (shape) => (typeof shape[0][0] === 'number' ? [shape] : shape);
 
 // A w × h rectangle centred on (x, y), turned by `angle` (radians):
 // the outline of a structure (w across its front, h front to back).

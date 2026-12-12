@@ -16,7 +16,7 @@ test('not across a road, but close beside it', () => {
   const w = flatWorld();
   road(w, [2, 5], [12, 5]);
   // its walls (the body) up to the road's edge and a little clearance
-  const front = 5 + 0.11 + 0.04 - w.bodyBox('house')[1];
+  const front = 5 + 0.11 + 0.02 - w.bodyBox('house')[1];
   assert.equal(fits(w, 6, 5.2).reason, 'Road');
   assert.equal(fits(w, 6, front - 0.02).reason, 'Road');
   assert.equal(fits(w, 6, front + 0.02).ok, true);
@@ -39,7 +39,7 @@ test('not on another building; side by side is fine, at any angle', () => {
   assert.equal(fits(w, 6.5, 9).reason, 'Occupied');
   assert.equal(fits(w, 6 + x1 - x0 + 0.01, 9).ok, true); // wall to wall, its margin between
   assert.equal(fits(w, 7, 9).ok, true);
-  assert.equal(fits(w, 6.7, 9, Math.PI / 4).reason, 'Occupied');
+  assert.equal(fits(w, 6.6, 9, Math.PI / 4).reason, 'Occupied');
   assert.equal(fits(w, 6.8, 9, Math.PI / 4).ok, true);
   assert.equal(w.fitsOutline('house', 6.5, 9, 0, s.id).ok, true); // itself, moved
 });
@@ -47,7 +47,7 @@ test('not on another building; side by side is fine, at any angle', () => {
 test('a house on the dots keeps its whole square', () => {
   const w = flatWorld();
   w.placeStructure('house', w.grid.index(6, 9));
-  assert.equal(fits(w, 6.8, 9).reason, 'Occupied');
+  assert.equal(fits(w, 6.7, 9).reason, 'Occupied');
   assert.equal(fits(w, 6.5 - w.bodyBox('house')[0] + 0.01, 9).ok, true);
 });
 

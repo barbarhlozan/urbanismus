@@ -358,23 +358,25 @@ export class World {
     return this.outlineAt(s.type, s.x, s.y, s.angle);
   }
 
-  // A structure's body: what others and ways keep off (structureIndex).
-  // Placed freely, its walls (bodyBox), out to its outline's side where it
-  // shares a wall with a neighbour (or a court between them) and over its
-  // own court; on the dots, its whole outline.
+  // A structure's body: what others and ways keep off (structureIndex), as
+  // polygons. Placed freely, what it stands on (bodyPartsAt) – a village
+  // house's walls in one box out to its outline's side where it shares a
+  // wall with a neighbour (or a court between them) and over its own court;
+  // on the dots, its whole outline.
   bodyOf(s) {
-    if (!s.free) return this.outlineOf(s);
+    if (!s.free) return [this.outlineOf(s)];
     const def = STRUCTURE_TYPES[s.type];
-    let [x0, y0, x1, y1] = this.bodyBox(s.type);
     if (def?.join) {
+      let [x0, y0, x1, y1] = this.bodyBox(s.type);
       const [w] = this.outlineSize(s.type);
       const join = joinSides(this, s), court = courtSides(this, s);
       if (join.left) x0 = -w / 2;
       if (join.right) x1 = w / 2;
       if (court.left === 'own') x0 = Math.min(x0, -COURT_TO);
       if (court.right === 'own') x1 = Math.max(x1, COURT_TO);
+      if (join.left || join.right || court.left === 'own' || court.right === 'own') return [this.bodyAt(s.type, s.x, s.y, s.angle, [x0, y0, x1, y1])];
     }
-    return this.bodyAt(s.type, s.x, s.y, s.angle, [x0, y0, x1, y1]);
+    return this.bodyPartsAt(s.type, s.x, s.y, s.angle);
   }
 
   // Sets s.x, s.y (the footprint's middle) and s.angle (the way it's drawn
@@ -395,7 +397,7 @@ export class World {
     if (s.x == null || !s.free) this.poseStructure(s);
     // (its walls first: whether it shares one, or has a court, goes by
     // its neighbours' – and theirs by its)
-    this.structureIndex.insert(s.id, s.free ? this.bodyAt(s.type, s.x, s.y, s.angle) : this.outlineOf(s));
+    this.structureIndex.insert(s.id, s.free ? this.bodyPartsAt(s.type, s.x, s.y, s.angle) : this.outlineOf(s));
     this._rebodyAround(s);
   }
 

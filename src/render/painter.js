@@ -287,6 +287,11 @@ function boxSides(x, y, w, d, inset, skip = []) {
   ].filter((s) => !skip.includes(s.side));
 }
 
+// What counts as standing on the ground (Painter.grounds, tools/bodies.mjs):
+// a part starting no higher than z and at least h tall, or anything
+// starting no higher than `low` (a shed's roof on its posts and back wall)
+const GROUNDED = { z: 0.03, h: 0.03, low: 0.3 };
+
 export class Painter {
   constructor(camera, origin, rotation = 0, seed = 1) {
     this.camera = camera;
@@ -319,6 +324,7 @@ export class Painter {
     this.keepTier = 3;
     this.free = null;     // set by the renderer: (x, y, r) -> bool, local coords
     this.bounds = null;   // local [x0, y0, x1, y1] of all solids drawn
+    this.grounds = null;  // tools/bodies.mjs sets []: the footprints of the parts standing on the ground
     this.join = { left: false, right: false }; // set by the renderer, see structures/index.js
     this.court = { left: null, right: null }; // the same, see structures/courts.js
     this.body = null; // a house's walls as it leaves them for its court (courts.js)
@@ -641,8 +647,16 @@ export class Painter {
 
   // Every primitive calls this with its footprint just before starting its
   // solid, which takes it as its ground area for sorting (see solid()).
-  _grow(points) {
+  // `z`, `h`: where the part starts and how tall it is – kept in grounds
+  // (when asked for) if it stands on the ground and isn't flat on it (a
+  // wall, a post, not paving), or is a low roof over such (an open shed's:
+  // nothing goes in under it), not a chimney up on a house
+  _grow(points, z = null, h = 0) {
     this._footprint = points;
+    if (this.grounds && z != null && (z <= GROUNDED.z ? h >= GROUNDED.h : z <= GROUNDED.low)) {
+      const pts = points.length === 2 ? [points[0], [points[1][0], points[0][1]], points[1], [points[0][0], points[1][1]]] : points;
+      this.grounds.push(pts.map(([x, y]) => [x, y]));
+    }
     for (const [x, y] of points) {
       if (!this.bounds) this.bounds = [x, y, x, y];
       const b = this.bounds;
@@ -1162,7 +1176,7 @@ export class Painter {
   }
 
   prism(base, z0, z1, opts = {}) {
-    this._grow(base);
+    this._grow(base, z0, z1 - z0);
     const cx = base.reduce((s, p) => s + p[0], 0) / base.length;
     const cy = base.reduce((s, p) => s + p[1], 0) / base.length;
     this.solid(cx, cy, (z0 + z1) / 2);
@@ -1242,7 +1256,7 @@ export class Painter {
   gable(x, y, z, w, d, h, roofH, opts = {}) {
     const x0 = x, x1 = x + w, y0 = y, y1 = y + d, ym = y + d / 2;
     const zt = z + h, zr = zt + roofH;
-    this._grow([[x0, y0], [x1, y1]]);
+    this._grow([[x0, y0], [x1, y1]], z, h);
     this.solid(x + w / 2, ym, z + (h + roofH) / 2);
     this._walls([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z, zt, opts, { 1: { peak: zr }, 3: { peak: zr } });
     this._foot([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z, h);
@@ -1346,7 +1360,7 @@ export class Painter {
   gableY(x, y, z, w, d, h, roofH, opts = {}) {
     const x0 = x, x1 = x + w, y0 = y, y1 = y + d, xm = x + w / 2;
     const zt = z + h, zr = zt + roofH;
-    this._grow([[x0, y0], [x1, y1]]);
+    this._grow([[x0, y0], [x1, y1]], z, h);
     this.solid(xm, y + d / 2, z + (h + roofH) / 2);
     this._walls([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z, zt, opts, { 0: { peak: zr }, 2: { peak: zr } });
     this._foot([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z, h);
@@ -1410,7 +1424,7 @@ export class Painter {
     if (gabled[0]) gables[alongY ? 0 : 3] = alongY ? { peak: zt + rh, ea: e0, eb: e1 } : { peak: zt + rh, ea: e1, eb: e0 };
     if (gabled[1]) gables[alongY ? 2 : 1] = alongY ? { peak: zt + rh, ea: e1, eb: e0 } : { peak: zt + rh, ea: e0, eb: e1 };
 
-    this._grow([[x, y], [x + w, y + d]]);
+    this._grow([[x, y], [x + w, y + d]], z, h);
     this.solid(x + w / 2, y + d / 2, z + (h + rh + (m?.h ?? 0)) / 2);
     this._walls([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], z, zt, opts, gables);
     this._foot([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], z, h);
@@ -1493,6 +1507,9 @@ export class Painter {
   // apart round the rim – a conical or domed roof drawn like the others.
   lathe(x, y, z, profile, sides = 12, opts = {}) {
     const rmax = Math.max(...profile.map((p) => p[0]));
+    // (on the ground: as wide as it is at its foot, a lamp's post not its head)
+    const foot = Math.max(...profile.filter((p) => p[1] <= profile[0][1] + GROUNDED.h).map((p) => p[0]));
+    if (this.grounds) this._grow([[x - foot, y - foot], [x + foot, y + foot]], z, profile[profile.length - 1][1] - profile[0][1]);
     this._grow([[x - rmax, y - rmax], [x + rmax, y + rmax]]);
     const top = profile[profile.length - 1][1];
     this.solid(x, y, z + top / 2);
@@ -1601,7 +1618,7 @@ export class Painter {
       this.face(alongY ? out.reverse() : out, opts);
     };
     const zt = z + h;
-    this._grow([[x, y], [x + w, y + d]]);
+    this._grow([[x, y], [x + w, y + d]], z, h);
     this.solid(x + w / 2, y + d / 2, z + (h + rise) / 2);
     this._walls([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], z, zt, opts);
     // arch profile across v: points (v, z) from v = 0 to v = D

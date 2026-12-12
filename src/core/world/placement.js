@@ -9,8 +9,8 @@ import { lakeGrids, wetAt } from '../../terrain/lakes.js';
 import { ORTHO } from '../grid.js';
 import { STRUCTURE_TYPES, footprintOffsets } from '../../../structures/index.js';
 import { FEATURE_TYPES } from '../../../features/index.js';
-import { BODIES } from '../../../structures/bodies.js';
-import { rectOutline, distanceToPolygon, boxOf } from '../spatial.js';
+import { BODIES, PARTS } from '../../../structures/bodies.js';
+import { rectOutline, distanceToPolygon, boxOf, partsOf } from '../spatial.js';
 import { segmentDistance } from '../geom2d.js';
 import { detourAround } from '../../roads/detour.js';
 import { crossingsOf } from '../../roads/curves.js';
@@ -20,7 +20,7 @@ import { mulberry32 } from '../random.js';
 // fitsOutline(): how far a building keeps from a way's centre line, past
 // the way's own half width (its kerb for a street), and how finely the
 // ground under it is sampled for water and slope (world units)
-const WAY_CLEAR = 0.04;
+const WAY_CLEAR = 0.02;
 // fitsOutline's reasons that are a way in the body's way, and the ways a
 // building put down across them bends round (detoursFor) – roads/rules.js
 const WAY_REASONS = new Set(Object.values(WAY_KINDS).map((k) => k.blocks).filter(Boolean));
@@ -29,7 +29,7 @@ const SAMPLE = 0.5;
 // a building's walls keep this far off the water (world units): by a lake's
 // shore or a river's bank as drawn, not by the water's dots, which reach
 // well up the meadow
-const BANK_CLEAR = 0.04;
+const BANK_CLEAR = 0.02;
 const BODY_SAMPLE = 0.12;
 // nearestRoadPoint(): how far from a road's centre line a point is still
 // by it (a building's yard reaches it). freePlacement(): a building taken
@@ -42,6 +42,10 @@ const SNAP_REACH = 0.55;
 const SETBACK = 0.06;
 // a small thing that goes to the road (a bus stop) stands right at its edge
 const SMALL_SETBACK = 0.02;
+// offWay(): how far a small thing put over a way's edge may be stepped off
+// it, and by how much at a time
+const OFF_WAY = 0.6;
+const OFF_STEP = 0.01;
 const SETBACK_VARY = 0.16;
 // joinSnap(): a house this near the place beside a neighbour it could share
 // a wall with goes there, if they face within JOIN_FACE of each other
@@ -235,6 +239,19 @@ export class WorldPlacement {
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([lx, ly]) => [x + lx * c - ly * sn, y + lx * sn + ly * c]);
   }
 
+  // What a type stands on, as rectangles local to its middle, as bodyBox:
+  // a few where the box isn't all built on (a church's nave and tower,
+  // a farm's wings round its yard), else the box.
+  bodyParts(type) {
+    return (!STRUCTURE_TYPES[type]?.body && PARTS[type]) || [this.bodyBox(type)];
+  }
+
+  // Those at (x, y), turned by `angle`: polygons, what others and ways
+  // keep off (fitsOutline, structureIndex).
+  bodyPartsAt(type, x, y, angle = 0) {
+    return this.bodyParts(type).map((box) => this.bodyAt(type, x, y, angle, box));
+  }
+
   // The ground beside free village house s, on its local -x (dir -1) or +x
   // (dir 1) side, that its own court would wall in (courts.js): out from
   // its walls to COURT_TO, as deep as the walls. Polygon.
@@ -270,7 +287,7 @@ export class WorldPlacement {
     if (poly.some(([px, py]) => !this.land.inside(px, py))) return { ok: false, reason: 'Off the map' };
     // (others and ways are kept off its body, the walls: its plot may reach
     // under a neighbour's garden or up to a footpath)
-    const body = this.bodyAt(type, x, y, angle);
+    const body = this.bodyPartsAt(type, x, y, angle);
     if (this.structureIndex.overlapping(body).some((id) => id !== ignoreId)) return { ok: false, reason: 'Occupied' };
     for (const id of this.featureIndex.overlapping(body)) {
       if (FEATURE_TYPES[this.features.get(id)?.type]?.clearable === false) return { ok: false, reason: 'Blocked' };
@@ -290,12 +307,13 @@ export class WorldPlacement {
     }
     // the body off the water, by the shore as drawn (its plot, the garden,
     // may run down to the water)
-    const [bx0, by0, bx1, by1] = this.bodyBox(type);
-    const mx = Math.max(1, Math.ceil((bx1 - bx0) / BODY_SAMPLE)), my = Math.max(1, Math.ceil((by1 - by0) / BODY_SAMPLE));
-    for (let i = 0; i <= mx; i++) {
-      for (let j = 0; j <= my; j++) {
-        const lx = bx0 + ((bx1 - bx0) * i) / mx, ly = by0 + ((by1 - by0) * j) / my;
-        if (this.waterDepth(x + lx * c - ly * sn, y + lx * sn + ly * c) > -BANK_CLEAR) return { ok: false, reason: 'Water' };
+    for (const [bx0, by0, bx1, by1] of this.bodyParts(type)) {
+      const mx = Math.max(1, Math.ceil((bx1 - bx0) / BODY_SAMPLE)), my = Math.max(1, Math.ceil((by1 - by0) / BODY_SAMPLE));
+      for (let i = 0; i <= mx; i++) {
+        for (let j = 0; j <= my; j++) {
+          const lx = bx0 + ((bx1 - bx0) * i) / mx, ly = by0 + ((by1 - by0) * j) / my;
+          if (this.waterDepth(x + lx * c - ly * sn, y + lx * sn + ly * c) > -BANK_CLEAR) return { ok: false, reason: 'Water' };
+        }
       }
     }
     return { ok: true };
@@ -389,12 +407,49 @@ export class WorldPlacement {
     if (flush) [x, y, angle] = flush;
     let check = this.fitsOutline(type, x, y, angle);
     if (check.ok && !road && STRUCTURE_TYPES[type]?.needsRoad) check = { ok: false, reason: 'Needs a road alongside' };
-    // across a way: the way bent round it, if it can be (detoursFor)
-    if (WAY_REASONS.has(check.reason)) {
+    // across a way: a small thing stepped off it to just clear of its edge
+    // (a way doesn't bend round a bench), anything else with the way bent
+    // round it, if it can be (detoursFor)
+    if (WAY_REASONS.has(check.reason) && def?.small) {
+      const off = this.offWay(type, x, y, angle);
+      if (off) [x, y, check] = [off[0], off[1], { ok: true }];
+    } else if (WAY_REASONS.has(check.reason)) {
       const around = this.detoursFor(type, x, y, angle);
       check = around.ok ? { ok: true, detours: around.detours } : { ok: false, reason: around.reason ?? check.reason };
     }
     return { x, y, angle, road, check };
+  }
+
+  // A small thing put over a way's edge (fitsOutline's reason a way): the
+  // nearest spot just clear of it, straight off the way, within OFF_WAY –
+  // [x, y], or null (on the way's middle, or no room there either).
+  offWay(type, x, y, angle) {
+    let near = null;
+    for (const e of this.ways.edges.values()) {
+      if (!WAY_KINDS[e.kind]?.blocks) continue;
+      for (let k = 1; k < e.pts.length; k++) {
+        const [ax, ay] = e.pts[k - 1], [bx, by] = e.pts[k], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        if (!l2) continue;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+        const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+        if (!near || d < near.d) near = { d, px, py, dir: [dx, dy] };
+      }
+    }
+    if (!near) return null;
+    // which side: the one it's on (straight across if it's on the line: the
+    // side its front looks away from)
+    let [nx, ny] = [x - near.px, y - near.py];
+    if (near.d < 1e-6) {
+      const l = Math.hypot(...near.dir);
+      [nx, ny] = [-near.dir[1] / l, near.dir[0] / l];
+      if (nx * Math.sin(angle) - ny * Math.cos(angle) > 0) [nx, ny] = [-nx, -ny];
+    } else [nx, ny] = [nx / near.d, ny / near.d];
+    for (let step = OFF_STEP; step <= OFF_WAY; step += OFF_STEP) {
+      const at = [x + nx * step, y + ny * step], fit = this.fitsOutline(type, ...at, angle);
+      if (fit.ok) return at;
+      if (!WAY_REASONS.has(fit.reason)) return null;
+    }
+    return null;
   }
 
   // A structure of `type` put down at (x, y, angle) across ways: each way
@@ -405,12 +460,12 @@ export class WorldPlacement {
   detoursFor(type, x, y, angle = 0) {
     const fits = this.fitsOutline(type, x, y, angle, null, { ways: false });
     if (!fits.ok) return fits;
-    const body = this.bodyAt(type, x, y, angle);
+    const body = this.bodyPartsAt(type, x, y, angle);
     const [x0, y0, x1, y1] = this.bodyBox(type);
     const box = { x, y, angle, x0, y0, x1, y1 };
     const crossing = (e, pts) => {
       const r = this.wayClear(e.kind, e);
-      for (let k = 1; k < pts.length; k++) if (segmentPolygonDistance(pts[k - 1], pts[k], body) < r) return true;
+      for (let k = 1; k < pts.length; k++) if (body.some((p) => segmentPolygonDistance(pts[k - 1], pts[k], p) < r)) return true;
       return false;
     };
     const planned = new Map(); // edge id -> its new line
@@ -438,12 +493,13 @@ export class WorldPlacement {
   }
 
   // May way edge `e` run along `pts` instead, round a building to stand on
-  // `body`: clear of it and of other buildings, crossing no other way
+  // `body` (a polygon or a few): clear of it and of other buildings, crossing no other way
   // (`lineOf(edge)`: their lines, as planned), and up to the kind's own
   // rules (checkWay: slope, water, bends). { ok, reason }.
   detourCheck(e, pts, body, lineOf) {
     const r = this.wayClear(e.kind, e);
-    for (let k = 1; k < pts.length; k++) if (segmentPolygonDistance(pts[k - 1], pts[k], body) < r) return { ok: false, reason: 'Too tight to go round' };
+    const parts = partsOf(body);
+    for (let k = 1; k < pts.length; k++) if (parts.some((p) => segmentPolygonDistance(pts[k - 1], pts[k], p) < r)) return { ok: false, reason: 'Too tight to go round' };
     const check = this.checkWay(e.kind, pts, { lane: !!e.lane, street: !!e.street });
     if (!check.ok) return check;
     const ends = [this.ways.nodes.get(e.a), this.ways.nodes.get(e.b)];
@@ -555,7 +611,7 @@ export class WorldPlacement {
         if (kind === 'path' && STRUCTURE_TYPES[s.type]?.site) {
           const [w, h] = this.outlineSize(s.type);
           hit = segmentPolygonDistance(a, b, rectOutline(s.x, s.y, Math.max(0.1, w - 0.7), Math.max(0.1, h - 0.7), s.angle)) < 1e-6;
-        } else hit = segmentPolygonDistance(a, b, this.structureIndex.outline(id)) < r;
+        } else hit = this.structureIndex.parts(id).some((p) => segmentPolygonDistance(a, b, p) < r);
         if (!hit) continue;
         seen.add(id);
         const da = Math.hypot(a[0] - s.x, a[1] - s.y), db = Math.hypot(b[0] - s.x, b[1] - s.y);
@@ -568,10 +624,10 @@ export class WorldPlacement {
   // The first way whose width the polygon would stand on: 'Road',
   // 'Railway', 'Footpath' – or null. (Ways are still on the dots, so each
   // segment is the straight line between two of them.)
-  wayAcross(poly) {
+  wayAcross(shape) {
     // (the ways as drawn: on a bend the straight line between their dots
     // cuts across the inside of it, and kept houses off ground that's free)
-    const [x0, y0, x1, y1] = boxOf(poly);
+    const parts = partsOf(shape), [x0, y0, x1, y1] = boxOf(parts.flat());
     for (const e of this.ways.edges.values()) {
       const reason = WAY_KINDS[e.kind]?.blocks;
       if (!reason) continue;
@@ -580,7 +636,7 @@ export class WorldPlacement {
         const pa = pts[k - 1], pb = pts[k];
         if (Math.max(pa[0], pb[0]) < x0 - reach || Math.min(pa[0], pb[0]) > x1 + reach) continue;
         if (Math.max(pa[1], pb[1]) < y0 - reach || Math.min(pa[1], pb[1]) > y1 + reach) continue;
-        if (segmentPolygonDistance(pa, pb, poly) < reach) return reason;
+        if (parts.some((p) => segmentPolygonDistance(pa, pb, p) < reach)) return reason;
       }
     }
     return null;
