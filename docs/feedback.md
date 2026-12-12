@@ -69,3 +69,13 @@ last of them.
   the language can't be changed while playing. Unlock `settings` there (the
   new map, files and the main menu stay locked), and check Settings has
   nothing a visitor shouldn't touch at the stand.
+- **(To measure first.) The buildings' drawing, faster?** They're already
+  triangles: `src/render/gl/objects.js` reads each one's SVG once into filled
+  triangles and pen segments, kept on the GPU. But each object is its own
+  draw call, and the whole layer is drawn again whenever anything in it
+  changes – a tree swaying, a building pointed at – which may be most
+  frames. Profile a big village first (`tools/perf/profile.mjs`,
+  `bench.mjs`); if that layer is the cost: the objects in a few large
+  buffers (fewer draw calls), or what doesn't move kept as one picture and
+  only what does drawn over it. (Photos are SVG, not WebGL: their cost is
+  elsewhere, see the photo fixes on main.)
