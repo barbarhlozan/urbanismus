@@ -11,36 +11,53 @@ In this order, each step its own commit, `npm test` and a look in the game
 `cmd.story.goto('…')`) before the next.
 
 1. **Room round things** (`src/core/world/placement.js`,
-   `tools/bodies.mjs`) – one change, as they bear on each other:
-   - `MARGIN` 0.04 → 0.01 and the bodies made again; a small thing's body
-     only what stands on the ground (its post, its trunk); the church's body
-     fitted to its walls and tower;
+   `tools/bodies.mjs`) – one change, as they bear on each other. For
+   everything in the game, not a few: every building (the church, the JZD,
+   houses, barns…) goes closer to a way and to its neighbours, and no
+   small thing (`def.small`, whatever it is) bends a way.
+   - `MARGIN` 0.04 → 0.01 and the bodies made again, all of them; each
+     building's body checked against its drawing (the church's lopsided one
+     first, the JZD's, anything with a yard or a porch taken in); a small
+     thing's body only what stands on the ground (its post, its trunk);
    - `WAY_CLEAR`, `BANK_CLEAR` smaller (0.02?);
    - a small thing over a way's edge slid off it to just clear of it, or
-     refused – never a detour (`freePlacement`: no `detoursFor` for
-     `def.small`);
-   - tests: a lamp by a road, a bench against a wall, the church by water,
-     a bench put on a road's edge leaving the road as it was; then the
-     drawing looked at (no road's edge through a wall, no eaves through a
-     neighbour) and people still getting by.
-2. **A house turned in hand** – found: a building at a free angle is drawn
-   as the nearest of its four quarter-turned views, tilted by the rest
-   (`ghostAt` in `src/render/overlay.js`: `rotation = round(angle / 90°)`,
-   `freeTilt`), so each time the turn passes 45° it's another view – drawn
-   anew, to the eye. First pictures of it every 5° to see how much each
-   jump is; then either keep the view it started in for longer (switch only
-   past 45° plus a margin, so it doesn't flicker back and forth), or the
-   glide (`settler`) easing the switch. Built houses are drawn the same way,
-   so the map shows it too.
-3. **The night's dream** – the showcase's Noc looked at frame by frame:
-   - Bohouš's bubble after `light out` (the actor gone: the bubble goes
-     with him, or the line's said in the dark from where he stood);
-   - the dream's edge (`src/render/dreams.js`): the beat smaller and
-     slower, the changes eased every frame instead of the `boil` ticks,
-     `vision` coming in and going more slowly; the backdrop blur's cost
-     measured while it changes.
-4. **The buildings' drawing** – measured first (below); worked on only if
-   that layer is the cost.
+     refused where it can't go – never a detour (`freePlacement`: no
+     `detoursFor` for any `def.small`);
+   - tests: a lamp by a road, a bench against a wall, the church and the
+     JZD by a road and by water, every small kind put on a road's edge
+     leaving the road as it was; then the drawing looked at (no road's edge
+     through a wall, no eaves through a neighbour) and people still getting
+     by.
+2. **A house turned in hand** – two things change the drawing as it turns:
+   - its view: drawn as the nearest of its four quarter-turned views,
+     tilted by the rest (`ghostAt` in `src/render/overlay.js`: `rotation =
+     round(angle / 90°)`, `freeTilt`), so past each 45° it's another view;
+   - its randomness: the building's own seed is kept (`drawSeed`), but the
+     painter draws its walls from one random sequence (`mulberry32(seed)`,
+     `src/render/painter.js`), which another view takes in another order,
+     and the walls' hatching is seeded by where it stands (`(wx * 13.1 +
+     wy * 7.7)`, painter.js) – so each turn, each step even, redraws the
+     strokes anew.
+   To do: a seed taken when the building is picked up and held while it's
+   in hand (every stroke drawn from it, not from where it is or in which
+   order), so turning only turns it; then pictures every 5° to see what's
+   left of the jump at 45°, and the view kept a little past it (so it
+   doesn't flicker back and forth) if needed. Built houses keep their seed
+   as they are.
+3. **The buildings' drawing, faster?** (to measure first) – they're already
+   triangles on the GPU (`src/render/gl/objects.js`), but each building is
+   its own draw call and the whole layer is drawn again when anything in it
+   moves. Measured on a big village (`tools/perf/profile.mjs`, `bench.mjs`);
+   worked on only if that layer is the cost (details in the notes below).
+
+Later, on its own (not in this round):
+
+- **A lab for the cutscenes.** The night's dream and the other full-screen
+  scenes made anew, with a small editor to play a scene on its own, scrub
+  it and tune it (the edge, the dark, the blur, the vision coming in and
+  going, the bubbles of people gone in the dark) – instead of patching
+  `src/render/dreams.js` as it is. The notes on the dream below are what it
+  should fix.
 
 Waiting on a decision (not in the plan yet): a fence following a way; ways
 drawn only by dragging.
