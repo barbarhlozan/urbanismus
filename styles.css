@@ -1830,12 +1830,6 @@ body.touch #ui .newmap-confirm button { min-height: 44px; }
 /* the rough end (a setting too much to play well, SketchSlider rough): dashed */
 /* Hints for a first game (ui/tips.js): the dock's options drawn large with
    their keys, over the dock; the new dot bigger; the clock's time out. */
-.tip-card { position: fixed; left: 0; top: 0; z-index: 30; display: flex; gap: 14px; align-items: center; padding: 8px 14px; pointer-events: none; color: var(--fg); }
-.tip-card .tip-pair { display: flex; gap: 5px; align-items: center; }
-.tip-card .opt-icon { width: 26px; height: 26px; }
-.tip-card .opt-icon :is(path, circle) { stroke: var(--fg) !important; stroke-width: calc(1.5px * var(--stroke, 1)) !important; fill: none !important; }
-.tip-card .tip-key { font-size: 11px; padding: 1px 5px; border: 1px solid var(--detail); border-radius: 3px; color: var(--fg); }
-.tip-card .tip-or { color: var(--detail); }
 #ui.tips-new .is-new > .pm .pm-dot { scale: 1.9; }
 #ui .hud .story-clock.tip-time .clock-time { display: inline; }
 .sk-slider .sk-rough { stroke-dasharray: calc(4px * var(--stroke, 1)) calc(3.5px * var(--stroke, 1)); stroke-linecap: butt; }

@@ -12,9 +12,10 @@
 // focus, or when a finger is held on it; it goes as soon as the pointer
 // leaves, the control is pressed or a key is pressed.
 //
-// pointOut(control, text) puts a bubble of its own at a control, there
+// pointOut(control, text, side) puts a bubble of its own at a control, there
 // until pointOut(null): the game pointing at something the player should
-// try now (ui/tips.js: the camera at the story's end).
+// try now (ui/tips.js: the Build menu's options, the camera at the story's end;
+// `side`: left of it, as the controls' own hints, or above).
 
 import { chatSprite } from './bubbles.js';
 import { sketchLine, seedOf } from '../render/sketch.js';
@@ -106,7 +107,7 @@ function show(t) {
 }
 
 let told = null, toldAt = null, toldText = '';
-export function pointOut(t, text = '') {
+export function pointOut(t, text = '', side = 'left') {
   if (!t || !t.isConnected) {
     told?.el.classList.add('hidden');
     toldAt = null;
@@ -115,12 +116,12 @@ export function pointOut(t, text = '') {
   // (each frame is fine: drawn again only when the control or the words move)
   const r = t.getBoundingClientRect();
   if (!r.width) return pointOut(null);
-  const key = `${Math.round(r.left)},${Math.round(r.top)}`;
+  const key = `${Math.round(r.left)},${Math.round(r.top)},${side}`;
   told ??= sheet();
   if (toldAt === key && toldText === text && !told.el.classList.contains('hidden')) return;
   toldAt = key;
   toldText = text;
-  put(told, t, text, null, 'left');
+  put(told, t, text, null, side);
 }
 
 function put({ el, textEl, tailEl }, t, text, key = null, side = getComputedStyle(t).getPropertyValue('--hint-side').trim()) {

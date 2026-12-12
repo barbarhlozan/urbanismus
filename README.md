@@ -226,7 +226,8 @@ next one's name (Dům Milady). The eraser leaves the story's own buildings be (a
 named tells whose it is over its roof (Dům Jiřiny, Hospoda Hynka), as a hill tells its name.
 Talk bubbles and the three dots hang over a building's roof, not the middle of its plot. Its
 story sets `tutorials` on: for a first game the new dot is bigger, the first building in hand
-shows its options over the dock (↻ Tab or the wheel, ▦ Space), and the clock's time is out a
+has a talk bubble over the dock's options saying their keys (Tab or the wheel turns it, Space
+gives it another look), and the clock's time is out a
 while when it first shows (`src/ui/tips.js`).
 The cottage's tile reads whose house it will be (Dům Jiřiny) – the story's `home`.
 The showcase is told by the clock: its day is eight minutes long, a clock beside the

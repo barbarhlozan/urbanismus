@@ -666,6 +666,16 @@ photo.save
   cs: Uložit PNG
   en: Save PNG
 
+# at the Build menu's options, the first building in hand (ui/tips.js),
+# joined with a comma as it has them, till one is tried
+tip.turn
+  cs: Tab nebo kolečko stavbu otočí
+  en: Tab or the wheel turns it
+
+tip.look
+  cs: mezerník jí dá jiný vzhled
+  en: Space gives it another look
+
 # at the camera once the story opens it (ui/tips.js), till it's picked up
 tip.photo
   cs: Na závěr nakresli vesnici
