@@ -355,7 +355,7 @@ html, body {
 .overlay .ghost { opacity: 0.75; }
 .overlay .ghost polygon, .overlay .ghost polyline, .overlay .ghost .sk { stroke-dasharray: none; }
 .overlay .ghost.blocked { opacity: 0.4; }
-/* cmd.room(): the room each thing keeps (overlay.js room) */
+/* cmd.collisions(1): the room each thing keeps (overlay.js room) */
 .overlay .room path { stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .overlay .room-body { fill: rgba(200, 40, 40, 0.28); stroke: rgb(200, 40, 40); }
 .overlay .room-body.held { fill: rgba(40, 90, 200, 0.3); stroke: rgb(40, 90, 200); }

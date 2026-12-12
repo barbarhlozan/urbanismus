@@ -324,7 +324,8 @@ unit = a house's plot); terrain (water, height, rock, slope) stays a raster read
   shed's low roof – in a few rectangles where they leave ground free (a church's corner beside
   its tower, a farm's yard), a small thing's in one (`structures/bodies.js`, made by
   `node tools/bodies.mjs`). Eaves and canopies may reach over a way or a neighbour.
-  `cmd.room()` (`?dev`) draws the bodies, plots and the ways' bands over the map.
+  `collisions 1` in the dev console (`cmd.collisions(1)`, `?dev`; `0` hides it) draws the
+  bodies, plots and the ways' bands over the map.
 - Valid when its body touches no other building and no way (roads, footpaths, railways as
   drawn, with their width), its walls no water (by a lake's shore or a river's bank as drawn,
   terrain/lakes.js: a house goes right down to the water, its garden to the shore), and the ground under it isn't too

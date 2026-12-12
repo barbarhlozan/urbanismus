@@ -43,7 +43,7 @@ export class OverlayKit {
     return this.camera.project(x, y, this.world.terrain.heightAt(x, y));
   }
 
-  // The room things keep (?dev, cmd.room()): each building's body – what
+  // The room things keep (?dev, cmd.collisions(1)): each building's body – what
   // others and ways keep off, and so what a new one can't be put over –
   // filled, its whole plot round it dashed, and the band along each way no
   // body may reach into (its half width and WAY_CLEAR). A building in hand
