@@ -4,6 +4,60 @@ Notes from playing the showcase, to be worked through later. Each item goes
 when it's done (the lasting rule into the README), and this file with the
 last of them.
 
+## Plan
+
+In this order, each step its own commit, `npm test` and a look in the game
+(Playwright, `?dev&testing`; the showcase's scenes with
+`cmd.story.goto('…')`) before the next.
+
+1. **Quick fixes** – small, sure, one file or two each:
+   - the refused marks cleared when a way's tool is put down or picked up
+     (`refused = null` in `enter()` / `exit()`, `src/tools/network.js`);
+   - `unlock settings` in `story/showcase/unlocks.txt`, after looking over
+     what Settings offers at the stand;
+   - `camera.maxZoom` 4 → 6, then a look close up (pen, hatching, people,
+     bubbles, the talks' zoom) and at the frame time there;
+   - a line of talk goes on with a click anywhere on the map (not on the
+     controls), that click building nothing: where the map's click is
+     handed out (main.js, the input's `onClick`), first to the talk if a
+     line waits.
+2. **Room round things** (`src/core/world/placement.js`,
+   `tools/bodies.mjs`) – one change, as they bear on each other:
+   - `MARGIN` 0.04 → 0.01 and the bodies made again; a small thing's body
+     only what stands on the ground (its post, its trunk); the church's body
+     fitted to its walls and tower;
+   - `WAY_CLEAR`, `BANK_CLEAR` smaller (0.02?);
+   - a small thing over a way's edge slid off it to just clear of it, or
+     refused – never a detour (`freePlacement`: no `detoursFor` for
+     `def.small`);
+   - tests: a lamp by a road, a bench against a wall, the church by water,
+     a bench put on a road's edge leaving the road as it was; then the
+     drawing looked at (no road's edge through a wall, no eaves through a
+     neighbour) and people still getting by.
+3. **A house turned in hand** – found: a building at a free angle is drawn
+   as the nearest of its four quarter-turned views, tilted by the rest
+   (`ghostAt` in `src/render/overlay.js`: `rotation = round(angle / 90°)`,
+   `freeTilt`), so each time the turn passes 45° it's another view – drawn
+   anew, to the eye. First pictures of it every 5° to see how much each
+   jump is; then either keep the view it started in for longer (switch only
+   past 45° plus a margin, so it doesn't flicker back and forth), or the
+   glide (`settler`) easing the switch. Built houses are drawn the same way,
+   so the map shows it too.
+4. **The night's dream** – the showcase's Noc looked at frame by frame:
+   - Bohouš's bubble after `light out` (the actor gone: the bubble goes
+     with him, or the line's said in the dark from where he stood);
+   - the dream's edge (`src/render/dreams.js`): the beat smaller and
+     slower, the changes eased every frame instead of the `boil` ticks,
+     `vision` coming in and going more slowly; the backdrop blur's cost
+     measured while it changes.
+5. **The buildings' drawing** – measured first (below); worked on only if
+   that layer is the cost.
+
+Waiting on a decision (not in the plan yet): a fence following a way; ways
+drawn only by dragging.
+
+## The notes
+
 - **A small thing doesn't bend a way.** A bench, a tree, a well – any small
   thing (`def.small`) – put down by a road or a footpath, its body over the
   way's edge, now bends the way round it: `World.freePlacement` passes a
