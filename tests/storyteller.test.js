@@ -595,3 +595,24 @@ test('a car stuck at a lane\'s end, and one driving off', async () => {
   await story.run(`drive from ${s.no} with lights\ncar at ${s.no} stuck`);
   assert.deepEqual(calls, [['drive', s.id, true], ['car', true]]);
 });
+
+// A talk goes on at the same house after the player looked away: the view
+// goes back to it, so the line stands over it and not at the screen's edge.
+test('the view goes back to the house for the next line if it is out of sight', async () => {
+  const w = flatWorld();
+  const s = parseStory('if house >= 1 trigger A\n::A::\npick h = oldest house\nat h\nX: one\nX: two\nX: three\n::');
+  assert.deepEqual(s.errors, []);
+  const story = new Storyteller({ world: w, dialogue: fakeDialogue(), config: CONFIG });
+  story.script = s;
+  const looks = [];
+  let shown = true;
+  story.look = async (at) => { looks.push(at.id); shown = true; };
+  story.inView = () => shown;
+  // (the player looks away after the first line)
+  const say = story.dialogue.say;
+  story.dialogue.say = async (...a) => { await say(...a); shown = false; };
+  w.placeStructure('house', w.grid.index(3, 6));
+  await tick(story);
+  assert.deepEqual(story.dialogue.said, ['X: one', 'X: two', 'X: three']);
+  assert.equal(looks.length, 3);
+});

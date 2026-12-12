@@ -666,6 +666,11 @@ photo.save
   cs: Uložit PNG
   en: Save PNG
 
+# at the camera once the story opens it (ui/tips.js), till it's picked up
+tip.photo
+  cs: Na závěr nakresli vesnici
+  en: To finish, draw the village
+
 # the showcase's last photo (the story's `end with photo`): the game ends
 photo.end
   cs: Konec
@@ -1315,6 +1320,15 @@ mainmenu.language
 mainmenu.screen
   cs: Obrazovka
   en: Screen
+
+# Settings: how a building in hand goes by a road (tools/align.js)
+mainmenu.building
+  cs: Budovy
+  en: Buildings
+
+mainmenu.align
+  cs: Natáčet k cestě
+  en: Turn to the road
 
 # the sound's three sliders: all of it, the birds, rain and wind, the pencil and the buttons
 mainmenu.volume.all

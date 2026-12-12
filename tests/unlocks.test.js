@@ -258,3 +258,11 @@ test('only opens one size', () => {
   assert.equal(UNLOCKS.allows('hospoda-wide'), true);
   assert.ok(UNLOCKS.known('only statek'));
 });
+
+test("the showcase's small things are counted out", () => {
+  rules('lock all\nallow bench 4\nallow well 2\nallow tree 10\nallow posed 2\nallow street-lamp 6');
+  for (const [type, n] of [['bench', 4], ['well', 2], ['planted-tree', 10], ['posed', 2], ['street-lamp', 6]]) {
+    assert.equal(UNLOCKS.allows(type), true, type);
+    assert.equal(UNLOCKS.left(type), n, type);
+  }
+});

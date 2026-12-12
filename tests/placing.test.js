@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { flatWorld, road } from './helpers.js';
 import { STRUCTURE_TYPES } from '../structures/index.js';
 import { createBuildTool } from '../src/tools/build.js';
+import { ALIGN } from '../src/tools/align.js';
 
 let now = 0;
 Object.defineProperty(performance, 'now', { value: () => now, configurable: true });
@@ -47,6 +48,7 @@ test('a house taken in hand comes a little askew', () => {
 });
 
 test('it turns to face the road over a moment, not at once', () => {
+  ALIGN.set(true); // (the player's setting; off to begin with)
   const random = Math.random;
   Math.random = () => 0.9;
   const { w, tool, at } = holding();
@@ -69,6 +71,7 @@ test('it turns to face the road over a moment, not at once', () => {
 });
 
 test('a jump the pointer did not make is glided', () => {
+  ALIGN.set(true);
   const { w, tool, at } = holding();
   tool.enter({});
   now = 5000;
@@ -80,4 +83,34 @@ test('a jump the pointer did not make is glided', () => {
   assert.ok(Math.abs(first.angle) < turned.angle * 0.9, String(first.angle));
   now += 400;
   assert.ok(Math.abs(at(6.3, 5.62).angle - turned.angle) < 1e-3);
+});
+
+test('a small thing stands where it is put by a road; a bus stop goes to it', () => {
+  const world = flatWorld();
+  road(world, [2, 10], [18, 10]);
+  const bench = world.freePlacement('bench', 10.6, 9.6, {});
+  assert.equal(bench.road, null);
+  assert.deepEqual([bench.x, bench.y], [10.6, 9.6]);
+  assert.ok(world.freePlacement('bus-stop', 10.6, 9.6, {}).road);
+  // …and right up to a house beside the road
+  const p = world.freePlacement('house', 10, 9.3, {});
+  world.placeStructureAt('house', p.x, p.y, p.angle);
+  assert.ok(world.freePlacement('bench', p.x + 0.46, p.y, {}).check.ok);
+});
+
+test('a footpath set off beside another stands on its own', () => {
+  const world = flatWorld();
+  assert.ok(world.layWay('path', [[4, 10], [14, 10]]).ok);
+  assert.ok(world.layWay('path', [[9, 10.25], [9, 14]]).ok);
+  assert.equal(world.ways.edges.size, 2); // (not joined: the first is whole)
+});
+
+test('with the setting off a house stands as pointed by a road; a bus stop still goes to it', () => {
+  ALIGN.set(false);
+  const world = flatWorld();
+  road(world, [2, 10], [18, 10]);
+  const house = world.freePlacement('house', 10, 9.4, { align: false });
+  assert.equal(house.road, null);
+  assert.deepEqual([house.x, house.y, house.angle], [10, 9.4, 0]);
+  assert.ok(world.freePlacement('bus-stop', 10.5, 9.6, { align: false }).road);
 });

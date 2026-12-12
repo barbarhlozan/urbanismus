@@ -76,6 +76,8 @@ a Czech or German layout.
 - Drawn **over a river**, a way gets a bridge: it crosses straight, in the direction nearest to the
   stroke, and bends back to the line on the far bank. Where the river is too wide, or the way would
   end in the water, it stops on the bank.
+- A road or footpath drawn (or begun) **on a building** leads to it: it ends just outside its walls,
+  on the side it comes from – its front, coming from in front – instead of going round it.
 - Drag a way **off the map** and it stops where it crossed the edge: nothing is drawn beyond it,
   and the way runs on off the map there (an exit for cars, buses and trains).
 - Draw a footpath **along a road** (on it or right beside it) to make it a street with sidewalks (kerb lines on both
@@ -145,7 +147,8 @@ a Czech or German layout.
   or top would cut through is left out, paper there instead of half a house. It opens as a
   sheet of paper with a softly wavy edge, as if torn from a sketchbook, with no name on it; under
   it the Menu's save drawing saves it as a PNG and × puts it away. It is drawn in before your eyes as an illustrator would: the line of the
-  land first, then the houses, then their roofs and windows, the trees, the land, and last the sky.
+  land first, then the houses, then their roofs and windows, the trees, the land, and last the sky. A click on it
+  finishes the drawing at once. While the print is out the town stands still behind it.
   The photo is drawn in one pen, with the map's own brushed line (thinner at the ends,
   swelling along it): the landscape in the same ink as the houses, only lighter, lines a
   little heavier in front; the horizon a little below the middle; the ground's rises and dips

@@ -566,10 +566,20 @@ const lookAtTalk = async (s) => {
   talkAt = screenAt;
   await camera.flyTo([cx, cy, z], { screenAt, zoom: Math.max(camera.zoom, zoom) * closer, lag: lean });
 };
+// whether a building (or a spot) a talk is at is well on screen: its roof
+// out of the edges' `margin` (a share of the screen)
+const inTalkView = (s, margin = 0.08) => {
+  const [ax, ay] = s.actor ? [s.x, s.y] : world.anchorOf(s);
+  const [hx, hy] = camera.project(ax, ay, world.terrain.heightAt(ax, ay));
+  const x = (hx * camera.zoom + camera.panX) / innerWidth, y = (hy * camera.zoom + camera.panY) / innerHeight;
+  return x > margin && x < 1 - margin && y > margin && y < 1 - margin;
+};
 let storyShown = false; // (the Build menu put away while the story talks: the frame loop)
 const talkOver = () => camera.zoomBy(1 / CONFIG.camera.talk.closer, { screenAt: talkAt });
 kecy.look = lookAtTalk;
 story.look = lookAtTalk;
+story.inView = inTalkView;
+kecy.inView = inTalkView;
 kecy.over = talkOver;
 story.over = talkOver;
 // (read with the opening, below: openIntro)
@@ -1289,6 +1299,11 @@ function loop(now) {
   // the New map dialog: the town stands still behind it (nobody's watching,
   // and a still picture is cheap to blur), and carries on when it closes
   if (newMapMenu.open) return;
+  // …and while a photo's print is out: the town as it was when it was
+  // taken, so the print is drawn in (and kept for the chronicle) without
+  // the map being drawn again under it every frame – on a slow machine that
+  // took most of each frame, and the drawing-in stuttered
+  if (photoPrint.open) return;
   try {
     const simDt = clock.step(dt);
     world.time = clock.elapsed;

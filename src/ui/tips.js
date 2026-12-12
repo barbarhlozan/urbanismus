@@ -9,6 +9,9 @@
 //           Space draws another look – till one is tried or it's built
 //   clock   the story's clock, the first time it shows: its time beside it
 //           for a while, as when it's pointed at
+//   photo   the camera opened (the showcase's end): a bubble at it saying
+//           to draw the village, till it's picked up – the one tip in words,
+//           as the game's last step would otherwise go unseen
 //
 // Everything here is the game's own drawings (the dock's option icons), so
 // it reads in either language.
@@ -16,6 +19,9 @@
 import { option } from './buildMenu.js';
 import { reveal } from './motion.js';
 import { sketchFrame, HANDS } from './sketchFrame.js';
+import { pointOut } from './hint.js';
+import { UNLOCKS } from '../story/unlocks.js';
+import { t } from '../core/text.js';
 
 const CLOCK_SHOWN = 8000; // ms the clock's time stays out
 
@@ -38,7 +44,10 @@ export class Tips {
     addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key === ' ') tried(); }, true);
     root.addEventListener('click', (e) => { if (e.target.closest('.bm-opts button')) tried(); }, true);
     world.events.on('structure:added', () => { if (this.turning) this.done('turn'); });
-    tools.onChange((tool) => { if (tool?.def && this.on()) this.done('new'); });
+    tools.onChange((tool) => {
+      if (tool?.def && this.on()) this.done('new');
+      if (tool?.id === 'photo' && this.on() && UNLOCKS.allowsControl('photo')) this.done('photo');
+    });
   }
 
   on() {
@@ -60,6 +69,14 @@ export class Tips {
     this.root.classList.toggle('tips-new', on && !this.seen('new'));
     this.turnFrame(on);
     this.clockFrame(on);
+    this.photoFrame(on);
+  }
+
+  photoFrame(on) {
+    const camera = this.root.querySelector('.hud-photo');
+    const show = on && !this.seen('photo') && UNLOCKS.allowsControl('photo') && !this.story.telling
+      && this.tools.active?.id !== 'photo' && !document.body.classList.contains('print-open');
+    pointOut(show ? camera : null, t('tip.photo'));
   }
 
   turnFrame(on) {

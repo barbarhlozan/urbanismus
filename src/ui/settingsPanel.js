@@ -11,6 +11,8 @@
 //                loads the game again: main.js switchLanguage)
 //   Barvy        the colour schemes (the custom one's colours are set in
 //                the Colours panel)
+//   Budovy       whether a building brought near a road turns to face
+//                it (tools/align.js; off to begin with)
 //   Obrazovka    full screen, where the browser has it
 //
 // Built of the shared pieces: a .panel with .setting-row rows, .choice
@@ -31,6 +33,7 @@ import { SketchSlider } from './sketchSlider.js';
 import { schemeChoices } from './colorMenu.js';
 import { schemeChoice } from '../theme.js';
 import { t, language, LANGUAGES } from '../core/text.js';
+import { ALIGN } from '../tools/align.js';
 
 // the sound's levels: a slider of STOPS stops each, silent to the loudest
 const LEVELS = ['all', 'nature', 'effects'];
@@ -71,6 +74,10 @@ export class SettingsPanel {
           <span class="group-name">${t('control.colors')}</span>
           <div class="choices stacked st-schemes"></div>
         </div>
+        <div class="panel-group">
+          <span class="group-name">${t('mainmenu.building')}</span>
+          <button class="toggle" data-st="align" aria-pressed="false">${t('mainmenu.align')}</button>
+        </div>
         <div class="panel-group st-screen">
           <span class="group-name">${t('mainmenu.screen')}</span>
           <button class="toggle" data-st="fullscreen" aria-pressed="false">${t('fullscreen')}</button>
@@ -83,6 +90,7 @@ export class SettingsPanel {
       if (!btn) return;
       if (btn.matches('.close')) return this.hide();
       if (btn.dataset.st === 'fullscreen') return this.actions.fullscreen();
+      if (btn.dataset.st === 'align') { ALIGN.set(!ALIGN.on); return this.refresh(); }
       if (btn.dataset.lang) {
         if (btn.dataset.lang !== language()) this.actions.language(btn.dataset.lang);
         return;
@@ -182,5 +190,6 @@ export class SettingsPanel {
     }
     this.el.querySelector('.st-schemes').innerHTML = schemeChoices(schemeChoice, 'choice');
     this.el.querySelector('[data-st="fullscreen"]').setAttribute('aria-pressed', String(this.fullscreen.on()));
+    this.el.querySelector('[data-st="align"]').setAttribute('aria-pressed', String(ALIGN.on));
   }
 }

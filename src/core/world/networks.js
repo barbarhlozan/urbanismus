@@ -14,7 +14,13 @@ import { pointAt, subPolyline } from '../../roads/geometry.js';
 // How near a node a new way's end takes it, moving it to meet the stroke
 // (Ways.insert `refit`): about three road widths for roads, less for
 // footpaths; railways and fences don't bend what's there.
-const REFIT = { road: 0.7, path: 0.35 };
+const REFIT = { road: 0.7, path: 0.2 };
+// How near another way a new way's end joins it (Ways.insert `snap`): as
+// near as the tool snaps the pointer to it (tools/network.js SNAP, by the
+// kind's dots), so what is drawn beside a way – a footpath along a house,
+// a fence by a path – stays beside it, not pulled onto it.
+const SNAP = 0.35;
+const snapOf = (layer) => SNAP * Math.max(layer.scale, 0.5);
 // A way's line may run this far past the land's edge (an end snapped onto
 // it, eased a little outward).
 const EDGE_SLACK = 0.08;
@@ -344,7 +350,7 @@ export class WorldNetworks {
     this.history.touch();
     const props = { kind, ...(lane ? { lane: true } : street ? { street: true } : {}), ...(crop ? { crop } : {}) };
     const before = new Map([...this.ways.edges.values()].map((e) => [e.id, e.kind]));
-    const result = this.ways.insert(line, props, { refit: REFIT[kind] ?? 0 });
+    const result = this.ways.insert(line, props, { snap: snapOf(layer), refit: REFIT[kind] ?? 0 });
     if (!result.ok) return { ...result, blocked: [] };
     for (const n of dots) {
       // trees along it go (a railway's, also between dots)

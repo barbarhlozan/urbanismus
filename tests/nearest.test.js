@@ -127,3 +127,24 @@ test('clicked: a U-turn too tight is laid wider, not refused', () => {
   assert.ok([e.pts[0], e.pts.at(-1)].some((p) => dist(p, UTURN.at(-1)) < 0.05), 'to the last point clicked');
   assert.ok(tightestBend(e.pts) > 0.9);
 });
+
+test('a footpath drawn onto a house leads to its door', async () => {
+  const { createNetworkTool } = await import('../src/tools/network.js');
+  for (const [from, to] of [[[10, 4], [10, 10]], [[10, 16], [10, 10]], [[10, 10], [10, 4]]]) {
+    const w = flatWorld();
+    const house = w.placeStructureAt('house', 10, 10, 0); // (its front to -y)
+    const tool = createNetworkTool({ world: w, config: {} }, { kind: 'path', fineGrid: true });
+    tool.sketch.start(...from);
+    for (let i = 1; i <= 60; i++) tool.sketch.move(from[0] + ((to[0] - from[0]) * i) / 60, from[1] + ((to[1] - from[1]) * i) / 60);
+    tool.sketch.end();
+    const [edge] = [...w.ways.edges.values()];
+    assert.ok(edge, `laid from ${from}`);
+    const ends = [edge.pts[0], edge.pts.at(-1)];
+    // (ending just outside its walls, on the side it came from)
+    const end = ends.reduce((a, b) => (Math.hypot(b[0] - 10, b[1] - 10) < Math.hypot(a[0] - 10, a[1] - 10) ? b : a));
+    const [, y0, , y1] = w.bodyBox('house'), pad = w.wayClear('path') + 0.03;
+    const want = from[1] > 10 || to[1] > 10 && from[1] === 10 ? 10 + y1 + pad : 10 + y0 - pad;
+    assert.ok(Math.abs(end[0] - 10) < 0.05 && Math.abs(end[1] - want) < 0.05, `by its wall from ${from}: ${end}`);
+    assert.equal(w.buildingsOnLine('path', edge.pts).filter((h) => h.id === house.id).length, 0);
+  }
+});

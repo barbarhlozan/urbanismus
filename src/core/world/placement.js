@@ -40,7 +40,7 @@ const ROAD_REACH = 1.6;
 // (else it stands where pointed, as the player turned it)
 const SNAP_REACH = 0.55;
 const SETBACK = 0.06;
-// a small thing (def.small: a cross, a well) stands right at the road's edge
+// a small thing that goes to the road (a bus stop) stands right at its edge
 const SMALL_SETBACK = 0.02;
 const SETBACK_VARY = 0.16;
 // joinSnap(): a house this near the place beside a neighbour it could share
@@ -351,9 +351,16 @@ export class WorldPlacement {
   // the pointer, facing quarter turn `rotation` and `lean` more (a house
   // picked up comes a little askew, build.js: by a road it lines up).
   // { x, y, angle, road (the nearestRoadPoint or null), check }.
-  freePlacement(type, x, y, { rotation = 0, turn = 0, twist = 0, lean = 0, seed = 1 } = {}) {
+  // `align: false` (the player's setting, tools/align.js): only what needs
+  // the road goes to it, the rest stands as pointed and turned.
+  freePlacement(type, x, y, { rotation = 0, turn = 0, twist = 0, lean = 0, seed = 1, align = true } = {}) {
     twist += (turn * Math.PI) / 2; // (quarter turns: the dev command's, a park's)
-    const near = this.nearestDrawnRoad(x, y);
+    // (a small thing – a bench, a well, a cross – stands where it's put and
+    // as it's turned: lined up along the road it couldn't go by a house
+    // beside it; only one that needs the road, a bus stop, goes to it)
+    const def = STRUCTURE_TYPES[type];
+    const loose = !def?.needsRoad && (def?.small || !align);
+    const near = loose ? null : this.nearestDrawnRoad(x, y);
     const road = near && near.dist - near.half <= SNAP_REACH ? near : null;
     let angle = (rotation * Math.PI) / 2 + twist + lean;
     if (road) {

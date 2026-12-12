@@ -17,6 +17,7 @@
 
 import { findEnclosures } from './pastures.js';
 import { kindsWhere } from '../roads/rules.js';
+import { STRUCTURE_TYPES } from '../../structures/index.js';
 import { CROP_RES, cropOfValue, alongOfValue, cropValue } from '../core/world/crops.js';
 
 // (a meadow is sown and cut as a field is, and grows grass and flowers)
@@ -169,12 +170,13 @@ function cutCells(world) {
 
 // The clearing a building keeps in a field round it: an uneven ring, its
 // radius the body's reach plus CLEAR, wavering by a few slow waves round
-// it (seeded by the building, so it keeps its shape).
+// it (seeded by the building, so it keeps its shape). Not round what is
+// planted in the field itself (`inField`: a tree), the crop growing up to it.
 const CLEAR = 0.3;
 export function clearing(world, x, y) {
   for (const id of world.structureIndex.near(x, y, 3)) {
     const s = world.structures.get(id), poly = world.structureIndex.outline(id);
-    if (!s || !poly) continue;
+    if (!s || !poly || STRUCTURE_TYPES[s.type]?.inField) continue;
     const reach = Math.max(...poly.map(([px, py]) => Math.hypot(px - s.x, py - s.y)));
     const d = Math.hypot(x - s.x, y - s.y);
     if (d > (reach + CLEAR) * 1.3) continue;
