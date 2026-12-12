@@ -26,3 +26,20 @@ last of them.
   alongside it, just off its edge (`wayClear`), its bends with the way's,
   instead of wobbling as drawn by hand. To talk over before doing
   (`src/tools/network.js`, the fence's snapping).
+- **A way's "can't build here" marks stay.** After drawing stops and starts
+  again, a cross and its words where a way was refused can still be there.
+  Likely: the network tool's `refused` (`src/tools/network.js`) is cleared
+  on a click or a new stroke, but not in `enter()` / `exit()` (only `shown`
+  is) – so it waits for the next time that tool (street, road, lane,
+  footpath: each its own) is picked up. Clear it there too, and check the
+  marks fade as `shown`'s do.
+- **(Not decided yet.) Ways drawn only by dragging.** Drawing ways has a lot
+  of friction; maybe drop clicking point by point and keep only the drag
+  (`sketch` in `src/tools/network.js`; the touch flow and the hints would
+  change with it). To talk over.
+- **A house turned in hand jumps about.** Turning a house (Tab, the wheel)
+  looks as if it's drawn anew each time, not turned. To look into: whether
+  the ghost's drawing depends on its angle (which walls show, the seed or
+  kind picked again), and how the glide (`settler`, `src/tools/build.js`)
+  and a road or a neighbour's wall pulling it (`freePlacement`,
+  `joinSnap`) move it while it turns.
