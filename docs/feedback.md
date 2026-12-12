@@ -50,3 +50,22 @@ last of them.
   tool's click). Now the player clicks the house, the pointer sits over the
   bubble and hides it. A click that goes on shouldn't build or pick anything
   too; a choice still waits for one of its options.
+- **The night's dream looks broken.** In the showcase's Noc (`story/showcase/
+  story.txt`: `vision 0.85`, `dream flood`, Bohouš's lines `at breh`, `light
+  out bohous`, `wake`) a bubble gets stuck and the full-screen edge flickers.
+  To look into: Bohouš's bubble once he's lost in the dark (`light out`: gone
+  from the map – the bubble anchored to an actor that's gone,
+  `ui/bubbles.js` layStack / roofOf), and the edge below.
+- **Smoother full-screen effects, less pulsing.** The dream's edge
+  (`src/render/dreams.js`, DreamFrame) is drawn again only a few times a
+  second (`F.boil` ticks) – each a jump, read as flicker – and its blur and
+  dark beat with a double pulse (`DREAM_FRAME.beat: 0.5`, `pulse: 1.4`),
+  the blur a backdrop-filter changed each tick. Ease it: the beat much
+  smaller and slower (or gone at `vision` below a dream's whole), the
+  changes eased between ticks or every frame, the `vision` creeping in and
+  out more slowly. Check the cost of the backdrop blur while it changes.
+- **Settings during the story.** The showcase locks every button at the top
+  (`lock controls`, `story/showcase/unlocks.txt`), Settings with them, so
+  the language can't be changed while playing. Unlock `settings` there (the
+  new map, files and the main menu stay locked), and check Settings has
+  nothing a visitor shouldn't touch at the stand.
