@@ -445,7 +445,8 @@ export class Painter {
   }
 
   // Sketchy path data through 3D points: { d, pts (jittered screen points,
-  // each [x, y, x0, y0]), size (longest edge on screen) }.
+  // each [x, y, kx, ky]: and what its wobble was seeded by), size (longest
+  // edge on screen) }.
   // With a perspective camera an open line may come apart into several
   // runs where it passes behind the eye; `pts` then holds the last one.
   _sketch(points, closed, wobble = 1, round = 0) {
@@ -455,7 +456,12 @@ export class Painter {
       return { d: parts.map((p) => p.d).join(''), pts: parts[parts.length - 1].pts, size: Math.max(...parts.map((p) => p.size)) };
     }
     if (!runs.length) return { d: '', pts: [], size: 0 };
-    return this._sketchScreen(runs[0], closed, wobble, round);
+    // (each point's wobble keyed by where it is on the thing drawn, not on
+    // the screen: a building in hand moved or turned keeps its lines – it
+    // isn't drawn anew at every step. A photo's camera may cut a line
+    // where it passes behind the eye: there, by the screen)
+    const keys = this.camera.clip ? null : points.map(([x, y, z]) => [x * 128 + z * 91.3, y * 128 - z * 57.1]);
+    return this._sketchScreen(runs[0], closed, wobble, round, keys);
   }
 
   // World points -> lists of screen points: one list, or with a perspective
@@ -468,7 +474,9 @@ export class Painter {
     return runs.map((run) => run.map((p) => this._project(...p)));
   }
 
-  _sketchScreen(scr, closed, wobble, round = 0) {
+  // `keys`: what each point's wobble is seeded by ([x, y] each), else its
+  // place on the screen.
+  _sketchScreen(scr, closed, wobble, round = 0, keys = null) {
     const amp = LOOK.sketch * this.camera.tile / 32 * wobble * (cleanOn() ? CLEAN.wobble : 1) * (this.camera.perspective ? PHOTO_HAND.wobble : 1);
     // rounded corners (LOOK.round): a line back where it started (a
     // window's frame) taken as closed, so all its corners are
@@ -489,7 +497,8 @@ export class Painter {
     const near = (i) => Math.min(gap(i, closed ? (i - 1 + n) % n : i - 1), gap(i, closed ? (i + 1) % n : i + 1));
     const pts = scr.map(([x, y], i) => {
       const k = Math.min(jit, near(i) * 0.15);
-      return [x + hash2(x, y, 1) * k, y + hash2(x, y, 2) * k, x, y];
+      const [kx, ky] = keys?.[i] ?? [x, y];
+      return [x + hash2(kx, ky, 1) * k, y + hash2(kx, ky, 2) * k, kx, ky];
     });
     // an edge from point a to b (each [x, y, x0, y0]), bowed a little,
     // from `from` to `to` on it (where its corners are rounded off)
@@ -1028,7 +1037,9 @@ export class Painter {
     const flat = points.map((p) => [(p[0] - o[0]) * ex + (p[1] - o[1]) * ey, p[2]]);
     const back = ([u, z]) => [o[0] + ex * u, o[1] + ey * u, z];
     const [wx, wy] = this.toWorld(o[0], o[1]);
-    const seed = (wx * 13.1 + wy * 7.7) % 97;
+    // (by where the wall is on the building, not on the map: a building in
+    // hand keeps its strokes as it's moved and turned)
+    const seed = Math.abs(o[0] * 13.1 + o[1] * 7.7 + o[2] * 5.3) % 97;
     // In a photo the wall is seen big, and strokes left out here and there
     // read as a few lines scratched on it, not as shade: there they are all
     // drawn, evenly, a set distance apart on the picture – closer the more

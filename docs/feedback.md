@@ -10,23 +10,7 @@ In this order, each step its own commit, `npm test` and a look in the game
 (Playwright, `?dev&testing`; the showcase's scenes with
 `cmd.story.goto('…')`) before the next.
 
-1. **A house turned in hand** – two things change the drawing as it turns:
-   - its view: drawn as the nearest of its four quarter-turned views,
-     tilted by the rest (`ghostAt` in `src/render/overlay.js`: `rotation =
-     round(angle / 90°)`, `freeTilt`), so past each 45° it's another view;
-   - its randomness: the building's own seed is kept (`drawSeed`), but the
-     painter draws its walls from one random sequence (`mulberry32(seed)`,
-     `src/render/painter.js`), which another view takes in another order,
-     and the walls' hatching is seeded by where it stands (`(wx * 13.1 +
-     wy * 7.7)`, painter.js) – so each turn, each step even, redraws the
-     strokes anew.
-   To do: a seed taken when the building is picked up and held while it's
-   in hand (every stroke drawn from it, not from where it is or in which
-   order), so turning only turns it; then pictures every 5° to see what's
-   left of the jump at 45°, and the view kept a little past it (so it
-   doesn't flicker back and forth) if needed. Built houses keep their seed
-   as they are.
-2. **The buildings' drawing, faster?** (to measure first) – they're already
+1. **The buildings' drawing, faster?** (to measure first) – they're already
    triangles on the GPU (`src/render/gl/objects.js`), but each building is
    its own draw call and the whole layer is drawn again when anything in it
    moves. Measured on a big village (`tools/perf/profile.mjs`, `bench.mjs`);
@@ -69,12 +53,7 @@ drawn only by dragging.
   of friction; maybe drop clicking point by point and keep only the drag
   (`sketch` in `src/tools/network.js`; the touch flow and the hints would
   change with it). To talk over.
-- **A house turned in hand jumps about.** Turning a house (Tab, the wheel)
-  looks as if it's drawn anew each time, not turned. To look into: whether
-  the ghost's drawing depends on its angle (which walls show, the seed or
-  kind picked again), and how the glide (`settler`, `src/tools/build.js`)
-  and a road or a neighbour's wall pulling it (`freePlacement`,
-  `joinSnap`) move it while it turns.
+
 - **The night's dream looks broken.** In the showcase's Noc (`story/showcase/
   story.txt`: `vision 0.85`, `dream flood`, Bohouš's lines `at breh`, `light
   out bohous`, `wake`) a bubble gets stuck and the full-screen edge flickers.
