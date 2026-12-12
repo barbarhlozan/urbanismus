@@ -14,10 +14,7 @@ In this order, each step its own commit, `npm test` and a look in the game
    on a town of 363 buildings (30 × 30): the game's own script is about 1 %
    of the frame (the GL objects' draw 5 ms in 3 s), the rest the browser's
    own work – there a software GPU, so its numbers say nothing of a real
-   one. To be measured on a real machine with a big town (Menu › Save to
-   a file): `node tools/perf/bench.mjs town.json base noBuildings
-   noObjects --dpr 2`; worked on only if `noBuildings` is much the faster
-   there.
+   one. To be measured on a real machine: `docs/perf-test.md`.
 
 Later, on its own (not in this round):
 
